@@ -1,0 +1,22 @@
+# Pro project verification record
+
+Keep separate records for each project, assembly plan and delivery revision. Save results in independent directories and retain raw records. Never target online projects, original folders or current user windows for native writes.
+
+| Stage | Record |
+| --- | --- |
+| Before opening | SDK and workflow versions, wheel digests, Pro path and version, HALF_OFFLINE mode, active sessions, full original directory digest and task scope |
+| Design inputs | Sheets, PCB, layer order, units, origin, fixed positions, permitted changes, nets, expectations per pin, keepouts, process and assembly lists |
+| During operation | Copy path, project ID, Board and PCB UUIDs, scripts, commands, exit codes, failing examples and whether optional external routing was enabled |
+| After saving | Close and independently reopen the copy. Check sheets, electrical checks, pin groups, import differences, coordinates, pads, vias, actual copper, clearance, pour state and DRC. |
+| After export | Keep native inspection and manufacturing records, original artwork, drills, BOM and placement coordinates. Reread each layer. Verify polarity, manual assembly, omitted and mechanical parts, missing materials, reruns and rejection of tampering. |
+| On exit | Check that the original directory and unrelated sessions are unchanged and dedicated sessions have been released. Separate preview, software verification, engineering acceptance and physical electrical testing. |
+
+Record independent expectations before reading tool output. Repeated regressions on a known project do not qualify as new blind trials. List unknown fields, unverifiable drills, missing models, unsupported layer orders and host interfaces separately. Never grant automatic acceptance on that basis.
+
+See [project operations](../../packages/easyeda_cruncher/Desktop.md), [manufacturing readback](../../docs/Fabrication.md) and the [bundled guide](../../src/py/easyeda_monkey/skills/easyeda-monkey/SKILL.md) for tool usage.
+
+## Bind evidence to the revision
+
+Run native verification separately. Keep save and reopen records, two distinct session IDs, reopened directory digest, artwork record and independent geometry comparison together under one controlled run. See [release checks](../../RELEASING.md) for entry points. Matching design names from another run cannot substitute for same-run evidence.
+
+Compare ERC IDs and terminals sheet by sheet per revision. List DNP, manual and mechanical parts. Record rejection for incomplete stackup or inconsistent trace inventories. For positive four-layer cases also verify physical layer order, signals and reference planes, through vias, differential paths, vertical distances, keepouts and independent exports. Track diagnostic boards, derived projects, originals and electrical tests separately. For format reports with limited details, count by severity from summary.

@@ -1,0 +1,53 @@
+[project]
+name = "easyeda-monkey"
+dynamic = ["version"]
+description = "Inspect, design and verify EasyEDA Pro desktop projects"
+requires-python = ">=3.11,<3.15"
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
+dependencies = []
+
+[project.optional-dependencies]
+design = ["shapely>=2.0,<3"]
+solid = ["shapely>=2.1,<3", "pillow>=10,<14"]
+render = []
+typeface = ["fonttools>=4.50,<5"]
+films = ["gerbonara==1.6.3"]
+production = ["gerbonara==1.6.3"]
+
+[project.scripts]
+easyeda_monkey = "easyeda_monkey._cli:main"
+
+[build-system]
+requires = ["hatchling==1.31.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/py/easyeda_monkey"]
+
+[tool.hatch.version]
+path = "src/py/easyeda_monkey/_version.py"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src/py"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"examples/led.json" = "easyeda_monkey/examples/led.json"
+"examples/led-board.json" = "easyeda_monkey/examples/led-board.json"
+
+[tool.hatch.build.targets.sdist]
+include = ["/src/py/easyeda_monkey", "/examples", "/tests", "/README.md", "/LICENSE", "/NOTICE.md"]
+
+[tool.uv.workspace]
+members = ["packages/easyeda_cruncher"]
+
+[dependency-groups]
+dev = ["pytest>=9,<10", "ruff==0.17.7", "jsonschema==4.26.0"]
+
+[tool.ruff]
+target-version = "py311"
+
+[tool.uv]
+environments = ["python_version >= '3.12'"]

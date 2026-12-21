@@ -1,0 +1,27 @@
+[package]
+name = "easyeda-cruncher-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+zip = { version = "4", default-features = false }
+roxmltree = "0.21"
+sha2.workspace = true
+base64 = "0.22"
+serde_json.workspace = true
+clap.workspace = true
+easyeda-monkey-core.workspace = true
+easyeda-monkey-contracts.workspace = true
+
+easyeda-monkey-fab.workspace = true
+easyeda-monkey-svg.workspace = true
+serde.workspace = true
+tempfile.workspace = true
+[target.'cfg(any(target_vendor = "apple", target_os = "linux"))'.dependencies]
+rustix = { version = "1", features = ["fs"] }

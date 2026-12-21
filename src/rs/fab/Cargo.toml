@@ -1,0 +1,20 @@
+[package]
+name = "easyeda-monkey-fab"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+serde_json.workspace = true
+easyeda-monkey-core.workspace = true
+easyeda-monkey-text.workspace = true
+serde.workspace = true
+geo = { version = "0.33", default-features = false }
+png = "0.18"
+spade = "2.15"
+sha2.workspace = true

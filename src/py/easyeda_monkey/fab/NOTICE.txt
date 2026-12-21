@@ -1,0 +1,5 @@
+Newstroke by Vladimir Uryvaev, CC0-1.0, U+0020 to U+2BFF.
+Source: KiCad Monkey c85d679, src/py/kicad_monkey/kicad_stroke_font_data.json
+The same table is compiled into the native text crate. No CJK ranges are included.
+The text and SVG implementations adapt the algorithms in kicad_stroke_font.py,
+fab/svg/_lowering.py and cad-text-realization, see LICENSE.upstream.txt.

@@ -1,0 +1,38 @@
+# Start with the LED example
+
+Activate the Python environment at the project root per the [installation guide](../README.md). The first command reads two local inputs without opening Pro.
+
+```sh
+python examples/check_led.py
+```
+
+The [circuit specification](led.json) uses device, symbol and footprint revision IDs and logical pins. An anchor locates each symbol. The [board constraints](led-board.json) use mils and define the outline, mounting holes, locked J1, keepouts, top ground pour and multilayer guard trace. The script matches references, supplier numbers and pin numbers. It expects three components, seven pins and three nets named VCC, GND and LED_A. Any mismatch fails the check. It performs no online component lookup or project edits.
+
+To run the remaining examples on a saved single-board folder project, set MANIFEST to the manifest path. Choose a fresh output directory outside the project.
+
+```sh
+python examples/inspect_project.py "$MANIFEST"
+bash examples/review.sh "$MANIFEST" "$OUT/review"
+```
+
+The first command prints the project summary. Append `--net` for an exact net name. For multiple boards, also supply `--board` and a UUID. The review package reads local files and produces drawings, clickable references and diagnostics. Existing directories are rejected. See [manufacturing notes](../docs/Fabrication.md) to compare copper, drills and production files.
+
+## Trace schematic terminals to board pads
+
+Run `python examples/inspect_project.py "$MANIFEST" --connections RF_MAIN` for the RF net on FoBE1101 G. It returns C13.1, R10.1 and U2.32. Instance paths distinguish reused sheets. Each terminal retains all physical pads. `local_id` distinguishes pads with identical numbers. Missing matches return `None`. Multiple matches raise `AmbiguousLookupError` with provenance in `sources`. The example exits with nonzero status for unknown nets.
+
+```python
+from easyeda_monkey import EasyEDADesign
+
+design = EasyEDADesign.from_file(manifest)
+net = design.get_net("RF_MAIN")
+for link in design.connections():
+    if link.net is net:
+        print(link.terminal.designator, link.terminal.pin, link.pcb_net_name)
+        for pad in link.pads:
+            print(pad.number, pad.local_id, pad.center, pad.shape.value)
+```
+
+`pad.center` uses board coordinates. `at_x` and `at_y` use footprint-local coordinates. Units are mm with Y down and positive angles counterclockwise in degrees. `pad.at_angle` gives board orientation with bottom mirroring already applied. Layer aliases include F.Cu, B.Cu and In1.Cu. `layer_ids` preserves native numbers and physical order. Common `shape.value` values include circle, rect, roundrect, oval and custom. Native noncircular ellipses retain ELLIPSE and both dimensions. Net numbers are local to the current board snapshot. Resolve them again by provenance and name across projects. `pcb_net_name` is None for logical terminals without board components. Unassigned board nets use an empty string. Trace collections match by net name. Verify copper connectivity separately.
+
+Install `easyeda-monkey[design]` for geometry queries. Use `pad.land(1)` and `pad.opening_on(1)` for nominal top copper and openings. `pad.opening` retains the legacy envelope. Two Gerber trials on Pro 4.1.128 showed noncircular ellipses rendered as circles using width as diameter, and corner diameters calculated as percentages of the shorter side. Use `film_land(1)` and `film_opening_on(1)` for artwork predictions on that version. Source geometry rejects nominal corner radii exceeding half the shorter side. Check final shapes against native artwork. `zone.native_contours` holds cached centerline contours. `filled_polygons` expands closed shapes using saved pour precision. See `fill_strokes` for stroke-only records. Saved caches can be stale.

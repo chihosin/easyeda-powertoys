@@ -1,0 +1,675 @@
+"""Folder project record streams and isolated native acceptance (Pro 4.1)."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+from .circuit import _closed_project
+from .client import Client, EasyEDAError
+from .eprj3 import Documents, Project, Stream, digest, inventory
+
+
+def read_documents(path: Path) -> Documents:
+    return Stream.parse(path.read_bytes(), str(path)).documents()
+
+
+def parse_documents(text: str, path: str = "<source>") -> Documents:
+    return Stream.parse(text.encode(), path).documents()
+
+
+def encode_documents(docs: Documents) -> str:
+    def encode(x):
+        return json.dumps(x, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+    return "".join(
+        encode(h) + "||" + encode(r) + "|\n" for doc in docs.values() for h, r in doc
+    )
+
+
+def design_digest(docs: Documents) -> str:
+    return hashlib.sha256(encode_documents(docs).encode("utf-8")).hexdigest()
+
+
+def validate_source(client: Client, path: Path) -> dict:
+    result = client._desktop.call(
+        "format", "validate", "--file", str(path.resolve()), "--max-problems", "8"
+    )
+    if result.get("ok") is not True or result["summary"]["error"]:
+        raise EasyEDAError("INVALID_SOURCE", f"{path}: {result}")
+    return result
+
+
+def examine(
+    client: Client,
+    manifest: Path,
+    *,
+    repour=False,
+    schematic=True,
+    footprint=None,
+    expected_digest=None,
+) -> dict:
+    """Read a single-board local project. Repour only on a dedicated candidate."""
+    path = manifest.resolve(strict=True)
+    if path.suffix != ".eprj3":
+        raise ValueError("A local folder manifest is required")
+    profile = json.loads(path.read_text())["profile"]
+    if len(profile["boards"]) != 1 or len(profile["pcbs"]) != 1:
+        raise ValueError("Expected one board and one PCB")
+    (board,) = profile["boards"].values()
+    (pcb,) = profile["pcbs"].values()
+    if pcb["board"] != board["uuid"]:
+        raise ValueError("Unlinked PCB")
+    pages = sorted(profile["sheets"]) if schematic else []
+    if schematic and (
+        not pages
+        or any(
+            profile["schematics"][sheet["schematic_uuid"]]["board"] != board["uuid"]
+            for sheet in profile["sheets"].values()
+        )
+    ):
+        raise ValueError("Missing or unlinked schematic pages")
+    layers = []
+    if repour:
+        (source,) = (path.parent / "pcb").glob("*.epcb2")
+        docs = read_documents(source)
+        from .stackup import copper_ids
+
+        doc = docs[pcb["uuid"]]
+        active = copper_ids(doc)
+        pours = {r["layerId"] for h, r in doc if h["type"] == "POUR"}
+        if not pours.issubset(active):
+            raise ValueError(f"Disabled pour layers {sorted(pours.difference(active))}")
+        layers = [layer for layer in active if layer in pours]
+    if expected_digest is not None and project_digest(path) != expected_digest:
+        raise ValueError("Candidate digest mismatch")
+    with _closed_project(client, path) as session:
+        project = client.inspect_project(session)["project"]["uuid"]
+        if expected_digest is not None and (
+            client.owned_project_path(session) != path
+            or project_digest(path) != expected_digest
+            or client._desktop.call("mode", "query")["mode"] != "HALF_OFFLINE"
+        ):
+            raise ValueError("Candidate owner, digest or mode changed before invoke")
+        result = client._invoke(
+            session,
+            "native.js",
+            {
+                "project": project,
+                "board": board["title"],
+                "pcb": pcb["uuid"],
+                "pages": pages,
+                "repour": repour,
+                "layers": layers,
+                **({"footprint": footprint} if footprint else {}),
+            },
+        )
+        result = json.loads(result["json"])
+        if (
+            result.get("project") != project
+            or result.get("board") != board["title"]
+            or result.get("pcb") != pcb["uuid"]
+            or sorted(result["sheets"]) != pages
+        ):
+            raise ValueError("Native target or schematic page mismatch")
+        result["session"] = session
+        return result
+
+
+def groups(pin_nets: dict[tuple[str, str], str]) -> list:
+    """Connection partitions. Unnamed NC pins are distinct singletons."""
+    from collections import defaultdict
+
+    by_net = defaultdict(list)
+    for key, net in pin_nets.items():
+        if not isinstance(net, str):
+            raise TypeError(f"Unknown net for {key}")
+        by_net[net or key].append(key)
+    return sorted(sorted(pins) for pins in by_net.values())
+
+
+def compare_connections(report: dict) -> dict:
+    """Check each page's board-level JLCEDA netlist against physical numbered pads."""
+    differences = []
+    if not report["sheets"] or not report["components"]:
+        raise ValueError("Missing schematic or board")
+    physical = {}
+    refs = {}
+    for component in report["components"]:
+        ref = component["Designator"]
+        if not ref or ref in refs:
+            raise ValueError("Ambiguous PCB designator")
+        refs[ref] = component
+        for pad in component["pads"]:
+            key = ref, pad["PadNumber"]
+            if not key[1]:
+                if pad["Net"]:
+                    raise ValueError("Unnamed connected pad")
+                continue
+            if key in physical and physical[key] != pad["Net"]:
+                raise ValueError("Split pad number")
+            physical[key] = pad["Net"]
+    pcb = report["pcbNetlist"]["components"]
+    board_pins = {
+        (part["props"]["Designator"], pin): info["net"]
+        for part in pcb.values()
+        for pin, info in part["pinInfoMap"].items()
+        if pin or info["net"]
+    }
+    if board_pins != physical:
+        differences.append(["pcb", "pin nets"])
+    for page, reading in report["sheets"].items():
+        schematic = reading["netlist"]["components"]
+        expected = {}
+        if (
+            set(schematic) != set(pcb)
+            or set(schematic) != {c["UniqueId"] for c in refs.values()}
+            or len(schematic) != len(refs)
+        ):
+            differences.append([page, "component identities"])
+        for key, part in schematic.items():
+            props = part["props"]
+            ref = props["Designator"]
+            observed = pcb.get(key, {})
+            if (
+                ref not in refs
+                or refs[ref]["UniqueId"] != key
+                or refs[ref]["Footprint"]["uuid"] != props.get("Footprint")
+            ):
+                differences.append([page, ref, "identity or footprint"])
+            for name in (
+                "Designator",
+                "Footprint",
+                "Device",
+                "Add into BOM",
+                "Convert to PCB",
+            ):
+                if name not in props or props[name] != observed.get("props", {}).get(
+                    name
+                ):
+                    differences.append([page, ref, name])
+            for pin, value in part["pinInfoMap"].items():
+                if not pin or (ref, pin) in expected:
+                    raise ValueError("Ambiguous schematic pin")
+                expected[ref, pin] = value["net"]
+        if not expected or {(k, not bool(n)) for k, n in expected.items()} != {
+            (k, not bool(n)) for k, n in physical.items()
+        }:
+            differences.append([page, "missing pins or NC assignment"])
+        if groups(expected) != groups(physical):
+            differences.append([page, "pin groups"])
+    return {
+        "numbered_pins": len(physical),
+        "components": len(refs),
+        "pages": len(report["sheets"]),
+        "differences": differences,
+    }
+
+
+def check_project(client: Client, path: Path, out: Path) -> tuple[dict, int]:
+    """Return (summary, exit_code) and save the complete native-check at out.
+
+    Read the sealed receipt with read_check(out, Project.read(path)). Its
+    report field contains the session, ruleSet, DRC, sheets and copper.
+    """
+    try:
+        from .copper import CopperBoard, Design
+    except ModuleNotFoundError as error:
+        raise EasyEDAError(
+            "MISSING_EXTRA", "Install easyeda-monkey[design]."
+        ) from error
+    root = path.resolve().parent
+    if out.resolve().is_relative_to(root) or out.exists():
+        raise EasyEDAError(
+            "OUTPUT_CONFLICT",
+            "Choose an unused JSON file outside the project directory.",
+        )
+    try:
+        project = Project.read(path)
+        before = project.digest
+        report = examine(client, path)
+        if before != project_digest(path):
+            raise ValueError("Project changed during inspection")
+        report["project_sha256"] = before
+        from .electrical import electrical
+
+        selected = project.board()
+        report["electrical"] = electrical(
+            report, selected.pcb, [d.uuid for d in selected.sheets]
+        )
+        connection = report["electrical"]["connection"]
+        sources = list((root / "pcb").glob("*.epcb2"))
+        if len(sources) != 1:
+            raise ValueError("Expected a single PCB file")
+        design = Design(read_documents(sources[0]))
+        report["design_sha256"] = design_digest(design.docs)
+        if design.doc[0][1]["uuid"] != report["pcb"]:
+            raise ValueError("Mismatched board file")
+        from .measurements import manufacturing_gaps
+
+        board = CopperBoard.from_report(design, report)
+        geometry = board.audit()
+        geometry["manufacturing_gaps"] = manufacturing_gaps(board)
+        drc = report["drc"]
+        erc = [e for s in report["sheets"].values() for e in s["erc"]]
+        passed = (
+            drc["groups"]
+            and all(g["count"] == 0 for g in drc["groups"])
+            and drc["state"] == "passed"
+            and drc["failedItems"] == drc["totalCount"] == 0
+            and not drc["violations"]
+            and not connection["differences"]
+            and all(e["type"] == "warn" for e in erc)
+            and not any(
+                geometry[x]
+                for x in ("open_ends", "shorts", "disconnected", "isolated_fills")
+            )
+        )
+    except (IndexError, KeyError, TypeError, ValueError) as error:
+        raise EasyEDAError("INCOMPLETE_DESIGN", str(error)) from error
+    summary = {
+        "status": ("warnings" if erc else "passed") if passed else "failed",
+        "connections": connection,
+        "pcb_drc": drc["totalCount"],
+        "erc_by_page": {page: len(s["erc"]) for page, s in report["sheets"].items()},
+        "geometry": geometry,
+        "out": str(out),
+    }
+    evidence = seal(
+        {
+            "schema": "native-check/2",
+            "summary": summary,
+            "report": report,
+            "files": project.files,
+        }
+    )
+    with out.open("x", encoding="utf-8") as f:
+        json.dump(
+            evidence,
+            f,
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+    return summary, 0 if passed else 3
+
+
+def seal(obj):
+    content = json.dumps(
+        obj, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":")
+    ).encode()
+    return {**obj, "sha256": hashlib.sha256(content).hexdigest()}
+
+
+def verified(value, schema):
+    payload = {k: v for k, v in value.items() if k != "sha256"}
+    if value.get("schema") != schema or seal(payload) != value:
+        raise ValueError("Expected passing, unmodified " + schema + " receipt")
+    return value
+
+
+def read_check(path: Path, project: Project) -> dict:
+    """Load a native-check/2 receipt bound to a saved project, including failures.
+
+    This checks integrity and identity, not approval. Inspect summary and report
+    before using the result. Pass the complete receipt to CopperBoard and just
+    its report field to pcb.verify_refill or compare_connections.
+    """
+    from .eprj3 import decode
+
+    value = decode(path.read_bytes())
+    if (
+        not isinstance(value, dict)
+        or not isinstance(value.get("report"), dict)
+        or not isinstance(value.get("summary"), dict)
+    ):
+        raise ValueError(  # noqa: TRY004 - invalid receipt shape
+            "Expected the full native-check/2 receipt written by check_project"
+        )
+    proof = verified(value, "native-check/2")
+    report = proof["report"]
+    board = project.board()
+    if (
+        proof.get("files") != project.files
+        or report.get("project_sha256") != project.digest
+        or report.get("board") != board.title
+        or report.get("pcb") != board.pcb.uuid
+        or not isinstance(report.get("sheets"), dict)
+        or {s.uuid for s in board.sheets} != report["sheets"].keys()
+    ):
+        raise ValueError("Native receipt does not match project, board, PCB or pages")
+    return proof
+
+
+def project_digest(manifest: Path):
+    """Bind native evidence to the manifest, PCB, schematic pages and local definitions."""
+    root = manifest.resolve(strict=True).parent
+    return digest(inventory(root))
+
+
+def export_native(
+    client: Client, manifest: Path, against: Path, out: Path, *, ipc2581c=False
+):
+    """Capture raw Pro manufacturing outputs. This does not qualify the films."""
+    from .manufacturing import decode_exports
+
+    manifest = manifest.resolve(strict=True)
+    if out.exists() or out.resolve().is_relative_to(manifest.parent):
+        raise EasyEDAError(
+            "OUTPUT_CONFLICT", "Use a new directory outside the project."
+        )
+    try:
+        from .eprj3 import decode
+
+        evidence = decode(against.read_bytes())
+        verified(evidence, "native-check/2")
+        report = evidence["report"]
+        digest = project_digest(manifest)
+        if (
+            digest != report["project_sha256"]
+            or report.get("design_sha256")
+            != design_digest(
+                read_documents(next((manifest.parent / "pcb").glob("*.epcb2")))
+            )
+            or evidence["summary"]["status"] not in ("passed", "warnings")
+            or evidence["summary"]["pcb_drc"] != 0
+            or compare_connections(report)["differences"]
+        ):
+            raise ValueError("Expected passing native-check for this saved project")
+        profile = json.loads(manifest.read_text())["profile"]
+        (board,) = profile["boards"].values()
+        (pcb,) = profile["pcbs"].values()
+        if (
+            board["title"] != report["board"]
+            or pcb["uuid"] != report["pcb"]
+            or pcb["board"] != board["uuid"]
+            or client._desktop.call("mode", "query")["mode"] != "HALF_OFFLINE"
+        ):
+            raise ValueError("Wrong board or desktop mode")
+        with _closed_project(client, manifest) as session:
+            target = {
+                "project": client.inspect_project(session)["project"]["uuid"],
+                "board": report["board"],
+                "pcb": report["pcb"],
+            }
+            if not target["project"] or target["project"] != report["project"]:
+                raise EasyEDAError(
+                    "TARGET_MISMATCH", "Native check belongs to a different project."
+                )
+            native = client._invoke(
+                session,
+                "native_films.js",
+                dict(target, operation="manufacture", ipc2581c=ipc2581c),
+            )
+            if native.get("target") != target or native.get("status") != "exported":
+                raise ValueError("Native export target mismatch")
+        if project_digest(manifest) != digest:
+            raise ValueError("Project changed during export")
+        data = decode_exports(native)
+        if ipc2581c:
+            import base64
+
+            from .fab.ipc2581 import read_ipc2581
+
+            entry = native["files"]["ipc"]
+            xml = base64.b64decode(entry["base64"], validate=True)
+            if len(xml) != entry["byte_count"]:
+                raise ValueError("Truncated IPC-2581C")
+            read_ipc2581(xml, revision="C")
+            data["ipc"] = xml
+    except EasyEDAError as error:
+        if str(error).startswith("MISSING_EXPORT:"):
+            raise EasyEDAError("INCOMPLETE_EXPORT", str(error)) from error
+        raise
+    except (KeyError, ValueError, TypeError, IndexError) as error:
+        raise EasyEDAError("INCOMPLETE_EXPORT", str(error)) from error
+    out.mkdir(parents=True)
+    files = {}
+    for name, content in data.items():
+        file = name + {"gerber": ".zip", "ipc": ".xml"}.get(name, ".csv")
+        (out / file).write_bytes(content)
+        files[file] = hashlib.sha256(content).hexdigest()
+    result = {
+        "status": "captured",
+        "schema": "native-films/2",
+        "check_sha256": evidence["sha256"],
+        "project_sha256": digest,
+        "target": target,
+        "files": files,
+    }
+    result = seal(result)
+    (out / "receipt.json").write_text(json.dumps(result, indent=2))
+    return result
+
+
+def _summary_matches(summary, stored):
+    """Compare exact JSON values across the tuple-to-array serialization boundary."""
+    return seal(summary)["sha256"] == seal(stored)["sha256"]
+
+
+def _check_refill_identity(project, report):
+    selected = project.board()
+    expected = {s.uuid for s in selected.sheets}
+    if not expected or set(report["sheets"]) != expected:
+        raise ValueError("Missing or unexpected schematic pages")
+    if (
+        not report["session"]
+        or not report["project"]
+        or report["board"] != selected.title
+        or report["pcb"] != selected.pcb.uuid
+    ):
+        raise ValueError("Unexpected native refill target")
+    layers = {str(a.body["layerId"]) for a in selected.pcb.of("POUR")}
+    if (
+        not layers
+        or set(report["rebuilt"]) != layers
+        or any(type(n) is not int or n <= 0 for n in report["rebuilt"].values())
+    ):
+        raise ValueError("Missing rebuilt copper layers")
+
+
+def verify_candidate(
+    pcb, destination, *, client, expected_digest, allow_primitives, movable
+):
+    """Check a local candidate. Never publish a success receipt for a failed stage."""
+    from .candidate import preflight_geometry
+    from .easyeda_design import StaleDesignError
+    from .eprj3 import compact, decode
+    from .pcb import verify_refill
+    from .transaction import CopyReceipt, publish_copy
+
+    design = pcb.design
+    design.assert_current()
+    if expected_digest != design.version:
+        raise StaleDesignError("Stale candidate digest")
+    if not pcb.needs_repour or design.pcb is not pcb:
+        raise ValueError("Expected a bound candidate requiring repour")
+    out = Path(destination)
+    if (
+        ".." in out.parts
+        or out.is_symlink()
+        or out.parent.is_symlink()
+        or out.resolve().is_relative_to(design.project_path.parent.resolve())
+    ):
+        raise ValueError("Choose a new directory outside the project")
+    out = out.resolve()
+    out.mkdir()
+
+    def record(name, data):
+        with (out / name).open("x", encoding="utf-8") as f:
+            f.write(compact(data))
+
+    stage = "prepare"
+    try:
+        record("preview.json", design.preview())
+        seed = design.save_copy(
+            out / "input",
+            client=client,
+            expected_digest=expected_digest,
+            allow_primitives=allow_primitives,
+            movable=movable,
+        )
+        before = Project.read(seed.path)
+        if (
+            seed.digest != before.digest
+            or seed.path.parent != out / "input"
+            or seed.baseline != expected_digest
+            or seed.board != design.board_uuid
+            or seed.pcb != pcb.uuid
+        ):
+            raise ValueError("Candidate copy receipt mismatch")
+        stage = "preflight"
+        record("preflight.json", preflight_geometry(before))
+        path = publish_copy(
+            before.manifest, out / "project", seed.digest, {}, Project.read
+        )
+        stage = "repour"
+        saved = examine(client, path, repour=True, expected_digest=seed.digest)
+        record("saved.json", saved)
+        _check_refill_identity(before, saved)
+        final = Project.read(path)
+        stage = "reopen"
+        check = out / "reopened.json"
+        summary, status = check_project(client, path, check)
+        evidence = verified(decode(check.read_bytes()), "native-check/2")
+        reopened = evidence["report"]
+        if (
+            reopened["project_sha256"] != final.digest
+            or evidence["files"] != final.files
+            or not _summary_matches(summary, evidence["summary"])
+            or project_digest(path) != final.digest
+        ):
+            raise ValueError("Reopened project receipt mismatch")
+        stage = "compare"
+        design.assert_current()
+        if project_digest(before.manifest) != seed.digest:
+            raise ValueError("Candidate input changed")
+        delta = verify_refill(before, final, saved, reopened)
+        record("delta.json", delta)
+        if status or summary["status"] not in {"passed", "warnings"}:
+            raise ValueError("Native checks failed. Inspect reopened.json")
+        sessions = (saved["session"], reopened["session"])
+        violations = tuple(
+            v for sheet in reopened["sheets"].values() for v in sheet["erc"]
+        )
+        result = CopyReceipt(
+            path,
+            expected_digest,
+            final.digest,
+            design.board_uuid,
+            pcb.uuid,
+            "repoured-reopened-" + summary["status"],
+            sessions,
+            violations,
+        )
+        receipt = seal(
+            {
+                "schema": "native-refill/1",
+                "baseline": expected_digest,
+                "candidate": seed.digest,
+                "final": final.digest,
+                "board": design.board_uuid,
+                "pcb": pcb.uuid,
+                "sessions": sessions,
+                "version": saved["version"],
+                "status": summary["status"],
+                "artifacts": {
+                    name: hashlib.sha256((out / name).read_bytes()).hexdigest()
+                    for name in (
+                        "preview.json",
+                        "preflight.json",
+                        "saved.json",
+                        "reopened.json",
+                        "delta.json",
+                    )
+                },
+            }
+        )
+        record("receipt.json", receipt)
+        return result
+    except Exception as error:
+        record(
+            "failure.json",
+            {
+                "stage": stage,
+                "status": "failed",
+                "error": str(error),
+                "type": type(error).__name__,
+                "baseline": expected_digest,
+            },
+        )
+        raise
+
+
+def verify_refill_bundle(directory: Path, *, expected_digest: str) -> dict:
+    """Revalidate closed candidate artifacts offline against a known baseline digest.
+
+    The digests detect stale or damaged files. They do not authenticate their author.
+    Never treat an interrupted or failed run as a verification receipt.
+    """
+    from .candidate import preflight_geometry
+    from .eprj3 import decode
+    from .pcb import verify_refill
+
+    root = Path(directory)
+    if root.is_symlink() or (root / "failure.json").exists():
+        raise ValueError("Expected a completed verification directory")
+
+    def read(name, expected=None):
+        path = root / name
+        if not path.is_file() or path.is_symlink():
+            raise ValueError(f"Missing or unsafe artifact {name}")
+        data = path.read_bytes()
+        if expected is not None and hashlib.sha256(data).hexdigest() != expected:
+            raise ValueError(f"Changed artifact {name}")
+        return decode(data)
+
+    receipt = verified(read("receipt.json"), "native-refill/1")
+    names = (
+        "preview.json",
+        "preflight.json",
+        "saved.json",
+        "reopened.json",
+        "delta.json",
+    )
+    if (
+        receipt["baseline"] != expected_digest
+        or set(receipt["artifacts"]) != set(names)
+        or receipt["status"] not in {"passed", "warnings"}
+    ):
+        raise ValueError("Wrong baseline or incomplete verification receipt")
+    preview, plan, saved, evidence, delta = (
+        read(name, receipt["artifacts"][name]) for name in names
+    )
+    verified(evidence, "native-check/2")
+    reopened = evidence["report"]
+    projects = []
+    for name, field in (("input", "candidate"), ("project", "final")):
+        folder = root / name
+        (path,) = folder.glob("*.eprj3")
+        if path.is_symlink() or folder.is_symlink():
+            raise ValueError("Unsafe verification project")
+        project = Project.read(path)
+        if project.digest != receipt[field]:
+            raise ValueError(f"Stale {name} project")
+        projects.append(project)
+    before, final = projects
+    _check_refill_identity(before, saved)
+    if (
+        preview["baseline"] != expected_digest
+        or preflight_geometry(before) != plan
+        or [saved["session"], reopened["session"]] != receipt["sessions"]
+        or receipt["version"] != reopened["version"]
+        or receipt["board"] != final.board().uuid
+        or receipt["pcb"] != final.board().pcb.uuid
+        or reopened["project_sha256"] != final.digest
+        or evidence["files"] != final.files
+        or evidence["summary"]["status"] != receipt["status"]
+        or evidence["summary"]["pcb_drc"]
+        or reopened["drc"]["totalCount"]
+        or compare_connections(reopened)["differences"]
+    ):
+        raise ValueError("Inconsistent refill binding")
+    if verify_refill(before, final, saved, reopened) != delta:
+        raise ValueError("Inconsistent refill comparison")
+    return receipt

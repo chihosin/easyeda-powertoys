@@ -1,0 +1,26 @@
+[workspace]
+resolver = "3"
+members = ["src/rs/contracts", "src/rs/core", "src/rs/cli", "src/rs/text", "src/rs/fab", "src/rs/svg"]
+
+[workspace.package]
+version = "0.5.0-dev.1"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.dependencies]
+easyeda-monkey-contracts = { path = "src/rs/contracts" }
+easyeda-monkey-core = { path = "src/rs/core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "=1.0.154", features = ["preserve_order", "raw_value"] }
+sha2 = "0.11"
+indexmap = "2"
+thiserror = "2"
+clap = { version = "4", features = ["derive"] }
+tempfile = "3"
+easyeda-monkey-text = { path = "src/rs/text" }
+easyeda-monkey-fab = { path = "src/rs/fab" }
+easyeda-monkey-svg = { path = "src/rs/svg" }

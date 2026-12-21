@@ -1,0 +1,150 @@
+"""Inspect both source archives and wheels before a local release."""
+
+import ast
+import configparser
+import hashlib
+import json
+import sys
+import tarfile
+import tomllib
+import zipfile
+from email.parser import BytesParser
+from pathlib import Path, PurePosixPath
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = {
+    "easyeda_monkey": {"easyeda_monkey"},
+    "easyeda_cruncher": {"easyeda-cruncher", "ecr"},
+}
+
+
+def check_members(paths):
+    assert len(set(paths)) == len(paths)
+    for name in paths:
+        p = PurePosixPath(name)
+        assert not p.is_absolute() and ".." not in p.parts
+        assert not set(p.parts).intersection(
+            {
+                "node_modules",
+                "target",
+                ".venv",
+                "plans",
+                ".git",
+                "__pycache__",
+                "kicad_monkey",
+                "kicad_cruncher",
+            }
+        ), p
+        assert p.suffix not in {
+            ".eprj2",
+            ".eprj3",
+            ".epcb2",
+            ".esch2",
+            ".pyc",
+            ".so",
+            ".dylib",
+            ".pyd",
+        }
+
+
+def check_python(data, package):
+    for node in ast.walk(ast.parse(data)):
+        names = []
+        if isinstance(node, ast.Import):
+            names = [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.level == 0:
+            names = [node.module]
+        for name in names:
+            top = name.split(".")[0]
+            assert top not in {"kicad_monkey", "kicad_cruncher"}
+            assert package != "easyeda_monkey" or top != "easyeda_cruncher"
+
+
+def inspect(dist, package):
+    project = ROOT if package == "easyeda_monkey" else ROOT / "packages" / package
+    (wheel,) = dist.glob(package + "-*.whl")
+    (source,) = dist.glob(package + "-*.tar.gz")
+    with tarfile.open(source) as tar:
+        members = tar.getmembers()
+        assert all(m.isfile() or m.isdir() for m in members)
+        check_members([m.name for m in members])
+        paths = {m.name.split("/", 1)[-1] for m in members}
+        assert {"LICENSE", "README.md", "pyproject.toml"} <= paths
+        assert "src/py/" + package + "/__init__.py" in paths
+        assert any(x.startswith("tests/test_") for x in paths)
+    with zipfile.ZipFile(wheel) as archive:
+        files = archive.namelist()
+        assert not archive.testzip()
+        check_members(files)
+        (meta,) = [f for f in files if f.endswith(".dist-info/METADATA")]
+        info = BytesParser().parsebytes(archive.read(meta))
+        prefix = meta.removesuffix("METADATA")
+        assert info["Name"] == package.replace("_", "-")
+        assert info["License-Expression"] == "MIT"
+        assert (
+            archive.read(prefix + "licenses/LICENSE") == (ROOT / "LICENSE").read_bytes()
+        )
+        eps = configparser.ConfigParser()
+        eps.read_string(archive.read(prefix + "entry_points.txt").decode())
+        assert dict(eps["console_scripts"]) == {
+            key: f"{package}._cli:main" for key in SCRIPTS[package]
+        }
+        req = info.get_all("Requires-Dist", [])
+        assert not any("@" in r or "kicad" in r.lower() or "file:" in r for r in req)
+        assert source.name == f"{package}-{info['Version']}.tar.gz"
+        assert all(x.startswith((prefix, package + "/")) for x in files)
+        members = {x for x in files if x.startswith(package + "/")}
+        for name in members:
+            data = archive.read(name)
+            assert b"/Users/" not in data and b"/home/runner/" not in data
+            if name.endswith(".py"):
+                check_python(data, package)
+        expected = {
+            f.relative_to(project / "src/py").as_posix()
+            for f in (project / "src/py" / package).rglob("*")
+            if f.is_file() and "__pycache__" not in f.parts and f.name != ".DS_Store"
+        }
+        if package == "easyeda_monkey":
+            assert all("extra ==" in r for r in req)
+            expected.update(
+                {
+                    package + "/examples/" + f.name
+                    for f in (project / "examples").glob("*.json")
+                }
+            )
+        else:
+            assert len([r for r in req if r.startswith("easyeda-monkey[solid]")]) == 1
+        assert expected == members, (expected - members, members - expected)
+        for name in members:
+            local = project / "src/py" / name
+            if name.startswith("easyeda_monkey/examples/"):
+                local = project / "examples" / Path(name).name
+            assert archive.read(name) == local.read_bytes(), name
+        print(info["Name"], info["Version"], len(members), "verified files", flush=True)
+
+
+def main(dist):
+    for package in SCRIPTS:
+        inspect(dist, package)
+    for path in ["Cargo.lock", "uv.lock", "src/tsp/package-lock.json"]:
+        lock = (ROOT / path).read_text()
+        assert not any(
+            word in lock
+            for word in ["/Users/", "kicad-monkey", "kicad-cruncher", "file://"]
+        )
+    names = {
+        p["name"] for p in tomllib.loads((ROOT / "Cargo.lock").read_text())["package"]
+    }
+    assert not names.intersection({"pyo3", "pyo3-ffi", "cpython"})
+    assert len([name for name in names if name.startswith("easyeda-")]) == 6
+    entries = {
+        f.name: hashlib.sha256(f.read_bytes()).hexdigest()
+        for f in sorted(dist.iterdir())
+        if f.name.endswith((".tar.gz", ".whl"))
+    }
+    assert len(entries) == 4
+    print(json.dumps(entries, indent=2))
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

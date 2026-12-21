@@ -1,0 +1,195 @@
+"""Checks available without the repository's qualification tools."""
+
+import json
+import subprocess
+import sys
+
+
+def test_inspection_module_reports_missing_input(tmp_path):
+    paths = [str(tmp_path / x) for x in ("absent.eprj3", "check.json", "films")]
+    run = subprocess.run(
+        [sys.executable, "-m", "easyeda_monkey.inspection", *paths],
+        capture_output=True,
+        check=False,
+        text=True,
+    )
+    assert run.returncode == 2, run.stderr
+    result = json.loads(run.stdout)
+    assert result["missing"] == ["project"]
+    assert result["approval"] is None
+
+
+def test_inspect_bundle_as_python(tmp_path):
+    from easyeda_monkey.inspection import inspect_design
+
+    report = inspect_design(
+        tmp_path / "missing.eprj3",
+        tmp_path / "check",
+        tmp_path / "films",
+        minimum_gap_mm=0.15,
+    )
+    assert report["status"] == "incomplete"
+    assert report["requests"]["minimum_gap_mm"] == 0.15
+    assert report["missing"] == ["project"]
+    assert report["approval"] is None
+
+
+def test_saved_repour_input_path(tmp_path):
+    from easyeda_monkey.inspection import parse
+
+    args = parse(["board", "check", "films", "--saved", str(tmp_path / "saved.json")])
+    assert args.saved == tmp_path / "saved.json"
+
+
+def test_invalid_python_scope_does_not_trigger_io(tmp_path):
+    import pytest
+    from easyeda_monkey.inspection import inspect_design
+
+    for options in (
+        {"signals": "USB"},
+        {"minimum_gap_mm": True},
+        {"signals": [""], "reference_layers": {1: 2}, "reference_net": "GND"},
+        {"pair": ["A.1"] * 3, "tolerance_mm": 1},
+        {"pair": [None] * 4, "tolerance_mm": 1},
+        {"reference_layers": {1: 1}, "signals": ["USB"], "reference_net": "GND"},
+    ):
+        with pytest.raises(ValueError):
+            inspect_design(
+                tmp_path / "p", tmp_path / "check", tmp_path / "films", **options
+            )
+
+
+def test_strict_artwork_is_explicit_for_two_layer_designs(tmp_path):
+    from easyeda_monkey.inspection import inspect_design, parse
+
+    assert parse(["p", "check", "films", "--artwork"]).artwork
+    result = inspect_design(
+        tmp_path / "p", tmp_path / "check", tmp_path / "films", artwork=True
+    )
+    assert result["requests"]["artwork"] is True
+    assert "artwork_sha256" not in result and result["status"] == "incomplete"
+
+
+def test_variant_reconciles_manual_parts_paste_and_supplier_without_editing():
+    from copy import deepcopy
+
+    import pytest
+    from easyeda_monkey.assembly import Part
+    from easyeda_monkey.delivery import variant_review
+
+    def part(ref, fit, code=""):
+        return Part(ref, {}, code, fit, True, True, None, {})
+
+    parts = [
+        part("C1", "dnp"),
+        part("H1", "manual"),
+        part("J1", "manual"),
+        part("D1", "smt", "C123"),
+    ]
+    films = {
+        "assembly": {
+            "mechanical": ["H1"],
+            "dnp": ["C1"],
+            "bom": [{"Designator": "D1,J1", "Supplier Part": ""}],
+        },
+        "layers": {
+            "top": {
+                "stencil": {
+                    "targets": {
+                        "J1.1": {"windows": [3]},
+                        "D1.2": {"windows": [1]},
+                        "C1.1": {"windows": [0]},
+                    }
+                }
+            },
+            "bottom": {"stencil": None},
+        },
+    }
+    initial = deepcopy(films)
+    view = variant_review(films, parts)
+    assert view["groups"] == {
+        "mechanical": ["H1"],
+        "dnp": ["C1"],
+        "manual": ["J1"],
+        "smt": ["D1"],
+    }
+    assert view["non_smt_paste"] == [
+        {"side": "top", "target": "C1.1", "fit": "dnp", "windows": [0]},
+        {"side": "top", "target": "J1.1", "fit": "manual", "windows": [3]},
+    ]
+    assert view["missing_both"] == ["J1"]
+    assert view["supplier_differences"] == [{"ref": "D1", "lcsc": "C123", "native": ""}]
+    assert films == initial
+    with pytest.raises(ValueError):
+        variant_review(films, parts[:-1])
+    with pytest.raises(ValueError):
+        variant_review(films, [part("C1", "smt"), *parts[1:]])
+    films["assembly"]["bom"][0]["Supplier Part"] = "C666"
+    with pytest.raises(ValueError):
+        variant_review(films, parts)
+
+
+def test_variant_inspection_option(tmp_path):
+    from easyeda_monkey.inspection import inspect_design, parse
+
+    assert (
+        parse(["x", "y", "z", "--variant", "factory.json"]).variant.name
+        == "factory.json"
+    )
+    r = inspect_design(
+        tmp_path / "p",
+        tmp_path / "check",
+        tmp_path / "films",
+        variant=tmp_path / "factory.json",
+    )
+    assert r["missing"] == ["project"] and r["approval"] is None
+
+
+def test_design_limits_have_cli_and_api_parity(tmp_path):
+    import pytest
+    from easyeda_monkey.inspection import inspect_design, parse
+
+    options = {
+        "maximum_acute": 0,
+        "minimum_courtyard_mm": 0.15,
+        "courtyard_layer": 76,
+        "minimum_rail_mm2": [("V", 2, 4.0)],
+    }
+    args = parse(
+        [
+            "p",
+            "c",
+            "f",
+            "--maximum-acute",
+            "0",
+            "--minimum-courtyard-mm",
+            ".15",
+            "--courtyard-layer",
+            "76",
+            "--minimum-rail-mm2",
+            "V",
+            "2",
+            "4",
+        ]
+    )
+    report = inspect_design(tmp_path / "absent", "c", "f", **options)
+    assert all(
+        report["requests"][k] == getattr(args, k) == v for k, v in options.items()
+    )
+    assert report["approval"] is None
+    for limits in [
+        {"maximum_acute": True},
+        {"maximum_acute": -1},
+        {"maximum_pair_mm": 4.0},
+        {"minimum_courtyard_mm": 0.1},
+        {"courtyard_layer": 0, "minimum_courtyard_mm": 0.1},
+        {"minimum_rail_mm2": [("A", 1, 1), ("A", 1, 2)]},
+        {"minimum_rail_mm2": [("B", 1, float("inf"))]},
+        {"minimum_rail_mm2": [("A", 0, 1)]},
+        {"minimum_rail_mm2": [("A", 1, 0)]},
+    ]:
+        with pytest.raises(ValueError):
+            inspect_design(tmp_path / "absent", "c", "f", **limits)
+    with pytest.raises(SystemExit) as error:
+        parse(["p", "c", "f", "--minimum-rail-mm2", "N", "1", "nan"])
+    assert error.value.code == 2

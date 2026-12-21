@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PCB assembly</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui;color:#203542;background:#edf1f3}
+main{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) clamp(180px,24vw,300px)}
+canvas{width:100%;height:100%;touch-action:none;background:radial-gradient(#fff,#d9e1e5)}
+aside{padding:1rem;overflow:auto;background:#fff}h1{font-size:1.2em}p{color:#526978;line-height:1.5}
+button,input{font:inherit;padding:.5em;border:1px solid #c7d4db;border-radius:6px;background:white;color:inherit}
+input{width:100%;margin:.8rem 0}button{cursor:pointer}button:hover,button[aria-pressed=true]{background:#e1f2ef}
+nav button[hidden]{display:none}nav button{text-align:left;display:block;margin:.2rem 0;width:100%;word-break:break-word}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85em}
+</style>
+<main>
+<canvas aria-label="PCB model"></canvas>
+<aside>
+<h1>PCB assembly</h1>
+<p>Drag to orbit. Scroll to zoom.</p>
+<button id="top">Top</button> <button id="back">Bottom</button> <button id="reset">Reset</button>
+<input type="search" placeholder="Find a part" aria-label="Find a part">
+<nav></nav><pre role="status"></pre>
+</aside>
+</main>
+<script>
+"use strict";
+const query = s => document.querySelector(s);
+const raw = Uint8Array.from(atob("__GLB__"), c => c.charCodeAt(0));
+const lengthJSON = new DataView(raw.buffer).getUint32(12,true);
+const doc = JSON.parse(new TextDecoder().decode(raw.slice(20,20+lengthJSON)));
+function bytes(i) {
+  const view = doc.bufferViews[i];
+  const start = 28 + lengthJSON + view.byteOffset;
+  return raw.subarray(start,start + view.byteLength);
+}
+async function init() {
+  const canvas=query("canvas"),gl=canvas.getContext("webgl2",{antialias:true});
+  if(!gl) throw new Error("This viewer requires WebGL 2.");
+  const program=gl.createProgram();
+  function shader(type,code) {
+    const sh=gl.createShader(type);
+    gl.shaderSource(sh,"#version 300 es\n"+code);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+    gl.attachShader(program,sh);
+  }
+  shader(gl.VERTEX_SHADER,`
+    layout(location=0) in vec3 pos;
+    layout(location=1) in vec2 uv;
+    uniform vec3 center,scale;
+    uniform vec2 angle;
+    out vec3 p; out vec2 tex;
+    void main(){
+      vec3 v=pos-center;
+      vec2 c=cos(angle),s=sin(angle);
+      vec3 a=vec3(v.x*c.x+v.z*s.x,v.y,v.z*c.x-v.x*s.x);
+      p=vec3(a.x,a.y*c.y-a.z*s.y,a.z*c.y+a.y*s.y);
+      gl_Position=vec4(p*scale,1.0);tex=uv;
+    }`);
+  shader(gl.FRAGMENT_SHADER,`
+    precision highp float;
+    uniform sampler2D image;
+    uniform bool textured,selected;
+    uniform vec4 tint;
+    in vec3 p; in vec2 tex;out vec4 frag;
+    void main(){
+      vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+      vec4 base=textured?texture(image,tex):tint;
+      float light=0.62+0.45*max(dot(n,normalize(vec3(-.3,.6,1.0))),0.);
+      frag=vec4(selected?vec3(1.,.57,.1):base.rgb*light,base.a);
+    }`);
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const uniform=k=>gl.getUniformLocation(program,k);
+  const textures=[];
+  for(const img of doc.images||[]){
+    const bitmap=await createImageBitmap(new Blob([bytes(img.bufferView)],{type:img.mimeType}));
+    const texture=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
+    gl.generateMipmap(gl.TEXTURE_2D); textures.push(texture);bitmap.close();
+  }
+  let yaw=.28,pitch=1.17,zoom=1,selected=null;
+  const objects=[],low=[Infinity,Infinity,Infinity],high=low.map(v=>-v);
+  for(const node of doc.nodes){
+    const btn=document.createElement("button");
+    btn.textContent=node.name;query("nav").append(btn);
+    btn.onclick=()=>{
+      selected=selected===node?null:node;
+      query("pre").textContent=selected?JSON.stringify(node.extras,null,2):"";
+      for(const b of query("nav").children)b.setAttribute("aria-pressed",String(selected===node && b===btn));
+      draw();
+    };
+    for(const prim of doc.meshes[node.mesh].primitives){
+      const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+      const {POSITION,TEXCOORD_0}=prim.attributes;
+      const attr=doc.accessors[POSITION];
+      for(let i=0;i<3;i++){low[i]=Math.min(low[i],attr.min[i]);high[i]=Math.max(high[i],attr.max[i]);}
+      for(const [index,id] of [POSITION,TEXCOORD_0].entries()){
+        if(id===undefined)continue;
+        gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER,bytes(doc.accessors[id].bufferView),gl.STATIC_DRAW);
+        gl.vertexAttribPointer(index,index?2:3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(index);
+      }
+      const mat=doc.materials[prim.material].pbrMetallicRoughness;
+      objects.push({node,vao,count:attr.count,color:mat.baseColorFactor||[1,1,1,1],texture:textures[mat.baseColorTexture?.index]});
+    }
+  }
+  objects.sort((a,b)=>b.color[3]-a.color[3]);
+  const diameter=Math.hypot(...high.map((v,i)=>v-low[i]));
+  gl.uniform3fv(uniform("center"),high.map((v,i)=>(v+low[i])/2));
+  gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  function draw(){
+    const w=canvas.width,h=canvas.height,s=Math.min(w,h)*1.85*zoom/diameter;
+    gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.uniform3f(uniform("scale"),s/w,s/h,-1.8/diameter);
+    gl.uniform2f(uniform("angle"),yaw,pitch);
+    for(const o of objects){
+      gl.bindVertexArray(o.vao);gl.bindTexture(gl.TEXTURE_2D,o.texture||null);
+      gl.uniform1i(uniform("textured"),!!o.texture);gl.uniform1i(uniform("selected"),o.node===selected);
+      gl.uniform4fv(uniform("tint"),o.color);gl.drawArrays(gl.TRIANGLES,0,o.count);
+    }
+  }
+  canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId);
+  canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){yaw+=e.movementX*.01;pitch+=e.movementY*.01;draw();}};
+  canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.2,Math.min(40,zoom*Math.exp(-e.deltaY*.001)));draw();};
+  query("#reset").onclick=()=>{yaw=.28;pitch=1.17;zoom=1;draw();};
+  query("#top").onclick=()=>{pitch=Math.PI/2;yaw=0;draw();};
+  query("#back").onclick=()=>{pitch=-Math.PI/2;yaw=0;draw();};
+  query("input").oninput=e=>{for(const b of query("nav").children)b.hidden=!b.textContent.toLowerCase().includes(e.target.value.toLowerCase());};
+  new ResizeObserver(()=>{canvas.width=canvas.clientWidth*devicePixelRatio;canvas.height=canvas.clientHeight*devicePixelRatio;draw();}).observe(canvas);
+}
+init().catch(e=>query("pre").textContent=String(e));
+</script>
+</html>

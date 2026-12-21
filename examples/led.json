@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "components": [
+    {
+      "ref": "J1",
+      "lcsc": "C49257",
+      "device": "fcc8b7ab7d4046188f57c59f3b17b90d",
+      "symbol": "1064433be98e421685b1688ac6865e61",
+      "footprint": "28ec716cb96a485887b9d342b47ecf21",
+      "anchor": [
+        560,
+        440
+      ],
+      "pins": {
+        "1": {
+          "name": "1",
+          "net": "VCC"
+        },
+        "2": {
+          "name": "2",
+          "net": "GND"
+        },
+        "3": {
+          "name": "3",
+          "net": "LED_A"
+        }
+      }
+    },
+    {
+      "ref": "R1",
+      "lcsc": "C21190",
+      "device": "18db11499a04403ba8c98e2f7a687fbc",
+      "symbol": "25bf754adc304483add0d0d9357319e3",
+      "footprint": "50b4943912284dab97752312e589e9e2",
+      "anchor": [
+        320,
+        380
+      ],
+      "pins": {
+        "1": {
+          "name": "1",
+          "net": "VCC"
+        },
+        "2": {
+          "name": "2",
+          "net": "LED_A"
+        }
+      }
+    },
+    {
+      "ref": "D1",
+      "lcsc": "C2286",
+      "device": "044668f4d8a64015bfbf32f95a0f5c4c",
+      "symbol": "bcddfae8744546fc94f42ec3b23dc337",
+      "footprint": "2b6174e0f2f64c5da0cc3871989f25ee",
+      "anchor": [
+        420,
+        320
+      ],
+      "pins": {
+        "1": {
+          "name": "A",
+          "net": "LED_A"
+        },
+        "2": {
+          "name": "K",
+          "net": "GND"
+        }
+      }
+    }
+  ]
+}

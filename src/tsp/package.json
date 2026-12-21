@@ -1,0 +1,13 @@
+{
+  "name": "easyeda-monkey-contracts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate:contracts": "node generate.mjs",
+    "check:contracts": "node generate.mjs --check"
+  },
+  "devDependencies": {
+    "@typespec/compiler": "1.19.0",
+    "@typespec/json-schema": "1.19.0"
+  }
+}

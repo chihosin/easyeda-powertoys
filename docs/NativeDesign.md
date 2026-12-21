@@ -1,0 +1,74 @@
+# Two-layer design and independent verification in Pro
+
+Start with a complete, closed, local single-board `.eprj3` project. Keep placement constraints, net roles, search bounds, exceptions and acceptance thresholds in project scripts. Save input digests and parameters per run. The [planning recipes](../src/py/easyeda_monkey/skills/easyeda-monkey/references/planning.md) produce independent Design candidates using joint discrete placement, multilayer A*, differential trunks and escapes, return protection and power regions. After refill, run [application checks](sdk/application-check.md) on complete routes, courtyards, copper and films. Native design needs no external router. Archive checks and legacy routing jobs retain separate workflows.
+
+Install `easyeda-monkey[design,films]` for Python 3.12 through 3.14. See the [root instructions](../README.md) for source development. Use the matching desktop bridge and `HALF_OFFLINE` mode with Pro. Format observations here cover the 4.1.128 series. See the [bundled Skill](../src/py/easyeda_monkey/skills/easyeda-monkey/SKILL.md) and [iteration example](../src/py/easyeda_monkey/skills/easyeda-monkey/references/native-design.md).
+
+## 1. Freeze the baseline
+
+`MANIFEST` points to the manifest. This read-only example hashes the manifest, PCB, footprints, schematics and configuration together. Record board and PCB identities before choosing movable references, editable nets and primitives.
+
+```python
+from os import environ
+from easyeda_monkey import Project
+from easyeda_monkey.design import Design, outline
+from easyeda_monkey.copper import CopperBoard
+
+project = Project.read(environ["MANIFEST"])
+pcb = project.board().pcb
+docs = project.streams[pcb.atoms[0].path].documents()
+board = Design(docs)
+print(project.digest, pcb.uuid, len(board.parts), len(board.pads()))
+print(outline(board.doc))
+planned = CopperBoard.plan_geometry(board)
+```
+
+`native.read_documents` reads native record streams directly. `Design` provides queries including `attrs`, `nets`, `pose`, `pads` and `keepouts`. `native.examine` captures Pro sheets, rules, board and stackup. Check pin and pad groups with `native.compare_connections`, then review NC, DNP, differential polarity and length groups separately. For display-only changes use the [NET.retLine preview](native.md).
+
+### Coordinate conventions and limits
+
+- Design APIs use document-relative mm, Y down and counterclockwise angles. Raw Pro coordinates usually use mils with Y up. Native fill contours use 0.01 inch units. Convert the origin first for canvas-relative snapshots.
+- Coverage includes both sides, copper layers 1 and 2, polygonal, elliptical, oblong and square-cornered rectangular pads, round through vias, slots, straight and curved outlines, polygonal keepouts, straight and arc tracks and solid pours. Pads have their own local rotations.
+- Verify blind and buried vias, offset pad stacks, arbitrary copper text and graphics, hatched pours and missing geometry separately. Opening envelopes use the larger explicit mask expansion across both sides, defaulting to zero. Measure each side on actual films. Pad spacing alone cannot establish body clearance.
+
+## 2. Build candidates in memory
+
+Restart each candidate from the original records. Never share mutable documents across candidates. After edits to routing, outline, parts or pours, old fills cannot establish new plane coverage.
+
+| Operation | API and conditions |
+|---|---|
+| Place parts | On an unrouted input, solve the pose with `pose_for_pad(ref, pin, target, angle)` and call `place(poses, movable=...)`. Ambiguous pads are rejected. Remove associated copper before `flip` or `relocate`. Preserve fixed parts |
+| Edit silk | `silkscreen` edits visible ATTR or STRING by primitive ID. `fabrication.silk_path` edits board or footprint-local POLY. Preserve layer and mirroring |
+| Adjust fabrication | Confirm native format and units. `fabrication.process_value` edits an existing scalar by type, ID, key or index path and expected old value. `edit_pad` handles size, symmetric mask and paste expansion, direct connections, thermal relief, isolation and spokes. `paste_contours` handles selected zero-width paste outlines |
+| Route and pour | `trace` accepts points in mm and physical `REF.PIN` and checks net and layer ownership. `arc` creates arcs. Retain IDs from `trace`, `via`, `pour` and `prohibit` |
+| Limit removal | Supply exact IDs and `allowed_nets` to `remove_routes` and `remove_areas`. Keepout removal also requires `allowed_keepouts` |
+| Preflight | `CopperBoard.plan_geometry` covers pads, tracks, vias and boundaries before refill. `geometry.stroke` and `envelope` provide lines and swept areas |
+
+## 3. Publish a copy, refill and reopen
+
+Inspect `candidate.changes(before, after)` first. Call `candidate.save_candidate(client, manifest, destination, board, expected_digest=project.digest, movable=..., footprint_refs=..., process_ids=...)` with the baseline digest and a new sibling destination. Specify fabrication primitives with `(kind, native_id)`. List all consumers when modifying shared footprints. The function rechecks source constraints, synchronizes matching embedded libraries and validates changed files. The candidate gets a new manifest name. Originals and existing candidates remain intact.
+
+Call `native.examine(client, manifest, repour=True)` on the controlled copy. Refill layers containing zones in physical order and save. Close and reread from disk before running these commands independently. Point `MANIFEST` to the candidate manifest and `CLIENT` to Pro. Choose a new file `CHECK` and directory `FILMS` outside the project.
+
+```sh
+.venv/bin/easyeda_monkey --client "$CLIENT" doctor --native-only
+.venv/bin/easyeda_monkey --client "$CLIENT" native-check --path "$MANIFEST" --out "$CHECK"
+.venv/bin/easyeda_monkey --client "$CLIENT" native-films --path "$MANIFEST" --against "$CHECK" --out "$FILMS"
+```
+
+`native-check` returns 3 for failed design checks. Review ERC warnings on every sheet even on exit 0. Export only against a current passing receipt. `CopperBoard.from_report` checks actual copper against disk. `copper.reopen_delta` compares sessions, design identity, rules, native results and symmetric difference area per fill. Use old readings without digests only for geometry studies. Recapture before formal export.
+
+## 4. Measure physical connections
+
+- `measurements.trace_path` splits crossings, T-junctions and vias and includes links to pad centers and caller-specified via lengths. Missing explicit paths return `None`. `geometry.path_traces` selects planar physical subsegments, excluding virtual links and barrels. Stop if width is ambiguous.
+- `geometry.track_details` reports length, direction, short segments and endpoint angles. `parallel_sections` returns same-layer projection intervals and edge gaps. Merge overlapping intervals per layer before summing. Arc approximations have maximum chord error 0.000254 mm. Recheck marginal clearances.
+- `geometry.features` exposes pad, track, via, drill, mask and fill envelopes. Filter by kind, layer and net. `conflicts` computes nearest points, distance and overlap. `measurements.metal` subtracts holes from merged metal. `geometry.reference_coverage` returns missing polygons, swept area and uncovered centerlines. Record exclusions explicitly. See [reference layer checks](Stackup.md).
+- `CopperBoard.audit` reports shorts, opens, unsupported endpoints and islands. The 0.003 mm endpoint tolerance can hide short same-net remnants inside pads or planes. Nearest spacing searches stop at 0.5 mm. Use `measurements.manufacturing_gaps` for minimum hole, opening, edge and via-drill-to-opening gaps.
+
+## 5. Compare native films
+
+`native.export_native` captures the raw Gerber and drill ZIP, BOM and placement CSV. `delivery.verify_bundle` checks project, inspection and original files. `delivery.review` measures differences using DNP and mechanical sets. Digests detect revision mismatches and accidental edits. Anyone with write access to all evidence can recompute them.
+
+Align fabrication origins first. Raw solid-fill contours represent boundary stroke centerlines. `CopperBoard.actual_pours` restores half the saved pour precision on either side, including voids. Explicit lines use their own width. Without a precision argument `poured_shapes` uses raw contours only. Include unnumbered pads in pre-drill copper. Inspect excess and missing copper separately with 0.003 mm registration tolerance.
+
+`artwork.film_geometry` processes dark and clear shapes in order and returns board coordinates in mm with Y down for both faces. Gerber rectangle macros use counterclockwise Y-up angles. Gerbonara supplies radians. Rotate about each rectangle center, compose polarities, then reflect the whole image once in Y. Mirror separately for bottom viewing. Default arc error is 0.001 mm. `drill_geometry` reads drill and slot extents. `aperture_map` checks shared openings, missing and excess areas. Keep parser warnings such as drill header G90 placement and verify units and origin. Check cutouts, tenting, silk over openings, shared stencil apertures and fitted parts separately. Raw capture ignores variants. See [verified fabrication packages](Fabrication.md).

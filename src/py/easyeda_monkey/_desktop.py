@@ -1,0 +1,198 @@
+"""Select a desktop installation and decode its native CLI responses."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+
+class EasyEDAError(RuntimeError):
+    """A failed desktop operation with a machine-readable code."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+_COMMANDS = ("easyeda-pro", "lceda-pro")
+_BANNER = re.compile(
+    r"^(EasyEDA Pro|JLCEDA Pro) ((\d+\.\d+\.\d+)\S*)\s*$", re.MULTILINE
+)
+_MIN_VERSION = (4, 1, 70)
+
+
+def installed_clients() -> list[Path]:
+    candidates = [Path(found) for name in _COMMANDS if (found := shutil.which(name))]
+    if sys.platform == "darwin":
+        for root in (Path("/Applications"), Path.home() / "Applications"):
+            for bundle in root.glob("*.app"):
+                bin_dir = bundle / "Contents" / "MacOS"
+                candidates.extend(
+                    path for path in bin_dir.glob("*") if path.name.lower() in _COMMANDS
+                )
+    elif sys.platform == "win32":
+        for variable in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
+            root = os.environ.get(variable)
+            if root:
+                directory = (
+                    Path(root) / "Programs"
+                    if variable == "LOCALAPPDATA"
+                    else Path(root)
+                )
+                for name, product in zip(
+                    _COMMANDS, ("EasyEDA Pro", "JLCEDA Pro"), strict=True
+                ):
+                    candidates.extend(
+                        directory / folder / f"{name}.exe" for folder in (name, product)
+                    )
+    elif sys.platform.startswith("linux"):
+        candidates.extend(Path("/opt") / name / name for name in _COMMANDS)
+
+    found = sorted(
+        {
+            path.resolve()
+            for path in candidates
+            if path.is_file() and os.access(path, os.X_OK)
+        }
+    )
+    return found
+
+
+def _discover_client() -> Path:
+    found = installed_clients()
+    if not found:
+        raise EasyEDAError(
+            "CLIENT_NOT_FOUND",
+            "EasyEDA Pro was not found. Pass its executable with --client.",
+        )
+    if len(found) != 1:
+        paths = ", ".join(str(path) for path in found)
+        raise EasyEDAError(
+            "AMBIGUOUS_CLIENT",
+            f"Multiple clients found ({paths}). Select one with --client.",
+        )
+    return found[0]
+
+
+def object_value(value: Any, description: str) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise EasyEDAError(
+            "INVALID_RESPONSE", f"Expected a JSON object for {description}."
+        )
+    return value
+
+
+def string_value(value: Any, description: str) -> str:
+    if not isinstance(value, str) or not value:
+        raise EasyEDAError(
+            "INVALID_RESPONSE", f"Expected a nonempty string for {description}."
+        )
+    return value
+
+
+class Desktop:
+    def __init__(self, client: str | Path | None) -> None:
+        self.path = (
+            _discover_client()
+            if client is None
+            else Path(client).expanduser().resolve()
+        )
+        if not self.path.is_file() or not os.access(self.path, os.X_OK):
+            raise EasyEDAError(
+                "CLIENT_NOT_FOUND", f"Client executable is unavailable at {self.path}."
+            )
+        help_result = self._run("--help", timeout=15)
+        self.help = help_result.stdout
+        if help_result.returncode != 0 or not (match := _BANNER.search(self.help)):
+            raise EasyEDAError(
+                "INVALID_CLIENT", f"Expected a desktop Pro CLI at {self.path}."
+            )
+        self.product, self.version, numbers = match.groups()
+        self.version_number = tuple(int(part) for part in numbers.split("."))
+        self.edition = "mainland" if self.product == "JLCEDA Pro" else "international"
+
+    def _run(
+        self, *args: str, timeout: int = 75, stdin: str | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        try:
+            return subprocess.run(
+                [str(self.path), *args],
+                input=stdin,
+                capture_output=True,
+                check=False,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout,
+            )
+        except subprocess.TimeoutExpired as error:
+            raise EasyEDAError(
+                "CLIENT_TIMEOUT", f"The desktop command {args[0]} timed out."
+            ) from error
+        except OSError as error:
+            raise EasyEDAError("CLIENT_EXECUTION_FAILED", str(error)) from error
+
+    def require_supported_cli(self) -> None:
+        if self.version_number < _MIN_VERSION:
+            raise EasyEDAError(
+                "UNSUPPORTED_CLIENT",
+                "This operation requires desktop Pro 4.1.70 or later.",
+            )
+
+    def call(self, *args: str, stdin: str | None = None) -> Any:
+        completed = self._run(*args, stdin=stdin)
+        try:
+            response = object_value(
+                json.loads(completed.stdout), f"desktop command {args[0]}"
+            )
+        except json.JSONDecodeError as error:
+            raise EasyEDAError(
+                "INVALID_RESPONSE",
+                f"The desktop command {args[0]} returned invalid JSON.",
+            ) from error
+
+        if response.get("ok") is False:
+            failure = object_value(response.get("error"), "desktop error")
+            raise EasyEDAError(
+                string_value(failure.get("code"), "desktop error code"),
+                string_value(failure.get("message"), "desktop error message"),
+            )
+        if (
+            response.get("ok") is not True
+            or "value" not in response
+            or completed.returncode
+        ):
+            raise EasyEDAError(
+                "INVALID_RESPONSE",
+                f"The desktop command {args[0]} did not report success.",
+            )
+        return response["value"]
+
+    def connection(self) -> dict[str, Any]:
+        value = object_value(self.call("doctor"), "desktop bridge")
+        string_value(value.get("endpoint"), "desktop endpoint")
+        if type(value.get("connected")) is not bool:
+            raise EasyEDAError(
+                "INVALID_RESPONSE", "The desktop did not report bridge connectivity."
+            )
+        return value
+
+    def require_connection(self, *, allow_disconnected: bool = False) -> dict[str, Any]:
+        self.require_supported_cli()
+        value = self.connection()
+        if value["connected"] and value.get("versionMatch") is not True:
+            raise EasyEDAError(
+                "BRIDGE_VERSION_MISMATCH",
+                "The bridge and desktop CLI versions must match.",
+            )
+        if not value["connected"] and not allow_disconnected:
+            raise EasyEDAError(
+                "BRIDGE_DISCONNECTED",
+                "The desktop bridge is disconnected. Open a project first.",
+            )
+        return value

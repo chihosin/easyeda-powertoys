@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Run locally from any directory, or on a clean CI runner.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root="$PWD"
+work="$(mktemp -d "${TMPDIR:-/tmp}/easyeda-qualification.XXXXXXXX")"
+work="$(cd "$work" && pwd)"
+echo "Qualification results in $work"
+unset PYTHONPATH
+export PYTHONDONTWRITEBYTECODE=1 CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/target}"
+uv lock --check --python 3.12
+uv export --locked --python 3.12 --all-packages --all-extras --no-emit-workspace \
+    --no-hashes --no-header --no-annotate > "$work/versions.txt"
+export UV_CONSTRAINT="$work/versions.txt"
+uvx --from ruff==0.17.7 ruff check --no-cache src/py examples tests packages/easyeda_cruncher/{src,tests} tools
+(
+    cd src/tsp
+    npm ci --ignore-scripts --no-audit --no-fund
+    npm run check:contracts
+)
+bash tests/wheel.sh "$work/sdk"
+bash packages/easyeda_cruncher/tests/wheel.sh "$root" "$work/workflow"
+py="$work/workflow/env/bin/python"
+uv pip install --python "$py" -r contracts/requirements.txt gerbonara==1.6.3
+uv pip check --python "$py"
+"$py" -IB -m pytest -c /dev/null -p no:cacheprovider -q contracts/test_index.py
+cargo fmt --all -- --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --release --workspace
+cargo build --locked --release --workspace --examples
+cargo build --locked --release --bin easyeda-cruncher-cli
+export ECR_NATIVE="$CARGO_TARGET_DIR/release/easyeda-cruncher-cli"
+"$py" -IB tools/check_docs.py
+"$py" -IB -m pytest -c /dev/null -p no:cacheprovider -q packages/easyeda_cruncher/tests/product_parity.py
+"$py" -IB tests/native_parity.py "$ECR_NATIVE" "$@"
+uv build --no-sources --out-dir "$work/dist" .
+uv build --no-sources --out-dir "$work/dist" packages/easyeda_cruncher
+"$py" -IB tools/artifacts.py "$work/dist"
+echo "Verified packages in $work/dist"
+echo "External project qualification requires a separate pinned evidence inventory."
+if [[ -n "${EASYEDA_EVIDENCE_INDEX:-}" ]]; then
+    "$py" -IB tests/sdk_parity/qualification.py "$EASYEDA_EVIDENCE_INDEX" \
+        "${EASYEDA_EVIDENCE_ROOT:?missing evidence root}" \
+        "${EASYEDA_REFERENCE_ROOT:?missing reference root}" \
+        --sha256 "${EASYEDA_EVIDENCE_SHA256:?missing independent inventory digest}"
+fi

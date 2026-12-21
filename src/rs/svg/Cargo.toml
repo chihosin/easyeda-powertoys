@@ -1,0 +1,18 @@
+[package]
+name = "easyeda-monkey-svg"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+serde_json.workspace = true
+easyeda-monkey-core.workspace = true
+easyeda-monkey-fab.workspace = true
+serde.workspace = true
+base64 = "0.22"
+roxmltree = "0.21"

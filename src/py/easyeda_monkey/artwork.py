@@ -1,0 +1,179 @@
+"""Measure actual native films, separate from design geometry. Millimetres, Y down."""
+
+from __future__ import annotations
+
+from math import pi
+from zipfile import ZipFile
+
+from gerbonara import graphic_primitives as gp
+from gerbonara.utils import MM, approximate_arc
+from shapely import LineString, Point, Polygon, box, get_parts, union_all
+from shapely.affinity import rotate, scale
+
+from .native_films import _LAYER_FILMS, _drill, _gerber
+
+
+def _shape(prim, tolerance):
+    if isinstance(prim, gp.Circle):
+        return Point(prim.x, prim.y).buffer(prim.r, quad_segs=64)
+    if isinstance(prim, gp.Rectangle):
+        x, y, w, h = prim.x, prim.y, prim.w / 2, prim.h / 2
+        angle = prim.rotation
+        if angle % pi == pi / 2:
+            angle = -angle
+        return rotate(
+            box(x - w, y - h, x + w, y + h),
+            angle,
+            origin=(x, y),
+            use_radians=True,
+        )
+    if isinstance(prim, gp.ArcPoly):
+        pts = (
+            prim.approximate_arcs(max_error=tolerance).outline
+            if any(prim.arc_centers)
+            else prim.outline
+        )
+        poly = Polygon(pts)
+        if not poly.is_valid:
+            # Native compound pours can walk an internal cutline twice in opposite
+            # directions. Accept only zero-area seams, never guess at a crossing.
+            from shapely import make_valid
+
+            repaired = union_all([g for g in get_parts(make_valid(poly)) if g.area > 0])
+            if abs(repaired.area - poly.area) > 1e-8 or repaired.is_empty:
+                raise ValueError("Ambiguous Gerber region")
+            return repaired
+        return poly
+    if isinstance(prim, gp.Arc):
+        points = list(
+            approximate_arc(
+                prim.cx,
+                prim.cy,
+                prim.x1,
+                prim.y1,
+                prim.x2,
+                prim.y2,
+                prim.clockwise,
+                max_error=tolerance,
+            )
+        )
+    elif isinstance(prim, gp.Line):
+        points = [(prim.x1, prim.y1), (prim.x2, prim.y2)]
+    else:
+        raise TypeError(f"Unsupported primitive {type(prim).__name__}")
+    return LineString(points).buffer(prim.width / 2, quad_segs=64)
+
+
+def film_geometry(archive, side, kind, *, arc_error=0.001):
+    """Resolve dark and clear runs in draw order, including zero-offset flashes."""
+    from math import isfinite
+
+    if not isfinite(arc_error) or arc_error <= 0:
+        raise ValueError("Invalid arc tolerance")
+    with ZipFile(archive) as z:
+        spec = _LAYER_FILMS[side][kind]
+        if z.namelist().count(spec[0]) != 1:
+            raise ValueError("Expected one native film")
+        film, _ = _gerber(z, spec)
+    return gerber_geometry(film, arc_error=arc_error)
+
+
+def inner_copper(archive, layers):
+    """Read Pro inner films in physical order, keyed by saved copper layer ID."""
+    expected = {
+        f"Gerber_InnerLayer{i}.G{i}": (f"InnerLayer{i}", layer)
+        for i, layer in enumerate(layers[1:-1], start=1)
+    }
+    images = {}
+    with ZipFile(archive) as z:
+        names = [name for name in z.namelist() if name.startswith("Gerber_InnerLayer")]
+        if sorted(names) != sorted(expected):
+            raise ValueError("Unexpected, missing or duplicate inner copper film")
+        for name, (label, layer) in expected.items():
+            film, _ = _gerber(z, (name, label), stack=layers)
+            images[layer] = gerber_geometry(film)
+    return images
+
+
+def gerber_geometry(film, *, arc_error=0.001):
+    """Resolve an independently parsed Gerber film, preserving draw polarity."""
+    from itertools import groupby
+    from math import isfinite
+
+    if not isfinite(arc_error) or arc_error <= 0:
+        raise ValueError("Invalid arc tolerance")
+    image = Polygon()
+    primitives = (p for obj in film.objects for p in obj.to_primitives(MM))
+    for dark, run in groupby(primitives, key=lambda p: p.polarity_dark):
+        shapes = [_shape(p, arc_error) for p in run]
+        if any(s.is_empty or not s.is_valid for s in shapes):
+            raise ValueError("Invalid or unsupported film geometry")
+        batch = union_all(shapes)
+        image = image.union(batch) if dark else image.difference(batch)
+    if image.is_empty or not image.is_valid:
+        raise ValueError("Missing positive image")
+    return scale(image, yfact=-1, origin=(0, 0))
+
+
+def aperture_map(image, targets):
+    """Map window connectivity to caller-selected pad IDs or expected windows.
+
+    No per-pad clipping before connectivity analysis. Multiple targets on one
+    window and missing windows are evidence for a recipe to classify.
+    """
+    if not targets or image.is_empty or not image.is_valid:
+        raise ValueError("Empty aperture check")
+    windows = list(get_parts(image))
+    groups = [[] for _ in windows]
+    entries = {}
+    for key, shape in targets.items():
+        if shape.is_empty or not shape.is_valid or shape.area <= 0:
+            raise ValueError(f"Invalid target {key}")
+        ids = [
+            i
+            for i, g in enumerate(windows)
+            if g.intersects(shape) and g.intersection(shape).area > 1e-10
+        ]
+        for i in ids:
+            groups[i].append(key)
+        entries[key] = {"windows": ids, "uncovered_area": shape.difference(image).area}
+    expected = union_all(list(targets.values()))
+    actual = union_all([g for g, names in zip(windows, groups) if names])
+    return {
+        "targets": entries,
+        "shared": [g for g in groups if len(g) > 1],
+        "missing": [k for k, v in entries.items() if not v["windows"]],
+        "count": sum(bool(g) for g in groups),
+        "extra_area": actual.difference(expected).area,
+        "missing_area": expected.difference(actual).area,
+    }
+
+
+def drill_geometry(archive, role):
+    """Return native Excellon hole extents as (x, y, width, height) including slots."""
+    with ZipFile(archive) as z:
+        film, _ = _drill(z, role)
+    result = []
+    for item in film.objects:
+        (x, y), (u, v) = item.bounding_box(MM)
+        result.append(((x + u) / 2, -(y + v) / 2, u - x, v - y))
+    return result
+
+
+def overlap_patches(intersection):
+    """Return all positive-area film intersections in mm, including tiny slivers."""
+    if not intersection.is_valid:
+        raise ValueError("Invalid film intersection")
+
+    def patches(shape):
+        if shape.geom_type in ("GeometryCollection", "MultiPolygon"):
+            for part in get_parts(shape):
+                yield from patches(part)
+        elif shape.area > 0:
+            yield {
+                "bounds": shape.bounds,
+                "xy": shape.representative_point().coords[0],
+                "area_mm2": shape.area,
+            }
+
+    return sorted(patches(intersection), key=lambda row: row["bounds"])

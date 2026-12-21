@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "components": [
+    {
+      "ref": "J1",
+      "lcsc": "C49257",
+      "center": [
+        260,
+        300
+      ],
+      "side": "top",
+      "rotation": 90,
+      "locked": true,
+      "pins": {
+        "1": "VCC",
+        "2": "GND",
+        "3": "LED_A"
+      }
+    },
+    {
+      "ref": "R1",
+      "lcsc": "C21190",
+      "center": [
+        760,
+        250
+      ],
+      "side": "top",
+      "rotation": 0,
+      "locked": false,
+      "pins": {
+        "1": "VCC",
+        "2": "LED_A"
+      }
+    },
+    {
+      "ref": "D1",
+      "lcsc": "C2286",
+      "center": [
+        880,
+        580
+      ],
+      "side": "bottom",
+      "rotation": 0,
+      "locked": false,
+      "pins": {
+        "1": "LED_A",
+        "2": "GND"
+      }
+    }
+  ],
+  "outline": [
+    0,
+    0,
+    1300,
+    900
+  ],
+  "mount_hole": {
+    "center": [
+      1100,
+      170
+    ],
+    "diameter": 118
+  },
+  "keepout": {
+    "bounds": [
+      440,
+      480,
+      620,
+      640
+    ]
+  },
+  "pour": {
+    "name": "GND_TOP",
+    "net": "GND",
+    "side": "top",
+    "bounds": [
+      120,
+      235,
+      410,
+      375
+    ]
+  },
+  "protected": {
+    "net": "VCC",
+    "from": {
+      "ref": "J1",
+      "pin": "1",
+      "side": "bottom"
+    },
+    "to": {
+      "ref": "R1",
+      "pin": "1",
+      "side": "top"
+    },
+    "via": {
+      "center": [
+        560,
+        200
+      ],
+      "hole": 16,
+      "diameter": 32
+    },
+    "width": 12,
+    "from_points": [],
+    "to_points": [
+      [
+        610,
+        250
+      ]
+    ]
+  }
+}

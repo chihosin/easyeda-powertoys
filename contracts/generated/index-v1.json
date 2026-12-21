@@ -1,0 +1,338 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "index-v1.json",
+  "$defs": {
+    "Source": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "document": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "type": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "document",
+        "line",
+        "type",
+        "id"
+      ],
+      "unevaluatedProperties": {
+        "not": {}
+      }
+    },
+    "Identifier": {
+      "type": "string",
+      "minLength": 1
+    },
+    "Board": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "title": {
+          "type": "string"
+        },
+        "pcbs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          }
+        },
+        "sheets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Identifier"
+          }
+        }
+      },
+      "required": [
+        "uuid",
+        "title",
+        "pcbs",
+        "sheets"
+      ],
+      "unevaluatedProperties": {
+        "not": {}
+      }
+    },
+    "Document": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "path": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "records": {
+          "$ref": "#/$defs/Document/$defs/RecordUint32"
+        }
+      },
+      "required": [
+        "uuid",
+        "kind",
+        "path",
+        "version",
+        "records"
+      ],
+      "unevaluatedProperties": {
+        "not": {}
+      },
+      "$defs": {
+        "RecordUint32": {
+          "type": "object",
+          "properties": {},
+          "unevaluatedProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        }
+      }
+    },
+    "Summary": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "const": "saved files"
+        },
+        "sha256": {
+          "$ref": "#/$defs/Digest"
+        },
+        "files": {
+          "$ref": "#/$defs/Summary/$defs/RecordDigest"
+        },
+        "duplicates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Source"
+          }
+        },
+        "boards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Board"
+          }
+        },
+        "documents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Document"
+          }
+        },
+        "users": {
+          "type": "object",
+          "properties": {},
+          "unevaluatedProperties": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "$ref": "#/$defs/Identifier"
+                },
+                {
+                  "$ref": "#/$defs/Identifier"
+                },
+                {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              ],
+              "minItems": 3,
+              "maxItems": 3
+            }
+          }
+        },
+        "selected": {
+          "$ref": "#/$defs/Identifier"
+        }
+      },
+      "required": [
+        "source",
+        "sha256",
+        "files",
+        "duplicates",
+        "boards",
+        "documents",
+        "users"
+      ],
+      "unevaluatedProperties": {
+        "not": {}
+      },
+      "$defs": {
+        "RecordDigest": {
+          "type": "object",
+          "properties": {},
+          "unevaluatedProperties": {
+            "$ref": "#/$defs/Digest"
+          }
+        }
+      }
+    },
+    "Digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "Pin": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "pin": {
+          "type": "string"
+        },
+        "pad": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        }
+      },
+      "required": [
+        "ref",
+        "pin",
+        "pad",
+        "source"
+      ],
+      "unevaluatedProperties": {
+        "not": {}
+      }
+    },
+    "Network": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "settings": {
+          "$ref": "#/$defs/Network/$defs/RecordUnknown"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "pins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pin"
+          }
+        },
+        "copper": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "description": "Record locations with matching netName. These are not connectivity evidence."
+        }
+      },
+      "required": [
+        "name",
+        "settings",
+        "source",
+        "pins",
+        "copper"
+      ],
+      "unevaluatedProperties": {
+        "not": {}
+      },
+      "$defs": {
+        "RecordUnknown": {
+          "type": "object",
+          "properties": {},
+          "unevaluatedProperties": {}
+        }
+      }
+    },
+    "Diagnostic": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "INVALID_PROJECT"
+            },
+            {
+              "type": "string",
+              "const": "FILESYSTEM_ERROR"
+            }
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "unevaluatedProperties": {
+        "not": {}
+      }
+    },
+    "Failure": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "$ref": "#/$defs/Diagnostic"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "unevaluatedProperties": {
+        "not": {}
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Summary"
+    },
+    {
+      "$ref": "#/$defs/Network"
+    },
+    {
+      "$ref": "#/$defs/Failure"
+    }
+  ]
+}
