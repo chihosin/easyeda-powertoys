@@ -1,0 +1,26 @@
+[project]
+name = "easyeda-kitherm"
+version = "0.1.0"
+description = "Read EasyEDA Pro copper and assembly geometry into KiTherm"
+requires-python = ">=3.11,<3.15"
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
+dependencies = ["easyeda-monkey[design]>=0.5.0.dev4,<0.6", "kitherm>=0.3,<0.5"]
+
+[project.scripts]
+easyeda-kitherm = "easyeda_kitherm.cli:main"
+
+[build-system]
+requires = ["hatchling==1.31.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/py/easyeda_kitherm"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src/py/easyeda_kitherm", "/tests", "/README.md", "/LICENSE"]
+
+[tool.uv.sources]
+easyeda-monkey = { workspace = true }
+kitherm = { git = "https://github.com/samerps/KiTherm.git", rev = "703e35d70eb451b2c277362a7f7b1965debdd50a" }

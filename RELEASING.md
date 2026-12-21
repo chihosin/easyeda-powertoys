@@ -4,6 +4,8 @@ Check the SDK `_version.py`, workflow pyproject.toml and dependency range, nativ
 
 ## Build a candidate
 
+Qualification also builds and tests the optional [KiTherm adapter](packages/easyeda_kitherm/README.md) under the separate `thermal` directory. The standard release bundle below contains the SDK and Cruncher distributions. Keep solver dependencies outside that bundle.
+
 Run from the repository root with the [development environment](CONTRIBUTING.md), CMake and a C++ compiler. Choose a new directory name. Manual workflow runs also build candidates without uploading or publishing them.
 
 ```sh

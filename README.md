@@ -6,6 +6,7 @@ Read schematics, PCBs and library definitions from EasyEDA Pro folder projects. 
 |---|---|
 | Read or edit projects in Python and write AI-assisted design scripts | [SDK and design iteration](docs/NativeDesign.md) · [Local placement, routing and pours](src/py/easyeda_monkey/skills/easyeda-monkey/references/planning.md) · [PCB](docs/PCB.md) · [Schematics](docs/Schematic.md) |
 | Inspect projects and produce review, assembly and fabrication files | [Python workflows with ecr](packages/easyeda_cruncher/README.md) · [Fabrication checks](docs/Fabrication.md) |
+| Prepare saved boards for thermal analysis | [EasyEDA to KiTherm](packages/easyeda_kitherm/README.md) |
 | Run a standalone tool without Python | [Rust CLI](docs/native.md) |
 | Control Pro, read selections or check refilled copper | [Desktop sessions](packages/easyeda_cruncher/Desktop.md) · [Bundled Skill](src/py/easyeda_monkey/skills/easyeda-monkey/SKILL.md) |
 
@@ -13,7 +14,7 @@ The [Python SDK support contract](docs/sdk/support.md) describes migration limit
 
 ## Local installation
 
-Run uv from the repository root to install both Python packages and all extras, including Gerbonara for film readback. The full environment supports Python 3.12 through 3.14. The tested default is 3.12. Python 3.11 can also install the base SDK or workflow wheel. Neither Python entry point requires Rust.
+Run uv from the repository root to install the SDK, Cruncher, the KiTherm adapter and all workspace extras, including Gerbonara for film readback. The full environment supports Python 3.12 through 3.14. The tested default is 3.12. Python 3.11 can also install the base SDK or workflow wheel. The Python commands work without Rust. The [thermal solver](packages/easyeda_kitherm/README.md#run-the-solver-separately) needs a separate installation.
 
 ```sh
 uv sync --locked --python 3.12 --all-packages --all-extras

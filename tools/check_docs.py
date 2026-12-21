@@ -27,9 +27,11 @@ def main():
         "contracts",
         "tests/desktop",
         "packages/easyeda_cruncher",
+        "packages/easyeda_kitherm",
     ):
         pages.update((ROOT / folder).glob("*.md"))
     pages.update((ROOT / "docs/sdk").glob("*.md"))
+    pages.update((ROOT / "engineering/plans").rglob("*.md"))
     local = ROOT / "src/py/easyeda_monkey/skills/easyeda-monkey"
     installed = Path(skill_path()).parent
     for path in local.rglob("*.md"):
@@ -63,6 +65,7 @@ def main():
                         "ecr ",
                         "easyeda-cruncher ",
                         "easyeda_monkey ",
+                        "easyeda-kitherm ",
                         "target/release/easyeda-cruncher-cli ",
                         '"$BIN" ',
                         "easyeda-cruncher-cli ",
@@ -82,9 +85,13 @@ def main():
                             raise AssertionError((path, line)) from exc
                     continue
                 program = str(sdk) if exe == "easyeda_monkey" else native
-                if args[0] == "--client":
+                if exe == "easyeda-kitherm":
+                    program = os.environ.get(
+                        "EASYEDA_KITHERM_BIN", str(sdk.with_name(exe))
+                    )
+                elif args[0] == "--client":
                     args = args[2:]
-                if args[0].startswith("-"):
+                if exe == "easyeda-kitherm" or args[0].startswith("-"):
                     sub = ()
                 else:
                     count = (

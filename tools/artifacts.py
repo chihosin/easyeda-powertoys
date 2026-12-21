@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = {
     "easyeda_monkey": {"easyeda_monkey"},
     "easyeda_cruncher": {"easyeda-cruncher", "ecr"},
+    "easyeda_kitherm": {"easyeda-kitherm"},
 }
 
 
@@ -57,7 +58,8 @@ def check_python(data, package):
         for name in names:
             top = name.split(".")[0]
             assert top not in {"kicad_monkey", "kicad_cruncher"}
-            assert package != "easyeda_monkey" or top != "easyeda_cruncher"
+            if package == "easyeda_monkey":
+                assert top not in {"easyeda_cruncher", "easyeda_kitherm", "kitherm"}
 
 
 def inspect(dist, package):
@@ -86,8 +88,9 @@ def inspect(dist, package):
         )
         eps = configparser.ConfigParser()
         eps.read_string(archive.read(prefix + "entry_points.txt").decode())
+        cli = "cli" if package == "easyeda_kitherm" else "_cli"
         assert dict(eps["console_scripts"]) == {
-            key: f"{package}._cli:main" for key in SCRIPTS[package]
+            key: f"{package}.{cli}:main" for key in SCRIPTS[package]
         }
         req = info.get_all("Requires-Dist", [])
         assert not any("@" in r or "kicad" in r.lower() or "file:" in r for r in req)
@@ -112,6 +115,10 @@ def inspect(dist, package):
                     for f in (project / "examples").glob("*.json")
                 }
             )
+        elif package == "easyeda_kitherm":
+            assert len(req) == 2
+            assert any(r.startswith("easyeda-monkey[design]") for r in req)
+            assert any(r.startswith("kitherm") for r in req)
         else:
             assert len([r for r in req if r.startswith("easyeda-monkey[solid]")]) == 1
         assert expected == members, (expected - members, members - expected)
@@ -123,9 +130,11 @@ def inspect(dist, package):
         print(info["Name"], info["Version"], len(members), "verified files", flush=True)
 
 
-def main(dist):
-    for package in SCRIPTS:
+def main(dist, thermal=None):
+    for package in ("easyeda_monkey", "easyeda_cruncher"):
         inspect(dist, package)
+    if thermal is not None:
+        inspect(thermal, "easyeda_kitherm")
     for path in ["Cargo.lock", "uv.lock", "src/tsp/package-lock.json"]:
         lock = (ROOT / path).read_text()
         assert not any(
@@ -147,4 +156,4 @@ def main(dist):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main(*map(Path, sys.argv[1:]))

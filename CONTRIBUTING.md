@@ -11,11 +11,12 @@ cargo test --locked --release -j 1 -p easyeda-monkey-core --features copper
 
 Append one or more real project manifest paths to the first command for read-only cross-language regression checks. The default suite uses bundled cases. Cover each new feature with a positive case and a verifiable rejection. Check installed command exit codes, stdout, stderr, artifacts, repeat runs and files left after failure. Verify UI changes on copies with the [native checklist](tests/desktop/DELIVERY_ACCEPTANCE.md) and the actual host. Mocks alone are insufficient.
 
-For targeted tests, activate the environment in the [README](README.md). Run the commands separately to avoid name collisions between the two packages' test directories.
+For targeted tests, activate the environment in the [README](README.md). Run the commands separately to avoid name collisions between package test directories.
 
 ```sh
 python -IB -m pytest -q -p no:cacheprovider tests
 python -IB -m pytest -q -p no:cacheprovider packages/easyeda_cruncher/tests
+python -IB -m pytest -q -p no:cacheprovider packages/easyeda_kitherm/tests
 node --test tests/*.test.mjs
 cargo test --locked --release -j 1 --workspace
 ```

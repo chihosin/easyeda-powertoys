@@ -10,12 +10,13 @@ The [connectivity graph](src/py/easyeda_monkey/schematic_graph.py) handles sheet
 
 Bind edits to a baseline digest, preview actions and write a separate copy. Preserve unknown records and fields outside the authorized scope. [Client](src/py/easyeda_monkey/client.py) and [Bridge](src/py/easyeda_monkey/bridge) manage Pro interactions. The PCB binding checks launch identity against the current source. Other unsaved sheets remain unverified. Reopen in Pro before accepting native results.
 
-## Three entry points
+## Entry points
 
 | Entry point | Responsibility | Runtime |
 |---|---|---|
 | [easyeda_monkey](src/py/easyeda_monkey/_cli.py) | Project access, design primitives, native operations and evidence | Base Python install for saved projects. Pro for native operations |
 | [ecr](packages/easyeda_cruncher/src/py/easyeda_cruncher/_cli.py) | Project workflows, review, assembly, rendering, export and verification | SDK only, no Rust executable required |
+| [easyeda-kitherm](packages/easyeda_kitherm/README.md) | Convert SDK copper and component data into KiTherm objects and reloadable thermal projects | SDK design extra and KiTherm. Solving runs separately |
 | [easyeda-cruncher-cli](src/rs/cli/src/main.rs) | Offline indexing, assembly, fabrication, drawings and 3D export | Standalone release binary without Python or Pro |
 
 Rust [contracts](src/rs/contracts) imports generated transport types. [core](src/rs/core) parses files and builds the source model and project index. [text](src/rs/text) handles glyphs and strokes. [fab](src/rs/fab) builds fabrication views, graphics and files. [svg](src/rs/svg) produces vector drawings. [cli](src/rs/cli) handles arguments, file publication and command lifecycle. Font tables and viewer HTML are compiled in. The SDK is unnecessary at runtime.
