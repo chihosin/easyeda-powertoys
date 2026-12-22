@@ -4,7 +4,7 @@ Read the [README](README.md) and [architecture guide](ARCHITECTURE.md) at the re
 
 ## Maintenance priorities and scope
 
-The initial development phase is complete. Maintain production code only in this repository. Keep the archived repository for historical reference. Let real PCB design, inspection and delivery needs drive changes. Try the existing tools first and address specific gaps in the responsible module. Keep board-specific coordinates, routing plans, thresholds and scoring in project scripts.
+The four-phase migration is complete. Follow the [PCB maintenance workflow](CONTRIBUTING.md#pcb-maintenance). Maintain production code only in this repository. Keep the archived repository for historical reference. Let real PCB design, inspection and delivery needs drive changes. Try the existing tools first and address specific gaps in the responsible module. Keep board-specific coordinates, routing plans, thresholds and scoring in project scripts.
 
 - **P0 · Python SDK** (`src/py/easyeda_powertoys`) is the core product. Prioritize defects affecting real projects. Keep reusable parsing, geometry, placement, routing, edit transactions, checks, fabrication I/O and the official client JavaScript bridge in the SDK. Never import the workflow package. Update the bundled Skill and examples when usage changes.
 - **P1 · Python Cruncher** (`packages/easyeda_cruncher`) preserves existing workflows. Fix commands, review, assembly and delivery as needed and adapt to SDK changes. Add commands only for repeatable workflows needed by real projects. Use the public SDK and avoid duplicating its algorithms.

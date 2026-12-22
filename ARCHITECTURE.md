@@ -1,6 +1,6 @@
 # Project data flow
 
-The [technical positioning review](engineering/plans/active/technical-positioning/README.md) records which operations use Pro, where external tools can help, and which checks the SDK must preserve.
+Maintain the SDK and workflows against [real PCB tasks](CONTRIBUTING.md#pcb-maintenance). The [completed migration](engineering/plans/completed/technical-positioning/README.md) records the design decisions, verification results and limits of both optional integrations.
 
 EasyEDAProject records the source. EasyEDADesign binds boards, sheets, nets and candidate changes. EasyEDAPcb resolves footprints and conductors on that candidate. Native verification creates a new directory. Bind the directory digest, session and films after an independent reopen. See [public objects and verification](src/py/easyeda_powertoys/skills/easyeda-powertoys/references/sdk.md).
 

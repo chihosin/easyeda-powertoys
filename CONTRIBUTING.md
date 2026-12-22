@@ -2,6 +2,16 @@
 
 Read the [development guidelines](AGENTS.md) and [architecture guide](ARCHITECTURE.md). Use Python 3.12, uv, Node 26 with npm, Rust 1.95 or later, rustfmt and Clippy. Native copper tests build static GEOS and require CMake and a C++ compiler. Check uv.lock, Cargo.lock and src/tsp/package-lock.json when changing dependencies.
 
+## PCB maintenance
+
+Start with a concrete design, inspection or delivery task. Use the [existing entry points](README.md) on a digest-checked copy and record the expected result, observed behavior and affected objects. Keep board coordinates, routing choices and acceptance thresholds in project scripts.
+
+Fix reusable behavior in the Python SDK and update its Skill and examples when usage changes. Keep repeated workflows and the optional official Skill and Wavenumber integrations in Cruncher. Retain the KiTherm adapter. Keep the standalone Rust CLI feature scope frozen under the [maintenance priorities](AGENTS.md#maintenance-priorities-and-scope).
+
+For a defect, capture the smallest synthetic case that reproduces it. Run the affected checks and repeat the original task on a fresh copy. Keep commercial inputs and receipts outside Git. Reuse verification results when the inputs and relevant code are unchanged. Run full qualification for changes spanning packages.
+
+## Regression checks
+
 Run the full offline suite from the repository root. CI uses the same entry point on macOS and Linux. The script prints its private temporary directory and keeps logs and artifacts. Initial dependency installation requires network access. Tests do not access online projects automatically.
 
 ```sh

@@ -1,13 +1,13 @@
 # EasyEDA PowerToys migration and refactoring plan
 
-**Status** · Phases 1 through 3 are on main. The phase 4 implementation passed local qualification. Publication remains separate.
+**Completed on 2026-12-22.** All four changes are on `main`. The installed SDK and bundled Skill match the phase 4 wheel. See [PCB maintenance](../../../../CONTRIBUTING.md#pcb-maintenance) for ongoing work. Public distribution remains on hold.
 
 | Phase | Deliverable | Completion check |
 | --- | --- | --- |
-| 1. Rename | One repository, Python SDK, CLI and bundled Skill under the new name | A clean install and the global tool resolve the same SDK. Existing scripts pass after the documented import change. |
-| 2. Consolidate verification | Shared native checks for the SDK and Cruncher | The same inputs produce equivalent acceptance decisions, including failures, on copies verified in Pro. |
-| 3. Integrate the official Skill | An optional way to create drafts and collect independent diagnostics | A draft can be inspected, a broken connection is detected and missing copper blocks acceptance. |
-| 4. Integrate Wavenumber | An optional way to inspect cached supplier parts and model references | An exact match can be reviewed. Ambiguous or stale input cannot change a project. |
+| [1. Rename](https://github.com/chihosin/easyeda-powertoys/commit/7736b9d25968c03ab4a287c597430ef4762e6a49) | One repository, Python SDK, CLI and bundled Skill under the new name | A clean install and the global tool resolve the same SDK. Existing scripts pass after the documented import change. |
+| [2. Consolidate verification](https://github.com/chihosin/easyeda-powertoys/commit/c2e560cf2569fb47f75ad07b04d81b1a9b8b6363) | Shared native checks for the SDK and Cruncher | The same inputs produce equivalent acceptance decisions, including failures, on copies verified in Pro. |
+| [3. Integrate the official Skill](https://github.com/chihosin/easyeda-powertoys/commit/11f06efabcb31126e7c0304c9561324867a39056) | An optional way to create drafts and collect independent diagnostics | A draft can be inspected, a broken connection is detected and missing copper blocks acceptance. |
+| [4. Integrate Wavenumber](https://github.com/chihosin/easyeda-powertoys/commit/fba4c5ce7a21ece7391b455e619bf39bec864ab3) | An optional way to inspect cached supplier parts and model references | An exact match can be reviewed. Ambiguous or stale input cannot change a project. |
 
 ## Naming decision
 
@@ -26,7 +26,7 @@ Keep the existing design classes, method signatures and downstream commands `ecr
 
 **Decision** · Keep the Python SDK as the maintenance priority for designing, inspecting and verifying changes to existing EasyEDA Pro boards. Use Pro for native execution. Adopt external tools at the points where their inputs and outputs match a real project need. Keep the default saved-project path usable without Node, a running client, network access or a parts account.
 
-**Scope** · The [four-project review and controlled experiments](evidence.md) describe the pre-migration baseline. Formal distribution, release automation and [openEMS](../easyeda-openems/README.md) remain on hold. Preserve local wheel qualification, existing tests and KiTherm support. No new blind trials are planned.
+**Scope** · The [four-project review and controlled experiments](evidence.md) describe the pre-migration baseline. Formal distribution, release automation and [openEMS](../../active/easyeda-openems/README.md) remain on hold. Preserve local wheel qualification, existing tests and KiTherm support. No new blind trials are planned.
 
 ## Choose the tool by task
 
@@ -57,7 +57,7 @@ Prefer small synthetic upstream reproducers for the segmented outline, rotated p
 
 ## Implementation sequence
 
-Keep each phase independently reviewable and reversible. Record the revision, checks, results and remaining limitations here at each handoff. Keep real inputs, logs and receipts outside Git.
+Each phase has a separate commit. The records below describe the checks and limitations at that revision. Project files, logs and receipts remain outside Git.
 
 ### 1. Rename the project and migrate installations
 
@@ -139,8 +139,12 @@ Use the [parts workflow](../../../../src/py/easyeda_powertoys/skills/easyeda-pow
 - The cached sample lacks a reliable retrieval timestamp and includes a 3D reference without verified model files. Preserve the two-coordinate provider origin alongside the parsed result. Require an independently verified transform pair before reporting a match. Physical model fit remains unverified.
 - The [synthetic controls](../../../../packages/easyeda_cruncher/tests/test_parts.py) cover a full match, cache tampering and staleness, absent models, ambiguous and missing identities, multiple symbol units, changed variants, swapped pads, transform differences and unsafe outputs. Run those controls after changing provider versions or comparison logic. Retain snapshots, raw reports and model files outside Git.
 
+#### Installation verification
+
+The user-level `0.5.0.dev7` SDK matched all 129 packaged files, including 11 Skill files. The existing extras and dependency versions remained unchanged. The dependency check and LED example passed outside the checkout. Codex discovered the same enabled Skill inside and outside the checkout. The development environment uses the matching Cruncher version. Wavenumber remains in its own environment.
+
 ## Stop and resume criteria
 
-Run the [existing regression baseline](../../../../CONTRIBUTING.md) for each affected path and full qualification for cross-package changes. At the end of phase 4, verify that the base SDK works with neither optional provider installed. Repeat with each integration enabled independently. Keep blocked desktop checks open until a fresh HALF_OFFLINE copy is available. A native DRC count alone cannot settle a fabrication rule, return path, impedance, temperature or RF question.
+Use the [maintenance and regression guidance](../../../../CONTRIBUTING.md) for future board tasks. Keep desktop checks on fresh HALF_OFFLINE copies. A native DRC count alone cannot settle a fabrication rule, return path, impedance, temperature or RF question.
 
 Revisit formal distribution when a real external installation needs it and both package identity and clean installation have been settled. Resume openEMS only for a named RF decision with a defined stackup, ports, reference result and solver validation budget. Neither activity is a dependency of this plan.

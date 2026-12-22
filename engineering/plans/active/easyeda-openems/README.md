@@ -1,6 +1,6 @@
 # Integrate openEMS with EasyEDA PowerToys
 
-**On hold.** Keep this plan for reference. The [technical positioning review](../technical-positioning/README.md#stop-and-resume-criteria) records when to revisit implementation.
+**On hold.** Keep this plan for reference. The [technical positioning review](../../completed/technical-positioning/README.md#stop-and-resume-criteria) records when to revisit implementation.
 
 Let a designer inspect a saved EasyEDA Pro board, simulate a selected RF path, and compare layouts under the same electrical conditions. Keep the solver optional. Use the Python SDK for geometry and openEMS for electromagnetic analysis.
 

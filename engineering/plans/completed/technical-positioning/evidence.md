@@ -1,6 +1,6 @@
 # Four-project technical review
 
-This review supports the [maintenance decisions and proposed sequence](README.md). The comparison uses three pinned public repositories, the local SDK at the indicated commit and the installed mainland Pro executable. Source inspection, execution, archived evidence and proposals have different scopes.
+This review supports the [maintenance decisions and implementation record](README.md). The comparison uses three pinned public repositories, the local SDK at the indicated commit and the installed mainland Pro executable. Source inspection, execution, archived evidence and proposals have different scopes.
 
 ## Source baseline
 

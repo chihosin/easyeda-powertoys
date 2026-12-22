@@ -1,6 +1,6 @@
 # Local release checks
 
-Public distribution and release automation are on hold. Continue using these local checks for regression testing. Review the [EasyEDA PowerToys naming decision](engineering/plans/active/technical-positioning/README.md#naming-decision) before resuming distribution work.
+Public distribution and release automation are on hold. Continue using these local checks for regression testing. Review the [EasyEDA PowerToys naming decision](engineering/plans/completed/technical-positioning/README.md#naming-decision) before resuming distribution work.
 
 Check the SDK `_version.py`, workflow pyproject.toml and dependency range, native version in Cargo.toml and index major version. Python and native versions are independent. Use clean inputs. Retain installation records for both locked Python environments, Rust toolchain version and build platform. Obtain separate authorization for commits and publication.
 
