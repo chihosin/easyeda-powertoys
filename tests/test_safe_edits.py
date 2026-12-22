@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
-from easyeda_powertoys import Project
+from easyeda_powertoys import Client, EasyEDAError, Project
+from easyeda_powertoys._desktop import Desktop
 from easyeda_powertoys.transaction import patch, publish_copy
 
 MANIFEST = (
@@ -38,6 +42,47 @@ def toggle(p, old=True):
     edit = p.edit(expected_digest=p.digest)
     edit.set(p.board().pcb.net("N||1"), "retLine", expected=old, value=not old)
     return edit
+
+
+@pytest.mark.parametrize(
+    "report,code",
+    [
+        ({"ok": False, "summary": {"error": 0}}, "INVALID_SOURCE"),
+        ({"ok": True, "summary": {"error": 1}}, "INVALID_SOURCE"),
+        ({"ok": True, "summary": {}}, "INVALID_RESPONSE"),
+    ],
+)
+def test_format_error_in_unchanged_stream_blocks_copy(
+    seed, tmp_path, monkeypatch, report, code
+):
+    (seed.parent / "side.ecfg").write_bytes(b'{"type":"DOCHEAD"}||{"uuid":"u"}|')
+    original = Project.read(seed)
+    seen = []
+
+    def run(self, *args, **kwargs):
+        if args == ("--help",):
+            return subprocess.CompletedProcess(args, 0, "JLCEDA Pro 4.1.128", "")
+        assert args[:3] == ("format", "validate", "--file")
+        path = Path(args[3])
+        seen.append(path.name)
+        value = (
+            report
+            if path.name == "side.ecfg"
+            else {"ok": True, "summary": {"error": 0, "warning": 1}}
+        )
+        return subprocess.CompletedProcess(
+            args, 0, json.dumps({"ok": True, "value": value}), ""
+        )
+
+    monkeypatch.setattr(Desktop, "_run", run)
+    dest = tmp_path / "new"
+    with pytest.raises(EasyEDAError) as failure:
+        toggle(original).write_copy(dest, client=Client(sys.executable))
+    assert failure.value.code == code
+    assert failure.value.diagnostics["result"] == report
+    assert Path(failure.value.diagnostics["path"]).name == "side.ecfg"
+    assert seen == ["a.epcb2", "side.ecfg"]
+    assert not dest.exists() and Project.read(seed).files == original.files
 
 
 def test_single_token_forward_reverse_and_no_op(seed, tmp_path, monkeypatch):
@@ -184,7 +229,7 @@ def board(seed, monkeypatch):
     from easyeda_powertoys.design import Design
     from easyeda_powertoys.native import encode_documents
 
-    monkeypatch.setattr("easyeda_powertoys.candidate.validate_source", lambda *_: None)
+    monkeypatch.setattr("easyeda_powertoys.native.validate_source", lambda *_: None)
     pcb = [({"type": "DOCHEAD"}, {"uuid": "p", "docType": "PCB"})]
     for name in ("R1", "R2"):
         part = {"x": 0, "y": 0, "angle": 0, "layerId": 1, "locked": False}

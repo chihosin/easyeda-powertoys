@@ -878,13 +878,9 @@ class EasyEDADesign:
                 raise ValueError("Use linked_properties to update both sides together")
             if client is None:
                 raise ValueError("A local client is required")
-            health = client.doctor(native_only=True)
-            if (
-                health["mode"] != "HALF_OFFLINE"
-                or not health["bridge"]["connected"]
-                or health["bridge"].get("versionMatch") is not True
-            ):
-                raise ValueError("A matching HALF_OFFLINE client is required")
+            from .native import _require_edit_client
+
+            _require_edit_client(client)
             path = self._schematic_edit.write_copy(destination, client=client)
             from .eprj3 import Project
 

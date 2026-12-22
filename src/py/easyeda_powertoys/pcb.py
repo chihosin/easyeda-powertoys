@@ -71,20 +71,12 @@ class AttributeEdit:
         return {} if self._data is None else {self.member: self._data}
 
     def write_copy(self, destination, *, client):
-        from .native import validate_source
+        from .native import _require_edit_client, validate_sources
 
-        health = client.doctor(native_only=True)
-        if (
-            health["mode"] != "HALF_OFFLINE"
-            or not health["bridge"]["connected"]
-            or health["bridge"].get("versionMatch") is not True
-        ):
-            raise ValueError("A matching HALF_OFFLINE client is required")
+        _require_edit_client(client)
 
         def validate(path):
-            saved = Project.read(path)
-            for member in saved.streams:
-                validate_source(client, path.parent / member)
+            validate_sources(client, Project.read(path))
 
         return publish_copy(
             self.manifest, destination, self.baseline, self.updates(), validate

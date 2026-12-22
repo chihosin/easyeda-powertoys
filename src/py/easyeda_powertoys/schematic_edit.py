@@ -331,7 +331,7 @@ class SchematicEdit:
         return result
 
     def write_copy(self, destination, *, client):
-        from .native import validate_source
+        from .native import validate_sources
 
         board = self._schematic.board.uuid
         original = Project.read(self._schematic.project.manifest)
@@ -339,8 +339,7 @@ class SchematicEdit:
 
         def validate(path):
             result = Project.read(path)
-            for file in result.streams:
-                validate_source(client, path.parent / file)
+            validate_sources(client, result)
             after = Schematic(result, board)
             if connection_key(after.graph()) != before:
                 raise ValueError("Schematic connections changed")

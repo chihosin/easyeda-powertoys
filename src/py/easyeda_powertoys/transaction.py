@@ -304,12 +304,10 @@ class Edit:
         return {name: patch(stream, docs)}
 
     def write_copy(self, destination, *, client):
-        from .native import validate_source
+        from .native import validate_sources
 
         def validate(path):
-            result = Project.read(path)
-            for file in result.streams:
-                validate_source(client, path.parent / file)
+            validate_sources(client, Project.read(path))
 
         return publish_copy(
             self._manifest, destination, self._baseline, self.updates(), validate
@@ -379,17 +377,11 @@ def _check_properties(report, pcb, actions):
 
 def save_properties(design, destination, client) -> CopyReceipt:
     """Validate a staged closed folder and retain diagnostics even for PCB-only edits."""
-    from .native import examine, validate_source
+    from .native import _require_edit_client, examine, validate_sources
 
     if client is None:
         raise ValueError("A local client is required")
-    health = client.doctor(native_only=True)
-    if (
-        health["mode"] != "HALF_OFFLINE"
-        or not health["bridge"]["connected"]
-        or health["bridge"].get("versionMatch") is not True
-    ):
-        raise ValueError("A matching HALF_OFFLINE client is required")
+    _require_edit_client(client)
     actions = design.preview()["actions"]
     sessions = []
     violations = []
@@ -423,8 +415,7 @@ def save_properties(design, destination, client) -> CopyReceipt:
                 ):
                     raise ValueError("Staged board extension mismatch")
         digests.append(saved.digest)
-        for member in saved.streams:
-            validate_source(client, path.parent / member)
+        validate_sources(client, saved)
         for _ in range(2):
             if client._desktop.call("mode", "query")["mode"] != "HALF_OFFLINE":
                 raise ValueError("HALF_OFFLINE required")

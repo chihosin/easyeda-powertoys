@@ -15,6 +15,8 @@ from typing import Any
 class EasyEDAError(RuntimeError):
     """A failed desktop operation with a machine-readable code."""
 
+    diagnostics: dict | None = None
+
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
         self.code = code

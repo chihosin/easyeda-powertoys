@@ -4,7 +4,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from easyeda_powertoys import EasyEDADesign, StaleDesignError, native
+from easyeda_powertoys import EasyEDADesign, Project, StaleDesignError, native
 from easyeda_powertoys.eprj3 import inventory
 from test_pcb import board
 
@@ -87,11 +87,33 @@ def test_refill_coverage_and_digest(tmp_path):
         "rebuilt": {},
     }
     with pytest.raises(ValueError, match="page"):
-        native._check_refill_identity(p, report)
+        native.check_refill_identity(p, report)
     with pytest.raises(ValueError):
         native.verified(
             {"schema": "native-refill/1", "sha256": "wrong"}, "native-refill/1"
         )
+
+
+def test_refill_requires_positive_counts_on_exact_pour_layers(tmp_path):
+    from test_schematic import fixture, line
+
+    manifest = fixture(tmp_path)
+    pcb = tmp_path / "board.epcb2"
+    rows = line("POUR", "top", layerId=1) + line("POUR", "bottom", layerId=2)
+    pcb.write_text(pcb.read_text().replace("\n", "\n" + rows, 1))
+    project = Project.read(manifest)
+    saved = {
+        "board": "board",
+        "pcb": "pcb",
+        "session": "s",
+        "project": "q",
+        "sheets": {"child": {}, "root": {}},
+        "rebuilt": {"1": 1, "2": 2},
+    }
+    native.check_refill_identity(project, saved)
+    for counts in ({"1": 1}, {"1": 1, "2": -1}, {"1": 1, "2": True}):
+        with pytest.raises(ValueError, match="rebuilt"):
+            native.check_refill_identity(project, dict(saved, rebuilt=counts))
 
 
 def test_check_summary_json_boundary():

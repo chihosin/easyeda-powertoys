@@ -1,12 +1,12 @@
 [project]
 name = "easyeda-cruncher"
-version = "0.5.0.dev4"
+version = "0.5.0.dev5"
 description = "Python workflows for saved EasyEDA Pro projects and managed desktop sessions"
 requires-python = ">=3.11,<3.15"
 license = "MIT"
 license-files = ["LICENSE"]
 readme = "README.md"
-dependencies = ["easyeda-powertoys[solid]>=0.5.0.dev2,<0.6", "openpyxl==3.1.5"]
+dependencies = ["easyeda-powertoys[solid]>=0.5.0.dev5,<0.6", "openpyxl==3.1.5"]
 
 [project.scripts]
 easyeda-cruncher = "easyeda_cruncher._cli:main"

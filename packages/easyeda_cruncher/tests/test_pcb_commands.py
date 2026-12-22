@@ -147,6 +147,39 @@ def test_rules_copy_rejects_stale_and_unauthorized_checks(board, command, tmp_pa
         assert not out.exists()
 
 
+def test_refill_rejects_invalid_draft_before_open(manifest, monkeypatch, tmp_path):
+    from easyeda_cruncher import pcb_check
+
+    with (manifest.parent / "a.epcb2").open("a") as stream:
+        stream.write('\n{"type":"POUR","id":"zone"}||{"layerId":1}|\n')
+    (manifest.parent / "side.ecfg").write_text('{"type":"DOCHEAD"}||{"uuid":"u"}|')
+    project = Project.read(manifest)
+    calls = []
+
+    def validate(*args):
+        assert args[:2] == ("format", "validate")
+        calls.append(args[3])
+        valid = args[3].endswith("a.epcb2")
+        return {"ok": valid, "summary": {"error": int(not valid)}}
+
+    client = SimpleNamespace(
+        doctor=lambda **kw: {
+            "mode": "HALF_OFFLINE",
+            "bridge": {"connected": True, "versionMatch": True},
+        },
+        _desktop=SimpleNamespace(call=validate),
+        open_project=lambda *_: pytest.fail("opened an invalid draft"),
+    )
+    monkeypatch.setattr(pcb_check, "Client", lambda _: client)
+    out = tmp_path / "new"
+    with pytest.raises(EasyEDAError, match="Workspace retained") as failure:
+        pcb_check.check_copy(project, out, tmp_path / "stub", refill=True)
+    assert failure.value.code == "INVALID_SOURCE"
+    assert failure.value.diagnostics["path"] == calls[-1]
+    assert len(calls) == 2 and calls[-1].endswith("side.ecfg")
+    assert not out.exists() and Project.read(manifest).files == project.files
+
+
 def test_native_check_refuses_disk_change(board, monkeypatch, tmp_path):
     from easyeda_cruncher import pcb_check
 

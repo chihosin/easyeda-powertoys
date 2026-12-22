@@ -61,7 +61,7 @@ import json
 from easyeda_powertoys.candidate import save_candidate
 from easyeda_powertoys.copper import CopperBoard, reopen_delta
 from easyeda_powertoys import Project
-from easyeda_powertoys.native import examine, check_project, read_check, read_documents
+from easyeda_powertoys.native import check_refill_identity, examine, check_project, read_check, read_documents
 from easyeda_powertoys.pcb import verify_refill
 from easyeda_powertoys.design import Design
 
@@ -72,6 +72,7 @@ def evaluate(client, project, dest, plan, movable, evidence):
     saved = examine(client, manifest, repour=True, expected_digest=before.digest)
     evidence.mkdir(parents=True, exist_ok=False)
     (evidence / "saved.json").write_text(json.dumps(saved))
+    check_refill_identity(before, saved)
     check = evidence / "reopened.json"
     summary, status = check_project(client, manifest, check)
     final = Project.read(manifest)
@@ -164,7 +165,9 @@ Retain raw readings, scripts, parameters, images and metrics. Rerun from clean i
 
 ## Starting with unplaced components or controlled trace removal
 
-Read Project in a fresh HALF_OFFLINE copy. Call `native.validate_source(client, project.manifest.parent / member)` on every project.streams member before writing. Preserve host warnings. If Pro reports missing required fields, stop saving that input and record the type, ID and field. Never bypass validation or guess missing values.
+Read the project from a fresh HALF_OFFLINE copy. Use `native.validate_sources(client, project)` to collect Pro's format reports by relative path, including unchanged pages and configuration. Preserve host warnings. On a format failure, inspect `EasyEDAError.diagnostics` for the path and raw result. Stop writing and record the type, ID and field for each missing value. Never guess missing values.
+
+`native.examine(repour=True)` validates all streams before opening the copy. Pass `expected_digest=project.digest` to bind the operation to the reviewed input. Check the saved target and every rebuilt layer with `native.check_refill_identity(project, saved)` before reopening.
 
 Pads parked outside the outline may have no copper after clipping. In this case `check_project` refuses to issue a passing record. Read native DRC and ERC with `native.examine(client, manifest, expected_digest=project.digest)` for the baseline. Repour and reopen independently after placement.
 

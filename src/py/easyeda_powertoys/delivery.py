@@ -316,7 +316,7 @@ def checked_artwork(
     from .eprj3 import decode
     from .fab import FabView
     from .fab.films import artwork_layers, write_gerber
-    from .native import compare_connections
+    from .native import compare_connections, drc_passed
     from .native_films import (
         _DRILL_FILMS,
         _LAYER_FILMS,
@@ -338,12 +338,7 @@ def checked_artwork(
         or project.digest != report["project_sha256"]
         or summary["status"] not in ("passed", "warnings")
         or summary["pcb_drc"] != 0
-        or drc["state"] != "passed"
-        or drc["violations"]
-        or drc["totalCount"] != 0
-        or drc["failedItems"] != 0
-        or not drc["groups"]
-        or any(g["count"] != 0 for g in drc["groups"])
+        or not drc_passed(drc)
         or compare_connections(report)["differences"]
         or {s.uuid for s in board.sheets} != report["sheets"].keys()
         or any(

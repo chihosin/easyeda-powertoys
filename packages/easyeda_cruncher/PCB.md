@@ -38,7 +38,9 @@ ecr pcb rules "$PROJECT" --digest "$SHA" --run-drc --apply checked-copy --client
 ecr pcb rules "$PROJECT" --digest "$SHA" --refill-zones --apply refilled-copy --client "$PRO"
 ```
 
-Property and reference edits check rules, DRC and two independent readbacks against an unchanged copy. No changes means no publication. Repour all layers containing pours, save, reopen and check DRC. Verify `verification.project_sha256` and `verification.sessions`. On failure, inspect the returned working directory for lingering sessions. See [virtual layers](Virtual.md) for graphics cleanup.
+Property and reference edits check rules, DRC and two independent readbacks against an unchanged copy. No changes means no publication.
+
+`--refill-zones` checks every source stream before opening the copy and requires a positive rebuild count for each layer with pours. If saving changes the project, Cruncher validates its streams again. Both check modes require a stable independent reopen, matching connections and a passing DRC with rule groups. Verify `verification.project_sha256` and `verification.sessions`. On failure, inspect the returned working directory for lingering sessions. See [virtual layers](Virtual.md) for graphics cleanup.
 
 ## Toggle ratsnest visibility
 

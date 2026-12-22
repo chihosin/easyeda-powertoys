@@ -14,7 +14,13 @@ from easyeda_powertoys.delivery import ArtworkConflict, checked_artwork, review
 from easyeda_powertoys.eprj3 import decode, inventory
 from easyeda_powertoys.geometry import reference_details, reference_obstacles
 from easyeda_powertoys.measurements import differential_pair
-from easyeda_powertoys.native import compare_connections, read_check, verified
+from easyeda_powertoys.native import (
+    _drc_clean,
+    check_refill_identity,
+    compare_connections,
+    read_check,
+    verified,
+)
 from easyeda_powertoys.quality import (
     courtyard_clearance,
     pair_geometry,
@@ -329,14 +335,7 @@ def inspect_native(result, proof):
         result["failed"].append("native.status")
     if summary["status"] == "warnings":
         result["warnings"].append("native.status")
-    if (
-        drc["state"] != "passed"
-        or drc["violations"]
-        or drc["failedItems"]
-        or drc["totalCount"]
-        or summary["pcb_drc"]
-        or any(g["count"] for g in drc["groups"])
-    ):
+    if summary["pcb_drc"] or not _drc_clean(drc):
         result["failed"].append("native.drc")
     if not drc["groups"]:
         result["missing"].append("native.drc.groups")
@@ -442,7 +441,6 @@ def inspect_bundle(args):
         proof = read_check(args.check, project)
         inspect_native(result, proof)
         if args.saved is not None:
-            from .native import _check_refill_identity
             from .pcb import verify_reopen
 
             stage = "reopen"
@@ -450,7 +448,7 @@ def inspect_bundle(args):
             saved = decode(raw)
             if not isinstance(saved, dict):
                 raise ValueError("Expected the raw repour report")
-            _check_refill_identity(project, saved)
+            check_refill_identity(project, saved)
             reopened = proof["report"]
             delta = verify_reopen(project, saved, reopened)
             result["reopen"] = {

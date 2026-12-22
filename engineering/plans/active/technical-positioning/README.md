@@ -1,6 +1,6 @@
 # EasyEDA PowerToys migration and refactoring plan
 
-**Status** · Phase 1 complete. Phase 2 is next. The integrations in phases 3 and 4 remain optional.
+**Status** · Phases 1 and 2 complete. Software and HALF_OFFLINE desktop checks passed with the warnings below. The integrations in phases 3 and 4 remain optional.
 
 | Phase | Deliverable | Completion check |
 | --- | --- | --- |
@@ -78,10 +78,34 @@ The repository was renamed in place from `e2380ff`. Its GitHub ID, public visibi
 
 ### 2. Consolidate verification without changing acceptance
 
-- [ ] Map existing callers of [`validate_source`](../../../../src/py/easyeda_powertoys/native.py), [candidate writes](../../../../src/py/easyeda_powertoys/transaction.py), [PCB saves](../../../../src/py/easyeda_powertoys/pcb.py), [library relinks](../../../../src/py/easyeda_powertoys/library.py) and [workflow checks](../../../../packages/easyeda_cruncher/src/py/easyeda_cruncher/pcb_check.py). Share stream iteration, structured format diagnostics and error handling. Preserve the distinction between files changed in a transaction and all streams checked for admission. Validate all streams before native writes to an imported draft.
-- [ ] Compare `native.verify_candidate` and Cruncher's `check_copy` on the same saved-state fixtures. Factor only shared identity, refill coverage, reopen stability and DRC result checks into the SDK. Keep candidate permissions, receipt format, read-only behavior, warning policy, destination publication and cleanup explicit for each caller.
-- [ ] Gate with [safe edits](../../../../tests/test_safe_edits.py), [native checks](../../../../tests/test_native_design.py), [refill tests](../../../../tests/test_refill_session.py), [delivery contracts](../../../../tests/test_delivery_contract.py) and installed SDK plus workflow tests. Reproduce an inner format failure with exit zero, missing fill, stale input, switched PCB, unrelated session, partial rebuild, failed reopen and changed film. Require no original mutation and no success receipt for a failed stage.
-- [ ] Before removing duplicate logic, run the [desktop checklist](../../../../tests/desktop/DELIVERY_ACCEPTANCE.md) on separate copies and compare old and new decisions, artifact identities, cleanup and native call counts. Keep stricter checks when paths differ. Avoid additional native launches for offline queries.
+- [x] Map existing callers of [`validate_source`](../../../../src/py/easyeda_powertoys/native.py), [candidate writes](../../../../src/py/easyeda_powertoys/transaction.py), [PCB saves](../../../../src/py/easyeda_powertoys/pcb.py), [library relinks](../../../../src/py/easyeda_powertoys/library.py) and [workflow checks](../../../../packages/easyeda_cruncher/src/py/easyeda_cruncher/pcb_check.py). Share stream iteration, structured format diagnostics and error handling. Preserve the distinction between files changed in a transaction and all streams checked for admission. Validate all streams before native writes to an imported draft.
+- [x] Compare `native.verify_candidate` and Cruncher's `check_copy` on the same saved-state fixtures. Factor only shared identity, refill coverage, reopen stability and DRC result checks into the SDK. Keep candidate permissions, receipt format, read-only behavior, warning policy, destination publication and cleanup explicit for each caller.
+- [x] Gate with [safe edits](../../../../tests/test_safe_edits.py), [native checks](../../../../tests/test_native_design.py), [refill tests](../../../../tests/test_refill_session.py), [delivery contracts](../../../../tests/test_delivery_contract.py) and installed SDK plus workflow tests. Reproduce an inner format failure with exit zero, missing fill, stale input, switched PCB, unrelated session, partial rebuild, failed reopen and changed film. Require no original mutation and no success receipt for a failed stage.
+- [x] Run the [desktop checklist](../../../../tests/desktop/DELIVERY_ACCEPTANCE.md) on separate copies and compare old and new decisions, artifact identities, cleanup and native call counts. Keep stricter checks when paths differ. Avoid additional native launches for offline queries.
+
+#### Phase 2 verification
+
+The working tree uses SDK and Cruncher `0.5.0.dev5`. Keep the installed `0.5.0.dev4` pair from `7736b9d` for comparison. The new workflow depends on the new SDK checks. The original 129 SDK exports and all 119 public call signatures defined in the affected modules matched. The SDK surface gained `EasyEDAError.diagnostics` and the version constant changed.
+
+- `native.validate_sources` checks every project stream. Drawing transactions and legacy candidates without a profile still validate their selected members. The high-level SDK reuses the staged validation bound to the candidate digest. Direct repours validate the supplied copy before opening it. Cruncher repeats validation if the saved digest changes.
+- `bash tools/qualify.sh "$MANIFEST"` passed with a digest-checked FoBE1101 copy, including installed SDK and workflow tests, offline launch guards, Python and Rust index comparisons, KiTherm and documentation. Pro 4.1.128 validated four streams without errors or warnings. A malformed PCB returned eleven inner errors despite command success. No editor session was opened for these format checks.
+- Replay used archived P8 reports and simulated client calls. Twelve of thirteen paired cases matched, including the successful receipt and published file hashes. Only the old workflow accepted a negative rebuild count. Both paths now require positive integers for the exact pour layers. Five additional cases covered missing copper, an occupied target and changed bytes after saving. Failures left originals intact and produced no success receipt or published copy. The delivery report matched byte for byte. A changed Gerber archive was rejected. Four ERC warnings and the drill reader's G90 warnings remain.
+
+#### Phase 2 desktop verification
+
+Pro was ONLINE during consolidation, so the planned desktop comparison ran afterwards against both retained wheel pairs. JLCEDA Pro 4.1.128 and the matching Bridge ran in HALF_OFFLINE mode on four independent FoBE1101 P8 copies. The SDK harness marked the existing fills for repour in memory. Each candidate had an empty edit preview and the same input digest. The workflow used `check_copy(refill=True)`. All ten headless sessions closed. The original folder digest and existing user session were unchanged.
+
+| Operation per copy | dev4 Pro CLI calls | dev5 Pro CLI calls | Sessions per version |
+| --- | ---: | ---: | ---: |
+| SDK repour and independent reopen | 51 | 51 | 2 |
+| SDK native manufacturing export | 16 | 16 | 1 |
+| Cruncher repour, reopen and publish | 74 | 81 | 2 |
+
+Counts exclude the harness's own mode and session probes. Cruncher added four format checks before opening and rechecked the Bridge, session and mode before writing. Both versions validated the four streams after the saved digest changed. A malformed draft with eleven inner errors and exit code zero stopped before opening in dev5. Cruncher retained diagnostics and published nothing.
+
+- All four runs rebuilt three top and two bottom pours. The five area differences on reopen matched the archived values exactly, including a maximum of approximately `1.61e-14` mm². Board, PCB, both pages, 61 components, 293 pads, 285 numbered pins and 73 vias matched. PCB DRC found zero violations. The four existing `ATTRMATCHCODE` ERC warnings matched by page and primitive.
+- Verify each receipt against its own files before comparing copies. Pro assigned new project and fill IDs and updated save metadata. The two SDK exports matched the archived BOM and placement bytes. All 17 archive members matched after accounting for time headers and resolving Gerber aperture selections to their definitions. Both `inspect_design` runs with saved reports and independent artwork checks returned `warnings` with no failures or missing evidence. Using the archived JetBrains Mono Bold face and the 0.85 IoU example from the SDK guide, the minimum over 83 labels was 0.952. The new reader rejected a modified Gerber archive.
+- Four BOM groups still lack supplier codes. Preserve the existing DNP, manual assembly and mechanical exclusions. This regression covers software and desktop behavior only. Physical testing and production approval remain separate.
 
 ### 3. Integrate the official Skill for drafts and diagnostics
 

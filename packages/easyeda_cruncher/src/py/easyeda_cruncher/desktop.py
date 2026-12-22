@@ -6,6 +6,7 @@ from pathlib import Path
 
 from easyeda_powertoys import Client, EasyEDAError, Project
 from easyeda_powertoys.eprj3 import Board
+from easyeda_powertoys.native import check_local
 from easyeda_powertoys.transaction import publish_copy
 
 from .output import outside_project
@@ -97,11 +98,5 @@ def check_session(
 
 def require_local(client: Client) -> dict:
     health = client.doctor(native_only=True)
-    bridge = health["bridge"]
-    if not bridge["connected"]:
-        raise EasyEDAError("BRIDGE_DISCONNECTED", "Connect the selected Pro bridge.")
-    if bridge.get("versionMatch") is not True:
-        raise EasyEDAError("BRIDGE_VERSION_MISMATCH", "Bridge and Pro versions differ.")
-    if health["mode"] != "HALF_OFFLINE":
-        raise EasyEDAError("INVALID_MODE", "A HALF_OFFLINE session is required.")
+    check_local(health)
     return health

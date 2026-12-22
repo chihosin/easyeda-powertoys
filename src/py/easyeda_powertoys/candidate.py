@@ -11,7 +11,12 @@ from typing import TYPE_CHECKING, TypeVar
 
 from .design import Design, records
 from .eprj3 import Project, Stream, compact, decode
-from .native import project_digest, validate_source
+from .native import (
+    _require_edit_client,
+    _validate_members,
+    project_digest,
+    validate_sources,
+)
 from .transaction import _replace_fields, patch, publish_copy
 
 if TYPE_CHECKING:
@@ -409,11 +414,10 @@ def save_candidate(
                 raise ValueError("Unexpected PCB identity")
             if result.duplicates:
                 raise ValueError("Duplicate source record")
-            names = result.streams
+            validate_sources(client, result)
         else:
             names = [f.relative_to(source.parent).as_posix() for f in files]
-        for name in names:
-            validate_source(client, path.parent / name)
+            _validate_members(client, path.parent, names)
 
     return publish_copy(
         source, destination, baseline, updates, validate, rename=dest.name + ".eprj3"
@@ -530,20 +534,13 @@ class GeometryEdit:
         _check_via_regions(self.model, diff)
         if client is None:
             raise ValueError("Local client required")
-        health = client.doctor(native_only=True)
-        if (
-            health["mode"] != "HALF_OFFLINE"
-            or not health["bridge"]["connected"]
-            or health["bridge"].get("versionMatch") is not True
-        ):
-            raise ValueError("A matching HALF_OFFLINE client is required")
+        _require_edit_client(client)
 
         def validate(path):
             result = Project.read(path)
             if result.board(self.pcb.design.board_uuid).pcb.uuid != self.pcb.uuid:
                 raise ValueError("Wrong staged PCB")
-            for member in result.streams:
-                validate_source(client, path.parent / member)
+            validate_sources(client, result)
 
         path = publish_copy(
             self.project.manifest,

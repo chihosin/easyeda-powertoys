@@ -403,7 +403,7 @@ def test_copy_and_verify_embedded_libraries(tmp_path, monkeypatch, design):
     sch.write_text(encode_documents({"f": design.docs["f"]}))
     validated = []
     monkeypatch.setattr(
-        "easyeda_powertoys.candidate.validate_source",
+        "easyeda_powertoys.native.validate_source",
         lambda c, p: validated.append(p.name),
     )
     dest = tmp_path / "new"

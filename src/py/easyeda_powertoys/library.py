@@ -447,17 +447,11 @@ class Relink:
         return {**comparison, "devices": count}
 
     def write_copy(self, destination, *, client):
-        from .native import validate_source
+        from .native import _require_edit_client, validate_sources
         from .schematic import Schematic
         from .schematic_graph import connection_key
 
-        health = client.doctor(native_only=True)
-        if (
-            health["mode"] != "HALF_OFFLINE"
-            or not health["bridge"]["connected"]
-            or health["bridge"].get("versionMatch") is not True
-        ):
-            raise ValueError("A matching HALF_OFFLINE client is required")
+        _require_edit_client(client)
         before = self.project
         old = connection_key(Schematic(before).graph())
 
@@ -465,8 +459,7 @@ class Relink:
             saved = Project.read(path)
             if old != connection_key(Schematic(saved).graph()):
                 raise ValueError("Relinking changed pad identities or connections")
-            for name in sorted(saved.streams):
-                validate_source(client, path.parent / name)
+            validate_sources(client, saved)
 
         return publish_copy(
             before.manifest, destination, before.digest, self.updates(), validate

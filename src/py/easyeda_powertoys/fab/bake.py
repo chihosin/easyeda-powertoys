@@ -117,20 +117,13 @@ class Drawing:
         }
 
     def write_copy(self, dest, *, client):
-        from ..native import validate_source
+        from ..native import _require_edit_client, _validate_members
 
-        health = client.doctor(native_only=True)
-        if (
-            health["mode"] != "HALF_OFFLINE"
-            or not health["bridge"]["connected"]
-            or health["bridge"].get("versionMatch") is not True
-        ):
-            raise ValueError("A matching HALF_OFFLINE client is required")
+        _require_edit_client(client)
 
         def validate(path):
             candidate = Project.read(path)
-            for member in self.members:
-                validate_source(client, path.parent / member)
+            _validate_members(client, path.parent, self.members)
             for doc in candidate.documents[self.uid]:
                 rows = {
                     a.key[2]: owned(self.uid, a.key[2], a.body) for a in doc.of("POLY")

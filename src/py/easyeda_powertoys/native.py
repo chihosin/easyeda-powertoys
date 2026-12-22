@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Iterable
 from pathlib import Path
 
 from .circuit import _closed_project
@@ -32,13 +33,51 @@ def design_digest(docs: Documents) -> str:
     return hashlib.sha256(encode_documents(docs).encode("utf-8")).hexdigest()
 
 
+def check_local(health: dict) -> None:
+    """Require a connected, matching Pro bridge in HALF_OFFLINE mode."""
+    bridge = health["bridge"]
+    if not bridge["connected"]:
+        raise EasyEDAError("BRIDGE_DISCONNECTED", "Connect the selected Pro bridge.")
+    if bridge.get("versionMatch") is not True:
+        raise EasyEDAError("BRIDGE_VERSION_MISMATCH", "Bridge and Pro versions differ.")
+    if health["mode"] != "HALF_OFFLINE":
+        raise EasyEDAError("INVALID_MODE", "A HALF_OFFLINE session is required.")
+
+
+def _require_edit_client(client: Client) -> None:
+    health = client.doctor(native_only=True)
+    try:
+        check_local(health)
+    except EasyEDAError as error:
+        raise ValueError("A matching HALF_OFFLINE client is required") from error
+
+
 def validate_source(client: Client, path: Path) -> dict:
+    """Return Pro's inner format report, including warnings and problem details."""
     result = client._desktop.call(
         "format", "validate", "--file", str(path.resolve()), "--max-problems", "8"
     )
-    if result.get("ok") is not True or result["summary"]["error"]:
-        raise EasyEDAError("INVALID_SOURCE", f"{path}: {result}")
-    return result
+    report = result if isinstance(result, dict) else {}
+    summary = report.get("summary")
+    count = summary.get("error") if isinstance(summary, dict) else None
+    if report.get("ok") is False or (type(count) is int and count > 0):
+        code = "INVALID_SOURCE"
+    elif report.get("ok") is True and type(count) is int and count == 0:
+        return report
+    else:
+        code = "INVALID_RESPONSE"
+    error = EasyEDAError(code, f"{path}: {result}")
+    error.diagnostics = {"path": str(path), "result": result}
+    raise error
+
+
+def _validate_members(client: Client, root: Path, members: Iterable[str]) -> dict:
+    return {name: validate_source(client, root / name) for name in members}
+
+
+def validate_sources(client: Client, project: Project) -> dict[str, dict]:
+    """Validate every project stream, including unchanged pages and configuration."""
+    return _validate_members(client, project.manifest.parent, project.streams)
 
 
 def examine(
@@ -50,7 +89,33 @@ def examine(
     footprint=None,
     expected_digest=None,
 ) -> dict:
-    """Read a single-board local project. Repour only on a dedicated candidate."""
+    """Read a local project. Validate all streams before repouring a dedicated copy."""
+    if repour:
+        candidate = Project.read(manifest)
+        if expected_digest is not None and candidate.digest != expected_digest:
+            raise ValueError("Candidate digest mismatch")
+        validate_sources(client, candidate)
+        expected_digest = candidate.digest
+    return _examine(
+        client,
+        manifest,
+        repour=repour,
+        schematic=schematic,
+        footprint=footprint,
+        expected_digest=expected_digest,
+    )
+
+
+def _examine(
+    client: Client,
+    manifest: Path,
+    *,
+    repour,
+    expected_digest,
+    schematic=True,
+    footprint=None,
+) -> dict:
+    """Repour only bytes already validated by examine or the candidate transaction."""
     path = manifest.resolve(strict=True)
     if path.suffix != ".eprj3":
         raise ValueError("A local folder manifest is required")
@@ -115,6 +180,14 @@ def examine(
             raise ValueError("Native target or schematic page mismatch")
         result["session"] = session
         return result
+
+
+def examine_unchanged(client: Client, project: Project) -> dict:
+    """Read a saved project in a private session and verify its files after close."""
+    report = examine(client, project.manifest)
+    if inventory(project.manifest.parent) != project.files:
+        raise ValueError("Project changed during inspection")
+    return report
 
 
 def groups(pin_nets: dict[tuple[str, str], str]) -> list:
@@ -207,6 +280,20 @@ def compare_connections(report: dict) -> dict:
     }
 
 
+def _drc_clean(drc: dict) -> bool:
+    return (
+        drc["state"] == "passed"
+        and drc["failedItems"] == drc["totalCount"] == 0
+        and not drc["violations"]
+        and all(g["count"] == 0 for g in drc["groups"])
+    )
+
+
+def drc_passed(drc: dict) -> bool:
+    """Require a completed check with rule groups and zero violations."""
+    return bool(drc["groups"]) and _drc_clean(drc)
+
+
 def check_project(client: Client, path: Path, out: Path) -> tuple[dict, int]:
     """Return (summary, exit_code) and save the complete native-check at out.
 
@@ -228,9 +315,7 @@ def check_project(client: Client, path: Path, out: Path) -> tuple[dict, int]:
     try:
         project = Project.read(path)
         before = project.digest
-        report = examine(client, path)
-        if before != project_digest(path):
-            raise ValueError("Project changed during inspection")
+        report = examine_unchanged(client, project)
         report["project_sha256"] = before
         from .electrical import electrical
 
@@ -254,11 +339,7 @@ def check_project(client: Client, path: Path, out: Path) -> tuple[dict, int]:
         drc = report["drc"]
         erc = [e for s in report["sheets"].values() for e in s["erc"]]
         passed = (
-            drc["groups"]
-            and all(g["count"] == 0 for g in drc["groups"])
-            and drc["state"] == "passed"
-            and drc["failedItems"] == drc["totalCount"] == 0
-            and not drc["violations"]
+            drc_passed(drc)
             and not connection["differences"]
             and all(e["type"] == "warn" for e in erc)
             and not any(
@@ -447,7 +528,8 @@ def _summary_matches(summary, stored):
     return seal(summary)["sha256"] == seal(stored)["sha256"]
 
 
-def _check_refill_identity(project, report):
+def check_refill_identity(project: Project, report: dict) -> None:
+    """Match the saved target and require a positive rebuild count per pour layer."""
     selected = project.board()
     expected = {s.uuid for s in selected.sheets}
     if not expected or set(report["sheets"]) != expected:
@@ -460,10 +542,12 @@ def _check_refill_identity(project, report):
     ):
         raise ValueError("Unexpected native refill target")
     layers = {str(a.body["layerId"]) for a in selected.pcb.of("POUR")}
+    rebuilt = report["rebuilt"]
     if (
         not layers
-        or set(report["rebuilt"]) != layers
-        or any(type(n) is not int or n <= 0 for n in report["rebuilt"].values())
+        or not isinstance(rebuilt, dict)
+        or rebuilt.keys() != layers
+        or any(type(n) is not int or n <= 0 for n in rebuilt.values())
     ):
         raise ValueError("Missing rebuilt copper layers")
 
@@ -524,9 +608,9 @@ def verify_candidate(
             before.manifest, out / "project", seed.digest, {}, Project.read
         )
         stage = "repour"
-        saved = examine(client, path, repour=True, expected_digest=seed.digest)
+        saved = _examine(client, path, repour=True, expected_digest=seed.digest)
         record("saved.json", saved)
-        _check_refill_identity(before, saved)
+        check_refill_identity(before, saved)
         final = Project.read(path)
         stage = "reopen"
         check = out / "reopened.json"
@@ -654,7 +738,7 @@ def verify_refill_bundle(directory: Path, *, expected_digest: str) -> dict:
             raise ValueError(f"Stale {name} project")
         projects.append(project)
     before, final = projects
-    _check_refill_identity(before, saved)
+    check_refill_identity(before, saved)
     if (
         preview["baseline"] != expected_digest
         or preflight_geometry(before) != plan
@@ -666,7 +750,7 @@ def verify_refill_bundle(directory: Path, *, expected_digest: str) -> dict:
         or evidence["files"] != final.files
         or evidence["summary"]["status"] != receipt["status"]
         or evidence["summary"]["pcb_drc"]
-        or reopened["drc"]["totalCount"]
+        or not drc_passed(reopened["drc"])
         or compare_connections(reopened)["differences"]
     ):
         raise ValueError("Inconsistent refill binding")
