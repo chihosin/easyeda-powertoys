@@ -85,7 +85,9 @@ def review_paths(board, supply, source, load, cap, ground, reference, minimum_wi
     }
 ```
 
-Get `board` from `CopperBoard.from_project(project, evidence=proof)`. Each endpoint is a reference and pin string pair. `source` and `load` share a power net. `cap` and `ground` are supply and return terminals on the same decoupling capacitor. Supply `minimum_width_mm` only for explicit thresholds. Otherwise narrow_mm stays empty. If the shortest explicit path is missing, check intermediate pads, planes and connected components and keep no_explicit_path. Detour ratio divides planar length including pad access by straight distance. Square count sums segment length divided by width, excluding pads, barrels and parallel planes. Merge fill per layer and subtract holes. Verify nearest return via connectivity separately. Review two-way junction angles and short segments against pads and branches.
+Get `board` from `CopperBoard.from_project(project, evidence=proof)`. Each endpoint is a reference and pin string pair. `source` and `load` share a power net. `cap` and `ground` are supply and return terminals on the same decoupling capacitor. Supply `minimum_width_mm` only for explicit thresholds. Otherwise narrow_mm stays empty. If the shortest explicit path is missing, check intermediate pads, planes and connected components and keep no_explicit_path. Detour ratio divides planar length including pad access by straight distance. Square count sums segment length divided by width, excluding pads, barrels and parallel planes. Merge fill per layer and subtract holes. Verify nearest return via connectivity separately. Check `quality.routing_profile(traces, shorter_than=0)["acute_junctions"]` before repour and after reopening. The profile keeps `acute` for scripts that measure only two-way bends. The inspection report combines all degrees in `acute` and warns on findings if no limit was requested.
+
+Each finding identifies the net, layer, location in mm, degree, angle, trace indexes and primitive IDs. The calculation uses trace centerlines, including T-junctions on unsplit runs and same-net crossings. A four-way diagonal crossing has two acute pairs. A 90° branch is legal. Coincident runs can produce a zero-degree pair. Review the physical copper near pads and pours separately, since the junction count cannot establish an exposed copper notch.
 
 When both nets resolve to the same differential rule, `PCB.rules(net=..., peer=...)` gives `comparison.width_deviations` and parallel-segment `delta_from_default_mm`. These outer-layer deviations from defaults include branches and distant parallels. Unregistered pairs receive no DRC verdict on that basis. Unresolved defaults stay null. Geometry reports cannot establish impedance, voltage drop, temperature rise or production approval.
 
@@ -125,7 +127,7 @@ The CLI and `inspection.inspect_design` share optional parameters. Combine them 
 | CLI | Python parameter | Failure and evidence |
 | --- | --- | --- |
 | `--maximum-pair-mm L` | `maximum_pair_mm=L` | `pair.length` checks `pair.longer_mm` including layer changes and pad connections. Requires four endpoints and a skew limit |
-| `--maximum-acute N` | `maximum_acute=N` | `routing.acute` checks `acute` across same-net, same-layer two-segment corners. Excludes branches |
+| `--maximum-acute N` | `maximum_acute=N` | `routing.acute` limits the number of same-net, same-layer angle pairs below 90° at bends, branches and crossings |
 | `--courtyard-layer ID --minimum-courtyard-mm D` | `courtyard_layer=ID, minimum_courtyard_mm=D` | `courtyard.spacing` checks closest same-side courtyards and all conflicts. Require one closed POLY per footprint. Contact counts as conflict |
 | `--minimum-rail-mm2 NET LAYER AREA` | `minimum_rail_mm2=[(net, layer, area)]` | `rail.NET.LAYER` checks actual fill union in mm² on the specified net and layer after subtracting drills. Existing net and layer without fill count as zero |
 

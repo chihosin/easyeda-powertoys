@@ -26,7 +26,7 @@ Exclude hard constraint failures first. Mark missing evidence as pending. List g
 
 Check deviations from defaults and native registration with `PCB.rules(net=..., peer=...)`. Pass the result of `measurements.differential_pair` to `quality.pair_geometry(pair, width_mm, gap_mm, band_mm, minimum_fraction)`. Supply `inspect_design` with all four endpoints `pair`, skew tolerance `tolerance_mm` and `pair_geometry=(width_mm, gap_mm, band_mm, minimum_fraction)` together to bind agreed thresholds to a saved revision. Without a specified ratio, use results only for diagnostics and state any exploratory thresholds.
 
-Use `quality.rail_profile(board, net)` for the whole net and `quality.route_profile(board, start, end)` for specified endpoints. Both accept agreed `minimum_width_mm`. Preserve unresolved findings when paths cross intermediate pads or planes. Use `quality.decoupling(board, load, capacitor, ground, reference=net)` for the load pin and both capacitor terminals. Supply all three as reference and pin number pairs. `quality.routing_profile(board.traces, shorter_than=limit)` locates short segments and endpoint angles. Use only reopened copper board objects for final review.
+Use `quality.rail_profile(board, net)` for the whole net and `quality.route_profile(board, start, end)` for specified endpoints. Both accept agreed `minimum_width_mm`. Preserve unresolved findings when paths cross intermediate pads or planes. Use `quality.decoupling(board, load, capacitor, ground, reference=net)` for the load pin and both capacitor terminals. Supply all three as reference and pin number pairs. Check `quality.routing_profile(board.traces, shorter_than=limit)["acute_junctions"]` for every ray pair below 90° on the same net and layer. The legacy `acute` field covers only two-way bends. Look up the reported `primitive_ids` and `xy` in the layer view. Review pad entries and overlapping runs against the actual copper. Prefer a perpendicular takeoff or a fork with angles of 90°, 135° and 135°. Check clearances and the power path again after any edit. Use only reopened copper board objects for final review.
 
 ## Validate one trace and via combination before the first batch
 
@@ -55,7 +55,7 @@ Record thresholds and sources before generating branches per the [local planning
 | Argument | Evidence to check |
 | --- | --- |
 | `--maximum-pair-mm L` | Use with `--pair` and `--tolerance-mm`. Compare the longer complete path. Check coupled intervals separately with `--pair-geometry`. |
-| `--maximum-acute N` | Board-wide count of angles below 90° at endpoints of two same-layer, same-net segments. Review multi-branch junctions separately. |
+| `--maximum-acute N` | Limit all same-net, same-layer acute angle pairs, including branches, crossings and unsplit trunks. Use 0 for a design that excludes acute junctions. Without a limit, findings raise a warning. |
 | `--courtyard-layer ID --minimum-courtyard-mm D` | Clearance between closed same-side courtyards on the specified footprint layer. Missing contours mean incomplete evidence. Contact or overlap fails. |
 | `--minimum-rail-mm2 NET LAYER AREA` | Repeatable. Check union area of poured copper after hole subtraction independently per net and layer. Layers cannot compensate for each other. |
 

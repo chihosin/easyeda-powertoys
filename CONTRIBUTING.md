@@ -2,6 +2,33 @@
 
 Read the [development guidelines](AGENTS.md) and [architecture guide](ARCHITECTURE.md). Use Python 3.12, uv, Node 26 with npm, Rust 1.95 or later, rustfmt and Clippy. Native copper tests build static GEOS and require CMake and a C++ compiler. Check uv.lock, Cargo.lock and src/tsp/package-lock.json when changing dependencies.
 
+## Propose a change
+
+Follow the [code of conduct](CODE_OF_CONDUCT.md). Report security issues
+[privately](SECURITY.md). For other problems, use the
+[issue templates](https://github.com/chihosin/easyeda-powertoys/issues/new/choose).
+Include the installed version, command, expected outcome and a sanitized
+example. Explain the units and layer stack for geometric issues.
+
+1. Fork the repository, branch from main and follow the
+   [local installation](README.md#local-installation). Keep each pull request
+   focused on one problem.
+2. Start protocol changes in [the TypeSpec source](src/tsp/main.tsp).
+   Regenerate contracts using the [contract guide](contracts/README.md).
+   Keep SDK behavior independent of the downstream packages.
+3. Run the relevant [checks](#regression-checks). For public behavior changes,
+   include the affected documentation, examples and Skill references in English.
+   Review generated and agent-assisted changes yourself.
+4. Open a pull request against main. Describe the impact, before and after
+   behavior, tests run and remaining limits. Use synthetic examples only.
+
+Keep attribution intact. The SDK, Cruncher and Rust CLI use the
+[MIT license](LICENSE). The separate thermal distribution uses
+[GPL-3.0-or-later](packages/easyeda_kitherm/NOTICE.md). Identify the source,
+revision, license and changes for any third-party code. Keep release tags,
+package uploads and GitHub releases separate from contribution work.
+See the [release guide](RELEASING.md).
+
 ## PCB maintenance
 
 Start with a concrete design, inspection or delivery task. Use the [existing entry points](README.md) on a digest-checked copy and record the expected result, observed behavior and affected objects. Keep board coordinates, routing choices and acceptance thresholds in project scripts.

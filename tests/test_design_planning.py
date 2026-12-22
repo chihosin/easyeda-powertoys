@@ -399,6 +399,30 @@ def test_via_stub_respects_an_existing_same_net_pad_exit():
     assert r.at[1] >= 9
 
 
+@pytest.mark.parametrize("reverse", [False, True])
+def test_route_avoids_diagonal_branch_on_middle_of_simplified_leg(reverse):
+    from easyeda_powertoys.quality import routing_profile
+
+    d = board()
+    d.trace("G", 1, 0.2, [(6.25, 9), (7.25, 8)])
+    a, b = ("F.1", "E.1") if reverse else ("E.1", "F.1")
+    with pytest.raises(ValueError, match="No route"):
+        p.route(d, a, b, bounds=(3, 8.99, 11.01, 9.01), **GRID)
+    r = p.route(d, a, b, **GRID)
+    assert r.length_mm > 8
+    profile = routing_profile(
+        CopperBoard.plan_geometry(r.design).traces, shorter_than=0
+    )
+    assert not profile["acute_junctions"] and not profile["acute"]
+
+
+def test_route_preserves_orthogonal_tee_between_grid_points():
+    d = board()
+    d.trace("G", 1, 0.2, [(6.25, 9), (6.25, 8)])
+    r = p.route(d, "E.1", "F.1", **GRID)
+    assert r.length_mm == pytest.approx(8)
+
+
 def test_off_grid_dogleg_simplifies_without_crossing_the_reference_reservation():
     d = board()
     d.place({"F": (10.27, 10.19, 0)}, movable={"F"})

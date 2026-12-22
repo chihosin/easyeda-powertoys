@@ -4,23 +4,40 @@ Use a saved EasyEDA Pro folder project as input to [KiTherm](https://github.com/
 
 ## Install and inspect
 
-Run at the repository root with Python 3.12 and uv. The workspace pins KiTherm 0.4.0 from Git. The adapter also supports 0.3.0. Its wheel declares ordinary dependencies on the SDK with the design extra and KiTherm. Install the matching SDK and KiTherm alongside the adapter when working outside this workspace.
+The distribution includes a private copy of the KiTherm 0.4.0 board reader,
+project format and steady-state solver code. It uses the SDK design extra
+and NumPy for conversion. No Git client or separate KiTherm installation is
+required. Existing installations of upstream KiTherm keep their commands
+and top-level Python modules.
+
+For an index release, install one of the following in a Python 3.11–3.14
+environment. Python 3.12 is the reference version.
 
 ```sh
-uv sync --locked --inexact --python 3.12 --package easyeda-kitherm
+uv pip install easyeda-kitherm
+uv pip install 'easyeda-kitherm[solver]'
+```
+
+For local development use the repository root. Omit `--extra solver` for
+conversion only.
+
+```sh
+uv sync --locked --inexact --python 3.12 --package easyeda-kitherm --extra solver
 . .venv/bin/activate
 easyeda-kitherm --help
 ```
 
-Read a KiTherm Board in memory. Its path is a logical snapshot name. Call export_project when a KiTherm tool needs to reopen files.
+Read an in-memory board. Its path is a logical snapshot name. Use export_project
+for a portable interchange with an upstream KiTherm installation. The board
+class belongs to the private copy, so code relying on upstream class identity
+should reopen the exported snapshot in its own environment.
 
 ```python
 from os import environ
 from easyeda_kitherm import load_board
-from kitherm.kicad import summary
 
 board = load_board(environ["MANIFEST"])
-print(summary(board), board.warnings)
+print(board.size, board.copper_layers(), board.warnings)
 ```
 
 ## Create an analysis directory
@@ -50,16 +67,29 @@ Use `--board UUID` (`board=`) for multi-board projects. By default, the SDK read
 
 The adapter reopens the snapshot and verifies the mapped board, mask apertures and thermal settings before publishing. The CLI writes JSON paths on success and returns 1 on conversion failure or 2 for invalid command syntax. Existing destinations are never replaced. KiTherm's reader retains escape sequences, so export rejects quotes, backslashes and control characters in snapshot strings.
 
-## Run the solver separately
+## Solve during export
 
-Use a KiTherm installation with solver dependencies. Conversion alone does not install Gmsh, SPARTA or SciPy. For example, create a dedicated solver environment with KiTherm's all extra. Check local tool availability before solving. KiTherm may download missing components.
+The `solver` extra installs SciPy and Gmsh 4. The mesh method uses Gmsh
+and KiTherm's finite-element assembly with SciPy's direct solver. The
+voxel method uses Metal on supported Apple GPUs. Neither method downloads
+tools. Gmsh needs its platform libraries, including libGLU on Linux.
+Allow sufficient memory for dense copper and fine grids.
 
 ```sh
-uv venv --python 3.12 "$SOLVER"
-uv pip install --python "$SOLVER/bin/python" "kitherm[all] @ git+https://github.com/samerps/KiTherm.git@703e35d70eb451b2c277362a7f7b1965debdd50a"
-"$SOLVER/bin/kitherm" check "$OUT/board.thermal.json"
-"$SOLVER/bin/kitherm" run "$OUT/board.thermal.json" --json
+easyeda-kitherm "$MANIFEST" --out "$OUT" --power U1=0.25 --ambient-c 22 --h 8 --solve mesh
 ```
+
+Choose `--solve voxel` for Metal. In Python, pass `solve="mesh"` or
+`solve="voxel"` to export_project. Without this option export only converts.
+Each run needs a new OUT. The solver runs on the staged copy before publication.
+A missing dependency, failed solve or rejected result leaves no output directory.
+
+The CLI adds a `results` path on success. Open thermal_sim/baseline/results.json
+to review the heat input, heat out, energy error, per-source temperatures
+and notes. The `vtu` field is relative to that file. The conversion report
+records the upstream revision and the results digest. Keep the full directory
+together. Use upstream KiTherm separately for the browser UI, custom studies,
+airflow or other solver engines.
 
 ## Interpretation limits
 
@@ -70,4 +100,12 @@ uv pip install --python "$SOLVER/bin/python" "kitherm[all] @ git+https://github.
 - Mask openings use SDK pad expansions only. Vias are treated as tented. Review manual windows, mask thickness and finish separately. Body extents use the envelope of solderable pads on the mounting side. No STEP solids, die geometry or enclosure are imported.
 - The adapter checks the PCB DNP attribute. It retains the copper and rejects power assignments to those parts. Verify the fitted assembly separately when using schematic or external variants. Each heat source needs a mounting-side contact and a unique KiTherm group name after punctuation replacement.
 - The initial boundary uses one convection coefficient on all exposed surfaces. Check material conductivities, plating, solder, body size, contact, airflow and cooling before interpreting temperatures. Compare against measured temperatures for critical decisions.
-- The adapter ships independently of KiTherm. See the upstream [license](https://github.com/samerps/KiTherm/blob/main/LICENSE) and solver terms before redistribution.
+
+## License
+
+The combined distribution is GPL-3.0-or-later. Each wheel includes the
+GPL text, preserved MIT notice and NOTICE.md. The matching source archive
+includes the Python sources and build configuration. See the
+[upstream license](https://github.com/samerps/KiTherm/blob/703e35d70eb451b2c277362a7f7b1965debdd50a/LICENSE)
+and [third-party inventory](https://github.com/samerps/KiTherm/blob/703e35d70eb451b2c277362a7f7b1965debdd50a/THIRD_PARTY.md).
+The package excludes SPARTA, third-party binaries, web assets and example boards.

@@ -18,6 +18,11 @@ def main(argv=None):
     )
     parser.add_argument("--board", help="Board UUID")
     parser.add_argument(
+        "--solve",
+        choices=("mesh", "voxel"),
+        help="Also solve the new project with easyeda-kitherm[solver] (voxel requires Metal)",
+    )
+    parser.add_argument(
         "--check",
         type=Path,
         help="Bound native-check/2 receipt for a single-board project",
@@ -66,13 +71,22 @@ def main(argv=None):
             board=args.board,
             check=args.check,
             approximate_slots=args.approximate_slots,
+            solve=args.solve,
         )
-    except (ValueError, OSError, KeyError, TypeError, OverflowError) as exc:
+    except (
+        ValueError,
+        OSError,
+        KeyError,
+        TypeError,
+        OverflowError,
+        RuntimeError,
+    ) as exc:
         print(f"easyeda-kitherm: {exc}", file=sys.stderr)
         return 1
-    print(
-        json.dumps(
-            {"project": str(path), "report": str(path.parent / "conversion.json")}
-        )
-    )
+    report = path.parent / "conversion.json"
+    output = {"project": str(path), "report": str(report)}
+    if args.solve:
+        result = json.loads(report.read_text())["solver"]["results"]
+        output["results"] = str(path.parent / result)
+    print(json.dumps(output))
     return 0

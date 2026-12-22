@@ -1,0 +1,29 @@
+name: Bug report
+description: Show a reproducible problem with the SDK, CLI, Skill, thermal analysis or packaging.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use [private reporting](https://github.com/chihosin/easyeda-powertoys/blob/main/SECURITY.md) for security issues.
+        Remove credentials, customer files, project identifiers and personal paths.
+  - type: input
+    id: environment
+    attributes:
+      label: Package and environment
+      description: Include package versions or commit, OS, CPU, Python and Pro version if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Use a small synthetic circuit or describe the geometry, units and layer stack. Include the command or API call.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and observed results
+      description: Describe the difference. Include sanitized errors and indicate whether results came from saved files or Pro.
+    validations:
+      required: true

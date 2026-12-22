@@ -62,7 +62,7 @@ Sessions run in the background by default. Add `--visible` at launch when a visi
 
 ## Move locally and check distances
 
-Confirm fixed components, movable components and physical pads first. The following `task.json` requires measuring R1.1 to J1.2 and permits moving R1.
+Confirm fixed components, movable components and physical pads first. Before proposing moves, [confirm the layout rules](layout-rules.md) and capture the baseline on the selected copy. The following `task.json` requires measuring R1.1 to J1.2 and permits moving R1.
 
 ```json
 {"schema_version":1,"movable":["R1"],"fixed":["J1"],"pad_pairs":[{"from":{"designator":"R1","pad":"1"},"to":{"designator":"J1","pad":"2"}}]}

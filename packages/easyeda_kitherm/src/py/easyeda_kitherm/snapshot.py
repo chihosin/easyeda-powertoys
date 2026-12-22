@@ -3,7 +3,7 @@
 from dataclasses import replace
 from math import dist, isfinite
 
-from kitherm.mask import openings
+from ._vendor.kitherm.mask import openings
 
 
 def _quote(value):

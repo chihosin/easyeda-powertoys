@@ -13,6 +13,12 @@ from easyeda_cruncher._cli import parser
 from easyeda_powertoys import skill_path
 
 ROOT = Path(__file__).resolve().parents[1]
+REPO_BLOB = "https://github.com/chihosin/easyeda-powertoys/blob/main/"
+INDEX_PAGES = {
+    ROOT / "README.md",
+    ROOT / "packages/easyeda_cruncher/README.md",
+    ROOT / "packages/easyeda_kitherm/README.md",
+}
 
 
 def main():
@@ -22,6 +28,7 @@ def main():
     help_cache = {}
     pages = set(ROOT.glob("*.md"))
     for folder in (
+        ".github",
         "docs",
         "examples",
         "contracts",
@@ -45,9 +52,13 @@ def main():
         ), path
         assert doc.count("```") % 2 == 0, path
         for link in re.findall(r"\]\(([^)]+)\)", doc):
-            if "://" in link or link.startswith("#"):
+            if link.startswith(REPO_BLOB):
+                dest = (ROOT / link.removeprefix(REPO_BLOB).split("#")[0]).resolve()
+            elif "://" in link or link.startswith("#"):
                 continue
-            dest = (path.parent / link.split("#")[0]).resolve()
+            else:
+                assert path not in INDEX_PAGES, ("Relative link on PyPI", path, link)
+                dest = (path.parent / link.split("#")[0]).resolve()
             assert dest.is_relative_to(ROOT) and dest.exists(), (path, link)
             links += 1
         for kind, body in re.findall(r"```(\w+)\n(.*?)\n```", doc, re.DOTALL):

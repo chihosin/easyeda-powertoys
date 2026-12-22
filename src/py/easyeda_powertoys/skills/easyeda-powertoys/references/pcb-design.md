@@ -2,6 +2,8 @@
 
 Define the user's decision first. For review alone, measure the existing project and preserve placement. For revisions, record permitted changes and protected geometry before generating options per [native design and verification](native-design.md).
 
+For new or revised placements, [confirm the user's rules](layout-rules.md) before choosing positions. Include escape space, via access, ground returns, pour connections and power corridors in the feasibility review.
+
 ## Establish verifiable evidence
 
 1. Fix project revision, assembly variant, outline, stackup, process, mounting envelope and immovable items. Distinguish required layouts, measured prototypes and finished comparison boards. In agreed blind trials, consult only permitted inputs and vendor materials before freezing results.

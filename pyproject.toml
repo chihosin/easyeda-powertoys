@@ -16,6 +16,12 @@ typeface = ["fonttools>=4.50,<5"]
 films = ["gerbonara==1.6.3"]
 production = ["gerbonara==1.6.3"]
 
+[project.urls]
+Source = "https://github.com/chihosin/easyeda-powertoys"
+Documentation = "https://github.com/chihosin/easyeda-powertoys/blob/main/README.md"
+Issues = "https://github.com/chihosin/easyeda-powertoys/issues"
+Changelog = "https://github.com/chihosin/easyeda-powertoys/blob/main/CHANGELOG.md"
+
 [project.scripts]
 easyeda-powertoys = "easyeda_powertoys._cli:main"
 
@@ -47,6 +53,7 @@ members = ["packages/easyeda_cruncher", "packages/easyeda_kitherm"]
 dev = ["pytest>=9,<10", "ruff==0.17.7", "jsonschema==4.26.0"]
 
 [tool.ruff]
+extend-exclude = ["packages/easyeda_kitherm/src/py/easyeda_kitherm/_vendor/kitherm"]
 target-version = "py311"
 
 [tool.uv]

@@ -9,8 +9,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from easyeda_powertoys.transaction import publish_directory
-from kitherm import project as P
 
+from ._vendor import KITHERM_COMMIT, KITHERM_VERSION
+from ._vendor.kitherm import project as P
 from .adapter import _read
 from .snapshot import verify_snapshot, write_snapshot
 
@@ -73,8 +74,11 @@ def export_project(
     board=None,
     check=None,
     approximate_slots=False,
+    solve=None,
 ):
     """Publish to a fresh directory. Power is dissipated W per ref, h is W/(m² K)."""
+    if solve is not None and solve not in P.METHODS:
+        raise ValueError("Expected solve='mesh' or solve='voxel'")
     dest = Path(destination)
     if dest.is_symlink() or dest.exists():
         raise FileExistsError(f"Destination already exists: {dest}")
@@ -84,6 +88,9 @@ def export_project(
         raise ValueError("Choose a destination outside the source project")
     model = data.board
     settings = _settings(data, power, ambient_c, h)
+    if solve is not None:
+        settings["method"] = solve
+        settings["solver"]["engine"] = "own"
     with TemporaryDirectory(dir=dest.parent) as temp:
         stage = Path(temp)
         path = stage / model.path
@@ -103,7 +110,8 @@ def export_project(
             "pcb_uuid": data.pcb_uuid,
             "native_check_sha256": data.check_sha256,
             "copper": data.copper,
-            "kitherm": version("kitherm"),
+            "kitherm": KITHERM_VERSION,
+            "kitherm_commit": KITHERM_COMMIT,
             "easyeda_powertoys": version("easyeda-powertoys"),
             "easyeda_kitherm": version("easyeda-kitherm"),
             "layers": model.copper_layers(),
@@ -121,6 +129,14 @@ def export_project(
                 for p in (path, config)
             },
         }
+        if solve is not None:
+            from .solver import run
+
+            result = run(config)
+            report["solver"] = {"method": solve, "results": result}
+            report["files"][result] = hashlib.sha256(
+                (stage / result).read_bytes()
+            ).hexdigest()
         (stage / "conversion.json").write_text(
             json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8"
         )

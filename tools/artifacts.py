@@ -1,4 +1,4 @@
-"""Inspect both source archives and wheels before a local release."""
+"""Inspect source archives and wheels before a local release."""
 
 import ast
 import configparser
@@ -58,13 +58,24 @@ def check_python(data, package):
             names = [node.module]
         for name in names:
             top = name.split(".")[0]
-            assert top not in {"kicad_monkey", "kicad_cruncher", "easyeda_monkey"}
+            assert top not in {
+                "kicad_monkey",
+                "kicad_cruncher",
+                "easyeda_monkey",
+                "kitherm",
+            }
             if package == "easyeda_powertoys":
                 assert top not in {"easyeda_cruncher", "easyeda_kitherm", "kitherm"}
 
 
 def inspect(dist, package):
     project = ROOT if package == "easyeda_powertoys" else ROOT / "packages" / package
+    thermal = package == "easyeda_kitherm"
+    license_id = "GPL-3.0-or-later" if thermal else "MIT"
+    notices = {"LICENSE", "LICENSE-MIT", "NOTICE.md"} if thermal else {"LICENSE"}
+    if thermal:
+        assert (project / "LICENSE-MIT").read_bytes() == (ROOT / "LICENSE").read_bytes()
+        assert "GNU GENERAL PUBLIC LICENSE" in (project / "LICENSE").read_text()
     (wheel,) = dist.glob(package + "-*.whl")
     (source,) = dist.glob(package + "-*.tar.gz")
     with tarfile.open(source) as tar:
@@ -73,6 +84,11 @@ def inspect(dist, package):
         check_members([m.name for m in members])
         paths = {m.name.split("/", 1)[-1] for m in members}
         assert {"LICENSE", "README.md", "pyproject.toml"} <= paths
+        for m in members:
+            path = m.name.split("/", 1)[-1]
+            if m.isfile() and (path in notices or path.startswith("src/py/")):
+                assert tar.extractfile(m).read() == (project / path).read_bytes(), path
+        assert notices <= paths
         assert "src/py/" + package + "/__init__.py" in paths
         assert any(x.startswith("tests/test_") for x in paths)
     with zipfile.ZipFile(wheel) as archive:
@@ -83,10 +99,13 @@ def inspect(dist, package):
         info = BytesParser().parsebytes(archive.read(meta))
         prefix = meta.removesuffix("METADATA")
         assert info["Name"] == package.replace("_", "-")
-        assert info["License-Expression"] == "MIT"
-        assert (
-            archive.read(prefix + "licenses/LICENSE") == (ROOT / "LICENSE").read_bytes()
-        )
+        assert info["License-Expression"] == license_id
+        assert set(info.get_all("License-File", [])) == notices
+        for name in notices:
+            assert (
+                archive.read(prefix + "licenses/" + name)
+                == (project / name).read_bytes()
+            )
         eps = configparser.ConfigParser()
         eps.read_string(archive.read(prefix + "entry_points.txt").decode())
         cli = "cli" if package == "easyeda_kitherm" else "_cli"
@@ -116,12 +135,31 @@ def inspect(dist, package):
                     for f in (project / "examples").glob("*.json")
                 }
             )
-        elif package == "easyeda_kitherm":
-            assert len(req) == 2
-            assert any(r.startswith("easyeda-powertoys[design]") for r in req)
-            assert any(r.startswith("kitherm") for r in req)
+        elif thermal:
+            assert info.get_all("Provides-Extra") == ["solver"]
+            base = [r for r in req if ";" not in r]
+            optional = [r for r in req if r.endswith("extra == 'solver'")]
+            assert len(req) == 4 and len(base) == len(optional) == 2
+            assert any(r.startswith("easyeda-powertoys[design]") for r in base)
+            assert any(r.startswith("numpy") for r in base)
+            assert any(r.startswith("scipy") for r in optional)
+            assert any(r.startswith("gmsh") for r in optional)
+            assert all("src/py/" + name in paths for name in members)
+            assert {
+                package + "/_vendor/kitherm/" + f
+                for f in (
+                    "kicad.py",
+                    "mask.py",
+                    "project.py",
+                    "model.py",
+                    "fem.py",
+                    "voxel/solve.py",
+                )
+            } <= members
         else:
-            assert len([r for r in req if r.startswith("easyeda-powertoys[solid]")]) == 1
+            assert (
+                len([r for r in req if r.startswith("easyeda-powertoys[solid]")]) == 1
+            )
         assert expected == members, (expected - members, members - expected)
         for name in members:
             local = project / "src/py" / name
@@ -153,6 +191,15 @@ def main(dist, thermal=None):
         if f.name.endswith((".tar.gz", ".whl"))
     }
     assert len(entries) == 4
+    if thermal is not None:
+        entries.update(
+            {
+                "thermal/" + f.name: hashlib.sha256(f.read_bytes()).hexdigest()
+                for f in sorted(thermal.iterdir())
+                if f.name.endswith((".tar.gz", ".whl"))
+            }
+        )
+        assert len(entries) == 6
     print(json.dumps(entries, indent=2))
 
 

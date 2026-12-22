@@ -7,13 +7,15 @@ description: Review projects, design schematics and PCBs, place components, rout
 
 Determine whether the user wants inspection, review, changes or delivery. For requests to look or analyze first, stay read-only and report the saved version on disk. The editor may contain unsaved changes. Preserve user windows and the original project. Identify results obtained from the editor.
 
+**Before PCB placement**, follow [confirm and import layout rules](references/layout-rules.md). Look for a profile the user selected for this job. Otherwise offer to reuse their usual rules or confirm a short proposal. Show differences, stackup, process limits and special nets together. Resolve open choices before generating placements, reserving channels or moving parts. Reuse an explicit decision within its scope. Base the search on the verified project rules.
+
 Before writing Python scripts, read [public objects and four recipes](references/sdk.md). Within the authorized scope, inspect connectivity, move candidate components, reconnect branches with native verification or measure across layers. Use the installed package without needing its implementation.
 
 For the two design object types, reconnection preserving trace identity, differential and return path measurements or variant exports, read [candidate and manufacturing checks](references/production.md). Pro 4.1.128 drops VIA flags from keepouts. Check Design.via_keepouts() before saving and retain region IDs, geometry and intended prohibitions.
 
 Read [local planning recipes](references/planning.md) when generating or optimizing PCB candidates. Use `easyeda_powertoys.planning` for placement searches, differential offsets, return path reservations, local routing, ground vias and power pours. Keep project-specific constraints and scoring. Inspect each step's output.
 
-Before PCB design, rerouting or acceptance, define critical paths, exceptions and rejection criteria per [design quality review](references/quality.md). Reserve channels before generating candidates. Check saved copper and artwork before selection.
+Before PCB design, rerouting or acceptance, define critical paths, exceptions and rejection criteria per [design quality review](references/quality.md). Reserve channels before generating candidates. Screen all route junctions before pouring and repeat on reopened copper. Use the full `acute_junctions` list in the [planning recipe](references/planning.md), including branches on unsplit segments. Review the resulting artwork even when native DRC passes.
 
 ## Choose an entry point by task
 

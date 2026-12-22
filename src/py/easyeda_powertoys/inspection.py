@@ -81,7 +81,7 @@ def parse(argv):
     parser.add_argument(
         "--maximum-acute",
         type=int,
-        help="Limit acute two-segment corners across all tracks",
+        help="Limit acute same-net angle pairs, including branches and crossings",
     )
     parser.add_argument("--minimum-courtyard-mm", type=float)
     parser.add_argument(
@@ -257,14 +257,13 @@ def measure(board, args, *, design=None):
         except ValueError as exc:
             missing.append("pair")
             result["diagnostics"]["pair"] = str(exc)
-    if args.maximum_acute is not None:
-        if not board.traces:
-            missing.append("routing.acute")
-        else:
-            acute = routing_profile(board.traces, shorter_than=0)["acute"]
-            result["acute"] = acute
-            if len(acute) > args.maximum_acute:
-                failed.append("routing.acute")
+    if board.traces:
+        profile = routing_profile(board.traces, shorter_than=0)
+        result["acute"] = profile["acute_junctions"]
+        if args.maximum_acute is not None and len(result["acute"]) > args.maximum_acute:
+            failed.append("routing.acute")
+    elif args.maximum_acute is not None:
+        missing.append("routing.acute")
     if args.minimum_courtyard_mm is not None:
         try:
             if design is None:
@@ -466,6 +465,8 @@ def inspect_bundle(args):
             path = project.board().pcb.atoms[0].path
             design = Design(project.streams[path].documents())
         metrics = measure(board, args, design=design)
+        if args.maximum_acute is None and metrics.get("acute"):
+            result["warnings"].append("routing.acute")
         for key in ("failed", "missing"):
             result[key].extend(metrics.pop(key))
         result.update(metrics)
@@ -557,7 +558,7 @@ def inspect_design(
     Pass a variant JSON path in addition to explicit DNP and mechanical lists.
     Supply four REF.PIN strings in positive start/end, negative start/end order.
     Optional pair_geometry is (width_mm, gap_mm, band_mm, minimum_fraction).
-    Optional limits cover the longer path, two-way acute corners, closed
+    Optional limits cover the longer path, acute angles including branches, closed
     same-side courtyards and (net, layer, mm²) drilled rail fill minima.
     Layer IDs map each signal layer to a different reference layer.
     The application-check/1 report includes failures and missing evidence.

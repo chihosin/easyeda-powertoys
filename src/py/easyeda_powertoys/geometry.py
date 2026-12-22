@@ -463,20 +463,76 @@ def parallel_sections(first, second, *, tolerance=1e-5):
             }
 
 
+# Match the six-decimal mm coordinates used for trace path nodes.
+_JUNCTION_TOLERANCE = 1e-6
+
+
+def _contacts(rows):
+    lines = [LineString((r["a"], r["b"])) for r in rows]
+    tree = STRtree(lines)
+    for i, line in enumerate(lines):
+        hits = tree.query(line, predicate="dwithin", distance=_JUNCTION_TOLERANCE)
+        for j in sorted(hits):
+            if j <= i:
+                continue
+            other = lines[j]
+            contact = line.intersection(other)
+            # Native mil conversion can leave a branch just short of its trunk.
+            if contact.is_empty:
+                contact = nearest_points(line, other)[0]
+            for point in contact.coords:
+                yield rows[i], rows[j], point
+
+
+def _junctions(segments):
+    """Collect outgoing rays at same-net contacts without splitting source records."""
+    groups = defaultdict(list)
+    for row in segments:
+        groups[row["net"], row["layer"]].append(row)
+    for (net, layer), rows in groups.items():
+        if len(rows) < 2:
+            continue
+        joints = defaultdict(dict)
+        for first, second, point in _contacts(rows):
+            rays = joints[tuple(round(v, 6) for v in point)]
+            # Each passing trace contributes two rays. Count each just once even
+            # when multiple arms meet at the same point.
+            for row in (first, second):
+                a, b = row["a"], row["b"]
+                heading = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+                if math.dist(a, point) > _JUNCTION_TOLERANCE:
+                    rays[row["index"], "a"] = heading + 180
+                if math.dist(b, point) > _JUNCTION_TOLERANCE:
+                    rays[row["index"], "b"] = heading
+        for xy, rays in joints.items():
+            for ((i, _), a), ((j, _), b) in combinations(rays.items(), 2):
+                if i == j:
+                    continue
+                yield {
+                    "net": net,
+                    "layer": layer,
+                    "xy": xy,
+                    "tracks": (i, j),
+                    "primitive_ids": (
+                        segments[i]["primitive_id"],
+                        segments[j]["primitive_id"],
+                    ),
+                    "degree": len(rays),
+                    "angle": abs(math.remainder(a - b, 360)),
+                }
+
+
 def track_details(traces, *, shorter_than):
-    """Segment bearings, short links and endpoint junction angles, including branches."""
+    """Segment bearings, short links and angles at endpoints, branches and crossings."""
     finite(shorter_than)
     if shorter_than < 0:
         raise ValueError("Negative threshold")
-    joints = defaultdict(list)
     segments = []
     for i, t in enumerate(traces):
         length = math.dist(t.a, t.b)
         if not length:
             raise ValueError("Empty segment")
-        for a, b in ((t.a, t.b), (t.b, t.a)):
-            angle = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
-            joints[t.net, t.layer, *(round(x, 6) for x in a)].append((i, angle))
+        angle = math.degrees(math.atan2(t.b[1] - t.a[1], t.b[0] - t.a[0]))
         segments.append(
             {
                 "index": i,
@@ -491,20 +547,7 @@ def track_details(traces, *, shorter_than):
                 "short": length < shorter_than,
             }
         )
-    angles = []
-    for (net, layer, x, y), points in joints.items():
-        for (i, a), (j, b) in combinations(points, 2):
-            angles.append(
-                {
-                    "net": net,
-                    "layer": layer,
-                    "xy": (x, y),
-                    "tracks": (i, j),
-                    "degree": len(points),
-                    "angle": abs(math.remainder(a - b, 360)),
-                }
-            )
-    return {"segments": segments, "junctions": angles}
+    return {"segments": segments, "junctions": list(_junctions(segments))}
 
 
 def courtyard(design, ref: str, layer: int) -> Feature:

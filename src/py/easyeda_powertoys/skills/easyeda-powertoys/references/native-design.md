@@ -6,6 +6,8 @@ Use [local planning recipes](planning.md) for constraint-based candidate generat
 
 ## 1. Fix the baseline and edit scope
 
+Before planning a placement, [confirm the rule profile and verify any import](layout-rules.md). After import, set `MANIFEST` to the verified copy and record its new digest. Apply the same rules to every candidate in the comparison.
+
 Use one Pro installation to verify version, session, Board, PCB and every schematic sheet. Keep the original directory unchanged with its digest. Read the manifest on a closed copy and query the specified net. Add `--board "$BOARD_UUID"` for multiboard queries. Write examples require exactly one board and one PCB.
 
 ```sh
@@ -48,7 +50,7 @@ Create a fresh directory from the same seed each round. For global adjustments, 
 
 1. Find relevant traces and holes with `attached(ref)`. Verify native IDs and nets. Remove only authorized primitives using `remove_routes(ids, allowed_nets=...)`. Existing copper stays in place when components move.
 2. Adjust with `relocate(ref, pose, movable=...)` or `flip(ref, movable=...)`. Flipping mirrors along the footprint's local X axis and preserves anchor and angle. Verify text, layers, pads and assembly orientation.
-3. Add traces with `trace(net, layer, width, points)` using `REF.PIN` or mm coordinates as endpoints. Bare coordinates lack terminal net protection. Add copper arcs with `arc(net, layer, width, start, end, angle)`. Record primitive IDs and recheck old and new positions.
+3. Add traces with `trace(net, layer, width, points)` using `REF.PIN` or mm coordinates as endpoints. Bare coordinates lack terminal net protection. Add copper arcs with `arc(net, layer, width, start, end, angle)`. Record primitive IDs and recheck old and new positions. Direct `trace` calls accept arbitrary geometry. Check all same-net junctions after each batch and after trace simplification.
 4. Manage regions with `remove_areas`, `prohibit` and `pour`. Model routing reservations separately from physical keepouts. Leave reference copper space available for pours. Check pads, traces, vias and outline with `CopperBoard.plan_geometry(design)` before repouring. Verify actual coverage on readback.
 5. Verify terminals, NC, extra net attributes, differential polarity and groups in `electrical.electrical`. Supply expected sheets, DNP and positive and negative nets. Determine regions by geometric intersection before supplying `resolve_rule`. If priorities or inter-net rules remain unresolved, keep raw rules and units and withhold a pass.
 
@@ -65,7 +67,14 @@ from easyeda_powertoys.native import check_refill_identity, examine, check_proje
 from easyeda_powertoys.pcb import verify_refill
 from easyeda_powertoys.design import Design
 
+from easyeda_powertoys.quality import routing_profile
+
+def check_angles(board):
+    if hits := routing_profile(board.traces, shorter_than=0)["acute_junctions"]:
+        raise ValueError(f"Review routing angles: {hits}")
+
 def evaluate(client, project, dest, plan, movable, evidence):
+    check_angles(CopperBoard.plan_geometry(plan))
     manifest = save_candidate(client, project.manifest, dest, plan, movable=movable,
                               expected_digest=project.digest)
     before = Project.read(manifest)
@@ -81,6 +90,7 @@ def evaluate(client, project, dest, plan, movable, evidence):
     pcb, = (dest / "pcb").glob("*.epcb2")
     design = Design(read_documents(pcb))
     board = CopperBoard.from_report(design, reopened)
+    check_angles(board)
     return status, summary, reopen_delta(design, saved, reopened), board
 ```
 

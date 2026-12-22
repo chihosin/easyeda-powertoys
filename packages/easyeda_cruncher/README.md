@@ -4,7 +4,20 @@ Use the Python CLI to read folder projects saved by EasyEDA Pro and generate ass
 
 ## Installation and first query
 
-Run these commands at the [repository root](../../README.md). Later examples assume an activated environment. Offline commands run independently without installing Rust binaries or starting Pro.
+Use Python 3.12. For published packages install Cruncher and the matching SDK
+from the same release. To enable manufacturing film readback include the
+SDK films extra. Offline commands work without Rust or an open editor.
+
+```sh
+uv venv --python 3.12 .venv
+. .venv/bin/activate
+uv pip install easyeda-cruncher 'easyeda-powertoys[films]'
+ecr version
+```
+
+Before the first release, or when contributing, run the following at the
+[repository root](https://github.com/chihosin/easyeda-powertoys/blob/main/README.md). See [contributing](https://github.com/chihosin/easyeda-powertoys/blob/main/CONTRIBUTING.md)
+for the development tools. Later examples assume an activated environment.
 
 ```sh
 uv sync --locked --python 3.12 --all-packages --all-extras
@@ -15,9 +28,9 @@ ecr --build-info
 
 `ecr`, `easyeda-cruncher` and `python -m easyeda_cruncher` share an entry point. `version`, `-V` and `--version` show workflow, SDK and Python versions and format support. `--build-info` returns JSON with `null` for missing optional library versions. When using wheels, install both workflow and SDK in one environment. The SDK command `easyeda-powertoys` has its own help and version.
 
-Use [Wavenumber parts](../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/parts.md) to import a raw EasyEDA response with `ecr parts fetch`. Compare the snapshot with a selected device, saved Pro geometry and a verified model reference using `ecr parts compare`. Both commands leave the project unchanged.
+Use [Wavenumber parts](https://github.com/chihosin/easyeda-powertoys/blob/main/src/py/easyeda_powertoys/skills/easyeda-powertoys/references/parts.md) to import a raw EasyEDA response with `ecr parts fetch`. Compare the snapshot with a selected device, saved Pro geometry and a verified model reference using `ecr parts compare`. Both commands leave the project unchanged.
 
-Use [official drafts and diagnostics](../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/official.md) for the optional `ecr official draft` and `ecr official diagnose` commands. They run a pinned external checkout with Node and retain raw reports. A completed run can contain errors. No command in this group opens or saves a project in Pro.
+Use [official drafts and diagnostics](https://github.com/chihosin/easyeda-powertoys/blob/main/src/py/easyeda_powertoys/skills/easyeda-powertoys/references/official.md) for the optional `ecr official draft` and `ecr official diagnose` commands. They run a pinned external checkout with Node and retain raw reports. A completed run can contain errors. No command in this group opens or saves a project in Pro.
 
 Set `PROJECT` to the saved `.eprj3` manifest path. Preserve adjacent PCB, configuration, sheet and resource files. Run examples outside the project and use fresh output names each time. Substitute real references and net names from the project.
 
@@ -26,7 +39,7 @@ ecr native-index --path "$PROJECT"
 ecr native-index --path "$PROJECT" --board "$BOARD" --net GND
 ```
 
-The first command lists `boards` and the entire directory's `sha256`. Assign the target Board's `uuid` to `BOARD` and the original digest to `SHA`. Select a board for multiboard net queries. The second command returns pins, net settings and matching copper records. Perform a separate [native check](../../docs/native.md) for copper connectivity.
+The first command lists `boards` and the entire directory's `sha256`. Assign the target Board's `uuid` to `BOARD` and the original digest to `SHA`. Select a board for multiboard net queries. The second command returns pins, net settings and matching copper records. Perform a separate [native check](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/native.md) for copper connectivity.
 
 Python `native-index --out FILE` also publishes stdout JSON to a fresh file. The parent must exist and support hard links. On a name collision, keep the original and retry with another name.
 
@@ -34,16 +47,16 @@ Python `native-index --out FILE` also publishes stdout JSON to a fresh file. The
 
 | Task | Commands and entry points |
 | --- | --- |
-| Create projects and verify sheet instances and pins | [project and sch](Schematic.md) |
-| Inspect rules, move references and check properties and ratsnest visibility | [pcb and native-display](PCB.md) |
-| Check model portability, extract or relink local libraries | [health and project-lib](Library.md) |
-| Compare assembly plans and export purchase lists and placement coordinates | [variant, bom, pnp and jlc](Assembly.md) |
-| Draw multilayer boards and assembly illustrations | [pcb-svg and toon](PCB-SVG.md) |
-| Generate markers, write copies and clean up using run records | [vdoc and pcb clean](Virtual.md) |
-| Review by net and package sources and assets | [design and megamaid](Design.md) |
-| Bind sessions, inspect selections and locate components | [desktop, daemon and plugin](Desktop.md) |
-| Generate independent artwork, capture Pro output and deliver files | [fab, native-fab and export](../../docs/Fabrication.md) |
-| Create 3D assemblies, previews and fixtures | [step, glb and pcb-layer-step](../../docs/SOLID.md) |
+| Create projects and verify sheet instances and pins | [project and sch](https://github.com/chihosin/easyeda-powertoys/blob/main/packages/easyeda_cruncher/Schematic.md) |
+| Inspect rules, move references and check properties and ratsnest visibility | [pcb and native-display](https://github.com/chihosin/easyeda-powertoys/blob/main/packages/easyeda_cruncher/PCB.md) |
+| Check model portability, extract or relink local libraries | [health and project-lib](https://github.com/chihosin/easyeda-powertoys/blob/main/packages/easyeda_cruncher/Library.md) |
+| Compare assembly plans and export purchase lists and placement coordinates | [variant, bom, pnp and jlc](https://github.com/chihosin/easyeda-powertoys/blob/main/packages/easyeda_cruncher/Assembly.md) |
+| Draw multilayer boards and assembly illustrations | [pcb-svg and toon](https://github.com/chihosin/easyeda-powertoys/blob/main/packages/easyeda_cruncher/PCB-SVG.md) |
+| Generate markers, write copies and clean up using run records | [vdoc and pcb clean](https://github.com/chihosin/easyeda-powertoys/blob/main/packages/easyeda_cruncher/Virtual.md) |
+| Review by net and package sources and assets | [design and megamaid](https://github.com/chihosin/easyeda-powertoys/blob/main/packages/easyeda_cruncher/Design.md) |
+| Bind sessions, inspect selections and locate components | [desktop, daemon and plugin](https://github.com/chihosin/easyeda-powertoys/blob/main/packages/easyeda_cruncher/Desktop.md) |
+| Generate independent artwork, capture Pro output and deliver files | [fab, native-fab and export](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Fabrication.md) |
+| Create 3D assemblies, previews and fixtures | [step, glb and pcb-layer-step](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/SOLID.md) |
 
 ## Runtime conventions
 

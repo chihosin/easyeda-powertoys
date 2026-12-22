@@ -8,6 +8,12 @@ license-files = ["LICENSE"]
 readme = "README.md"
 dependencies = ["easyeda-powertoys[solid]>=0.5.0.dev5,<0.6", "openpyxl==3.1.5"]
 
+[project.urls]
+Source = "https://github.com/chihosin/easyeda-powertoys"
+Documentation = "https://github.com/chihosin/easyeda-powertoys/blob/main/packages/easyeda_cruncher/README.md"
+Issues = "https://github.com/chihosin/easyeda-powertoys/issues"
+Changelog = "https://github.com/chihosin/easyeda-powertoys/blob/main/CHANGELOG.md"
+
 [project.scripts]
 easyeda-cruncher = "easyeda_cruncher._cli:main"
 ecr = "easyeda_cruncher._cli:main"

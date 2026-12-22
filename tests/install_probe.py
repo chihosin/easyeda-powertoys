@@ -92,6 +92,7 @@ def check_data(sdk, package):
     assert skill.read_text().startswith("---\nname: easyeda-powertoys\n")
     for topic in (
         "external-routing",
+        "layout-rules",
         "native-design",
         "official",
         "operations",

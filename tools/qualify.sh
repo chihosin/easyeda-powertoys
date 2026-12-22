@@ -14,6 +14,7 @@ uv export --locked --python 3.12 --all-packages --all-extras --no-emit-workspace
     --no-hashes --no-header --no-annotate > "$work/versions.txt"
 export UV_CONSTRAINT="$work/versions.txt"
 uvx --from ruff==0.17.7 ruff check --no-cache src/py examples tests packages/easyeda_{cruncher,kitherm}/{src,tests} tools
+uv run --no-project --python 3.12 python -IB -m unittest discover -s tools -p 'test_release.py'
 (
     cd src/tsp
     npm ci --ignore-scripts --no-audit --no-fund
@@ -42,7 +43,13 @@ uv venv --no-project --python 3.12 "$work/thermal/env"
 thermal="$work/thermal/env/bin/python"
 uv pip install --python "$thermal" "$work/dist"/easyeda_powertoys-*.whl "$work/thermal"/*.whl pytest
 uv pip check --python "$thermal"
+"$thermal" -IB -c 'from importlib.util import find_spec; assert all(find_spec(n) is None for n in ("kitherm", "scipy", "gmsh"))'
 "$thermal" -IB -m pytest -c /dev/null -q -p no:cacheprovider packages/easyeda_kitherm/tests
+wheel=("$work/thermal"/easyeda_kitherm-*.whl)
+uv pip install --python "$thermal" "${wheel[0]}[solver]"
+uv pip check --python "$thermal"
+"$thermal" -IB -c 'import scipy, gmsh; from importlib.util import find_spec; assert find_spec("kitherm") is None'
+"$thermal" -IB -m pytest -c /dev/null -q -p no:cacheprovider packages/easyeda_kitherm/tests -k test_mesh_install
 EASYEDA_KITHERM_BIN="$work/thermal/env/bin/easyeda-kitherm" "$py" -IB tools/check_docs.py
 echo "External project qualification requires a separate pinned evidence inventory."
 if [[ -n "${EASYEDA_EVIDENCE_INDEX:-}" ]]; then
@@ -50,4 +57,7 @@ if [[ -n "${EASYEDA_EVIDENCE_INDEX:-}" ]]; then
         "${EASYEDA_EVIDENCE_ROOT:?missing evidence root}" \
         "${EASYEDA_REFERENCE_ROOT:?missing reference root}" \
         --sha256 "${EASYEDA_EVIDENCE_SHA256:?missing independent inventory digest}"
+fi
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+    printf 'qualified=%s\n' "$work" >> "$GITHUB_OUTPUT"
 fi

@@ -9,10 +9,11 @@ from easyeda_powertoys.copper import CopperBoard
 from easyeda_powertoys.design import MIL, Design, records
 from easyeda_powertoys.eprj3 import inventory
 from easyeda_powertoys.native import read_check
-from kitherm import kicad as K
-from shapely import Polygon, get_parts
+from shapely import Polygon, get_parts, hausdorff_distance, remove_repeated_points
 from shapely.affinity import rotate, translate
 from shapely.geometry.polygon import orient
+
+from ._vendor.kitherm import kicad as K
 
 
 @dataclass
@@ -50,7 +51,7 @@ def _loop(ring):
     return list(ring.coords)[:-1]
 
 
-def _zone_points(poly):
+def _fracture(poly):
     # KiTherm stores a pour as one walk. Each bridge is traversed twice.
     poly = orient(poly)
     outer = _loop(poly.exterior)
@@ -59,8 +60,26 @@ def _zone_points(poly):
         points.extend(hole.coords)
         points.append(outer[0])
     points.extend(outer[1:])
-    shell, holes = K.unfracture(points)
-    if not Polygon(shell, holes).equals(poly):
+    return points
+
+
+def _zone_points(poly):
+    points = _fracture(poly)
+    if Polygon(*K.unfracture(points)).equals(poly):
+        return points
+    # Adjacent vertices can differ by a few ulps after unit conversion.
+    # KiTherm collapses them. Never accept a missing hole or a changed contour.
+    clean = remove_repeated_points(poly, 1e-12)
+    if (
+        clean.is_empty
+        or not clean.is_valid
+        or len(clean.interiors) != len(poly.interiors)
+        or not poly.symmetric_difference(clean).area < 1e-10
+        or not hausdorff_distance(poly.boundary, clean.boundary) < 1e-11
+    ):
+        raise ValueError("Thermal contour cleanup would change copper geometry")
+    points = _fracture(clean)
+    if not Polygon(*K.unfracture(points)).equals(clean):
         raise ValueError("KiTherm could not recover a copper island or opening")
     return points
 

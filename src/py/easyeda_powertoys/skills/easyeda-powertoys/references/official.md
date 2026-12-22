@@ -13,6 +13,8 @@ git -C "$SKILL_ROOT" checkout --detach 93c2598e19ca433f833a32ad727aaaf3543c37ac
 
 ## Choose one operation
 
+Before choosing positions for a new draft, [confirm layout rules](layout-rules.md). Use the approved values to prepare the design input and applicable check thresholds. Verify the resulting project separately.
+
 For a **new draft**, start from the [upstream resistor example](https://github.com/easyeda/easyeda-eprj3-skill/blob/93c2598e19ca433f833a32ad727aaaf3543c37ac/test/fixtures/ai-resistor-link.json). Specify board width and height, offline parts, schematic placements and wiring, top-side PCB placements, tracks and vias. Use two copper layers, PCB mil and the upstream schematic coordinate system. Specify placements as `[x, y, angle]`. Use local design JSON without client library references. Do not use a saved project as the destination.
 
 ```sh

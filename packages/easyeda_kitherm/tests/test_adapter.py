@@ -4,17 +4,19 @@ import hashlib
 import json
 import subprocess
 import sys
+from importlib.util import find_spec
 from math import pi
 from pathlib import Path
 
 import pytest
 from easyeda_kitherm import export_project, load_board
+from easyeda_kitherm._vendor.kitherm import kicad as K
+from easyeda_kitherm._vendor.kitherm import project as P
+from easyeda_kitherm._vendor.kitherm.mask import openings
+from easyeda_kitherm.adapter import _zone_points
 from easyeda_powertoys.copper import CopperBoard
 from easyeda_powertoys.eprj3 import Project, inventory
 from easyeda_powertoys.native import seal
-from kitherm import kicad as K
-from kitherm import project as P
-from kitherm.mask import openings
 from shapely import Point, Polygon
 
 MIL = 0.0254
@@ -179,6 +181,9 @@ def test_native_objects_and_portable_project(tmp_path):
     config = export_project(path, out, **SETTINGS)
     assert inventory(path.parent) == before
     report = json.loads((out / "conversion.json").read_text())
+    assert report["kitherm"] == "0.4.0"
+    assert report["kitherm_commit"] == "703e35d70eb451b2c277362a7f7b1965debdd50a"
+    assert "solver" not in report and not (out / "thermal_sim").exists()
     assert report["mask_openings"] == 4 and report["copper"] == "saved"
     assert report["pcb_uuid"] == "p" and report["native_check_sha256"] is None
     assert report["files"] == {
@@ -328,7 +333,32 @@ def test_reject_overwrite_and_inside_project(tmp_path):
         export_project(path, tmp_path, **SETTINGS)
 
 
-def test_cli(tmp_path):
+def test_only_roundoff_may_be_removed_from_a_pour():
+    hole = [(1, 1), (1, 2), (2, 2), (2, 1)]
+
+    def island(delta):
+        return Polygon([(0, 0), (3, 0), (3 + delta, delta), (3, 3), (0, 3)], [hole])
+
+    recovered = Polygon(*K.unfracture(_zone_points(island(2.84e-14))))
+    assert recovered.equals(island(0)) and len(recovered.interiors) == 1
+    with pytest.raises(ValueError, match="copper"):
+        _zone_points(island(1e-8))
+
+
+def test_solver_failure_leaves_no_export(tmp_path, monkeypatch):
+    path = sample(tmp_path / "source")
+    out = tmp_path / "result"
+    before = inventory(path.parent)
+    monkeypatch.setattr("easyeda_kitherm.solver.find_spec", lambda name: None)
+    with pytest.raises(RuntimeError, match=r"easyeda-kitherm\[solver\]"):
+        export_project(path, out, solve="mesh", **SETTINGS)
+    with pytest.raises(ValueError, match="solve"):
+        export_project(path, out, solve="other", **SETTINGS)
+    assert list(tmp_path.iterdir()) == [path.parent]
+    assert inventory(path.parent) == before
+
+
+def _cli_args(tmp_path):
     path = sample(tmp_path / "source")
     args = [
         Path(sys.executable).with_name("easyeda-kitherm"),
@@ -342,6 +372,11 @@ def test_cli(tmp_path):
         "--h",
         "8",
     ]
+    return args
+
+
+def test_cli(tmp_path):
+    args = _cli_args(tmp_path)
     first = subprocess.run(args, capture_output=True, text=True, check=True)
     assert Path(json.loads(first.stdout)["project"]).exists()
     assert not first.stderr
@@ -351,6 +386,40 @@ def test_cli(tmp_path):
         [*args, "--power", "R1=0.2"], capture_output=True, text=True, check=False
     )
     assert duplicate.returncode == 2
+
+
+def test_mesh_install(tmp_path):
+    args = _cli_args(tmp_path)
+    before = inventory(args[1].parent)
+    proc = subprocess.run(
+        [*args, "--solve", "mesh"], check=False, capture_output=True, text=True
+    )
+    assert inventory(args[1].parent) == before
+    if find_spec("gmsh") is None or find_spec("scipy") is None:
+        assert proc.returncode == 1 and not proc.stdout
+        assert "easyeda-kitherm[solver]" in proc.stderr
+        assert list(tmp_path.iterdir()) == [args[1].parent]
+        return
+    assert proc.returncode == 0, proc.stderr
+    paths = json.loads(proc.stdout)
+    report = json.loads(Path(paths["report"]).read_text())
+    result = Path(paths["results"])
+    assert report["solver"]["method"] == "mesh"
+    assert result == tmp_path / "result" / report["solver"]["results"]
+    for name, digest in report["files"].items():
+        assert (
+            hashlib.sha256((tmp_path / "result" / name).read_bytes()).hexdigest()
+            == digest
+        )
+    moved = (tmp_path / "result").rename(tmp_path / "moved")
+    result = moved / report["solver"]["results"]
+    data = json.loads(result.read_text())
+    assert (result.parent / data["vtu"]).is_file()
+    assert data["power_in_W"] == pytest.approx(0.25)
+    assert data["heat_out_W"] == pytest.approx(0.25, rel=1e-3)
+    assert data["T_max_C"] > 22 and not data["problems"]
+    for path in moved.rglob("*.json"):
+        assert str(tmp_path.resolve()) not in path.read_text()
 
 
 def test_slot_requires_consent(tmp_path):

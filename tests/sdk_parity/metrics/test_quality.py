@@ -318,3 +318,45 @@ def test_acute_gate_reports_actual_junction():
     assert "routing.acute" in r["failed"]
     assert r["acute"][0]["angle"] == pytest.approx(45)
     assert "routing.acute" not in measure(b, args("--maximum-acute", "1"))["failed"]
+
+
+@pytest.mark.parametrize("split", [True, False])
+@pytest.mark.parametrize("offset", [0, 5e-9])
+def test_acute_branch_is_counted_even_on_an_unsplit_trunk(split, offset):
+    from easyeda_powertoys.quality import routing_profile
+
+    b = board()
+    if split:
+        b.traces[1:] = [
+            Trace("N", 1, 0.3, (10, 0.5), (5, 0.5), "right"),
+            Trace("N", 1, 0.3, (5, 0.5), (0, 0.5), "left"),
+        ]
+    b.traces.append(Trace("N", 1, 0.3, (6, 1.5), (5, 0.5 + offset), "spur"))
+    result = measure(b, args("--maximum-acute", "0"))
+    assert "routing.acute" in result["failed"]
+    (hit,) = result["acute"]
+    assert (hit["net"], hit["layer"], hit["xy"], hit["degree"]) == ("N", 1, (5, 0.5), 3)
+    assert hit["angle"] == pytest.approx(45)
+    assert set(hit["primitive_ids"]) == {"spur", "right" if split else "n"}
+    assert "routing.acute" not in measure(b, args("--maximum-acute", "1"))["failed"]
+    assert measure(b, args())["acute"] == [hit]
+    profile = routing_profile(b.traces, shorter_than=0)
+    assert profile["acute_junctions"] == [hit]
+    assert not profile["acute"] and not profile["collinear"]
+
+
+def test_right_angle_and_layer_or_net_changes_do_not_create_acute_junctions():
+    from easyeda_powertoys.quality import routing_profile
+
+    tracks = [
+        Trace("A", 1, 0.2, (0, 0), (4, 0)),
+        Trace("A", 1, 0.2, (2, 0), (2, 1)),
+        Trace("A", 2, 0.2, (2, 0), (3, 1)),
+        Trace("B", 1, 0.2, (2, 0), (1, 1)),
+    ]
+    profile = routing_profile(tracks, shorter_than=0)
+    assert not profile["acute"] and not profile["acute_junctions"]
+    tracks[1] = Trace("A", 1, 0.2, (1, -1), (3, 1))
+    profile = routing_profile(tracks, shorter_than=0)
+    assert len(profile["acute_junctions"]) == 2
+    assert all(hit["degree"] == 4 for hit in profile["acute_junctions"])

@@ -6,6 +6,8 @@ Install `easyeda-powertoys[design,films]` for Python 3.12 through 3.14. See the 
 
 ## 1. Freeze the baseline
 
+Before placement, [confirm or import the user's layout rules](../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/layout-rules.md). The [profile example](../examples/README.md#reuse-layout-rules-before-placement) compares defaults in mil and verifies the selected rules on a fresh copy. Use that copy as the baseline for subsequent searches.
+
 `MANIFEST` points to the manifest. This read-only example hashes the manifest, PCB, footprints, schematics and configuration together. Record board and PCB identities before choosing movable references, editable nets and primitives.
 
 ```python

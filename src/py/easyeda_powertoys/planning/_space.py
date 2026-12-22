@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 from dataclasses import dataclass
-from math import hypot, isfinite
+from itertools import pairwise
+from math import isfinite
 
 from shapely import LineString, Point, STRtree, box, prepare
 
-from ..copper import CopperBoard
-from ..geometry import _primitives
+from ..copper import CopperBoard, Trace
+from ..geometry import _JUNCTION_TOLERANCE, _primitives
+from ..quality import routing_profile
 
 XY = tuple[float, float]
 
@@ -93,11 +94,6 @@ class ViaSpec:
             raise ValueError("Drill must be smaller than the via")
 
 
-def _joint(layer, xy):
-    # Match geometry.track_details when native and grid coordinates differ slightly.
-    return layer, round(xy[0], 6), round(xy[1], 6)
-
-
 class Space:
     """Check whole line segments and the full barrel on every copper layer.
 
@@ -110,13 +106,16 @@ class Space:
         self.gap = length(clearance)
         self.edge = length(edge)
         plan = CopperBoard.plan_geometry(design)
-        self.incident = defaultdict(list)
+        self.net = net
+        self.same = {layer: [] for layer in design.layers}
         for trace in plan.traces:
             if trace.net == net:
-                for a, b in ((trace.a, trace.b), (trace.b, trace.a)):
-                    self.incident[_joint(trace.layer, a)].append(
-                        (b[0] - a[0], b[1] - a[1])
-                    )
+                self.same[trace.layer].append(trace)
+        self.centerlines = {
+            layer: STRtree([LineString((t.a, t.b)) for t in traces])
+            for layer, traces in self.same.items()
+            if traces
+        }
         self.area = region(plan.edge)
         prepare(self.area)
         self.border = self.area.boundary
@@ -156,19 +155,24 @@ class Space:
             )
         )
 
-    def _join(self, layer, a, b):
-        """Do not fold back against a previous branch, even inside a pad."""
-        x, y = b[0] - a[0], b[1] - a[1]
-        return all(
-            x * u + y * v <= 1e-9 * hypot(x, y) * hypot(u, v)
-            for u, v in self.incident.get(_joint(layer, a), ())
-        )
-
     def track(self, layer, points, width):
-        return (
-            self._join(layer, points[0], points[1])
-            and self._join(layer, points[-1], points[-2])
-            and self._clear(LineString(points), width / 2, self.tracks[layer])
+        line = LineString(points)
+        if not self._clear(line, width / 2, self.tracks[layer]):
+            return False
+        tree = self.centerlines.get(layer)
+        near = (
+            []
+            if tree is None
+            else tree.query(line, predicate="dwithin", distance=_JUNCTION_TOLERANCE)
+        )
+        if len(points) == 2 and not len(near):
+            return True
+        added = [Trace(self.net, layer, width, a, b) for a, b in pairwise(points)]
+        traces = added + [self.same[layer][i] for i in near]
+        profile = routing_profile(traces, shorter_than=0)
+        # Ignore pre-existing angles unless the proposed leg contributes a ray.
+        return not any(
+            min(hit["tracks"]) < len(added) for hit in profile["acute_junctions"]
         )
 
     def via(self, xy, spec):

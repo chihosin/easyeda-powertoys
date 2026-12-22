@@ -1,0 +1,17 @@
+name: Feature request
+description: Describe a design, inspection or delivery task the existing tools cannot handle.
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: What are you trying to do?
+      description: Describe the input, expected output and current workaround. Use synthetic examples and keep private files local.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: How would you verify the result?
+      description: Give a small example with units and tolerances where relevant. Mention whether the Pro client is available.
+    validations:
+      required: true

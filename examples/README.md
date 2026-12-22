@@ -17,6 +17,23 @@ bash examples/review.sh "$MANIFEST" "$OUT/review"
 
 The first command prints the project summary. Append `--net` for an exact net name. For multiple boards, also supply `--board` and a UUID. The review package reads local files and produces drawings, clickable references and diagnostics. Existing directories are rejected. See [manufacturing notes](../docs/Fabrication.md) to compare copper, drills and production files.
 
+## Reuse layout rules before placement
+
+With the design extra installed and a matching local Pro client, [layout_rules.py](layout_rules.py) exports ordinary defaults from an authorized project, previews differences against an unrouted target, and applies the confirmed review to a fresh copy. Keep PROFILE outside project directories. Use a fresh file for export or skip export when a personal file is available.
+
+```sh
+python examples/layout_rules.py "$DONOR" --export "$PROFILE"
+python examples/layout_rules.py "$MANIFEST" --profile "$PROFILE"
+```
+
+Review the proposed dimensions in mil, stackup, exceptions and [confirmation checklist](../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/layout-rules.md) with the user. After approval, supply the preview's `review_id` as REVIEW_ID. Choose an unused directory with an existing parent.
+
+```sh
+python examples/layout_rules.py "$MANIFEST" --profile "$PROFILE" --approve "$REVIEW_ID" --out "$OUT"
+```
+
+Use the returned manifest and verified digest as the placement baseline. Import preserves the source. Rule verification is separate from fabrication checks and final DRC.
+
 ## Trace schematic terminals to board pads
 
 Run `python examples/inspect_project.py "$MANIFEST" --connections RF_MAIN` for the RF net on FoBE1101 G. It returns C13.1, R10.1 and U2.32. Instance paths distinguish reused sheets. Each terminal retains all physical pads. `local_id` distinguishes pads with identical numbers. Missing matches return `None`. Multiple matches raise `AmbiguousLookupError` with provenance in `sources`. The example exits with nonzero status for unknown nets.

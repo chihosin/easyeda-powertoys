@@ -232,16 +232,18 @@ def decoupling(board, load, capacitor, ground, *, reference):
 
 
 def routing_profile(traces, *, shorter_than):
-    """Review segment counts and angles. Branches are separate from two-way bends."""
+    """Use acute_junctions for all angles below 90 degrees. acute retains two-way bends."""
     details = track_details(traces, shorter_than=shorter_than)
     segments = details["segments"]
     corners = [row for row in details["junctions"] if row["degree"] == 2]
+    acute = [r for r in details["junctions"] if r["angle"] < 90 - 1e-5]
     return {
         "segments": len(segments),
         "length_mm": sum(row["length"] for row in segments),
         "shorter_than_mm": shorter_than,
         "short": [row for row in segments if row["short"]],
-        "acute": [r for r in corners if r["angle"] < 90 - 1e-5],
+        "acute": [r for r in acute if r["degree"] == 2],
+        "acute_junctions": acute,
         "collinear": [r for r in corners if r["angle"] > 180 - 1e-5],
     }
 

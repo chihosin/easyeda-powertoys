@@ -1,12 +1,22 @@
 [project]
 name = "easyeda-kitherm"
 version = "0.1.0"
-description = "Read EasyEDA Pro copper and assembly geometry into KiTherm"
+description = "Convert EasyEDA Pro boards and run steady-state thermal analysis with KiTherm"
 requires-python = ">=3.11,<3.15"
-license = "MIT"
-license-files = ["LICENSE"]
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE", "LICENSE-MIT", "NOTICE.md"]
 readme = "README.md"
-dependencies = ["easyeda-powertoys[design]>=0.5.0.dev4,<0.6", "kitherm>=0.3,<0.5"]
+dependencies = ["easyeda-powertoys[design]>=0.5.0.dev4,<0.6", "numpy>=1.24,<3"]
+
+[project.optional-dependencies]
+solver = ["scipy>=1.12,<2", "gmsh>=4.11,<5"]
+
+[project.urls]
+Documentation = "https://github.com/chihosin/easyeda-powertoys/blob/main/packages/easyeda_kitherm/README.md"
+Changelog = "https://github.com/chihosin/easyeda-powertoys/blob/main/CHANGELOG.md"
+Source = "https://github.com/chihosin/easyeda-powertoys/tree/main/packages/easyeda_kitherm"
+Issues = "https://github.com/chihosin/easyeda-powertoys/issues"
+KiTherm = "https://github.com/samerps/KiTherm"
 
 [project.scripts]
 easyeda-kitherm = "easyeda_kitherm.cli:main"
@@ -19,8 +29,7 @@ build-backend = "hatchling.build"
 packages = ["src/py/easyeda_kitherm"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src/py/easyeda_kitherm", "/tests", "/README.md", "/LICENSE"]
+include = ["/src/py/easyeda_kitherm", "/tests", "/README.md", "/LICENSE", "/LICENSE-MIT", "/NOTICE.md"]
 
 [tool.uv.sources]
 easyeda-powertoys = { workspace = true }
-kitherm = { git = "https://github.com/samerps/KiTherm.git", rev = "703e35d70eb451b2c277362a7f7b1965debdd50a" }
