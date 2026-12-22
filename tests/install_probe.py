@@ -95,6 +95,7 @@ def check_data(sdk, package):
         "native-design",
         "official",
         "operations",
+        "parts",
         "pcb-design",
         "planning",
         "quality",

@@ -124,10 +124,11 @@ def parser():
 
     fab.register(commands)
     production.register(commands)
-    from . import design, official
+    from . import design, official, parts
 
     design.register(commands)
     official.register(commands)
+    parts.register(commands)
     workstation.register(commands)
     pcb.add_parser(commands)
     return root
@@ -157,6 +158,12 @@ def main(argv=None):
         return 0
 
     try:
+        if args.command == "parts":
+            from .parts import dispatch
+
+            result = dispatch(args)
+            print(json.dumps(result, ensure_ascii=False, allow_nan=False))
+            return 0 if args.operation == "fetch" or result["status"] == "matched" else 3
         if args.command == "official":
             from .official import dispatch
 

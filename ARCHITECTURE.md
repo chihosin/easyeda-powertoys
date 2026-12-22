@@ -18,6 +18,7 @@ Bind edits to a baseline digest, preview actions and write a separate copy. Pres
 |---|---|---|
 | [easyeda-powertoys](src/py/easyeda_powertoys/_cli.py) | Project access, design primitives, native operations and evidence | Base Python install for saved projects. Pro for native operations |
 | [ecr](packages/easyeda_cruncher/src/py/easyeda_cruncher/_cli.py) | Project workflows, review, assembly, rendering, export and verification | SDK only, no Rust executable required |
+| [ecr parts](packages/easyeda_cruncher/src/py/easyeda_cruncher/parts.py) | Capture raw supplier responses and compare pins, pads and model evidence against one saved DEVICE | Separate Wavenumber Python environment for acquisition. Comparison uses the SDK and local files |
 | [ecr official](packages/easyeda_cruncher/src/py/easyeda_cruncher/official.py) | Optional offline draft generation and advisory diagnostics on copies | SDK, Git, Node and a pinned external checkout. Pro only for requested format checks |
 | [easyeda-kitherm](packages/easyeda_kitherm/README.md) | Convert SDK copper and component data into KiTherm objects and reloadable thermal projects | SDK design extra and KiTherm. Solving runs separately |
 | [easyeda-cruncher-cli](src/rs/cli/src/main.rs) | Offline indexing, assembly, fabrication, drawings and 3D export | Standalone release binary without Python or Pro |

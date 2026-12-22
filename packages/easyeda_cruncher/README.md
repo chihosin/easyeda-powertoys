@@ -15,6 +15,8 @@ ecr --build-info
 
 `ecr`, `easyeda-cruncher` and `python -m easyeda_cruncher` share an entry point. `version`, `-V` and `--version` show workflow, SDK and Python versions and format support. `--build-info` returns JSON with `null` for missing optional library versions. When using wheels, install both workflow and SDK in one environment. The SDK command `easyeda-powertoys` has its own help and version.
 
+Use [Wavenumber parts](../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/parts.md) to import a raw EasyEDA response with `ecr parts fetch`. Compare the snapshot with a selected device, saved Pro geometry and a verified model reference using `ecr parts compare`. Both commands leave the project unchanged.
+
 Use [official drafts and diagnostics](../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/official.md) for the optional `ecr official draft` and `ecr official diagnose` commands. They run a pinned external checkout with Node and retain raw reports. A completed run can contain errors. No command in this group opens or saves a project in Pro.
 
 Set `PROJECT` to the saved `.eprj3` manifest path. Preserve adjacent PCB, configuration, sheet and resource files. Run examples outside the project and use fresh output names each time. Substitute real references and net names from the project.

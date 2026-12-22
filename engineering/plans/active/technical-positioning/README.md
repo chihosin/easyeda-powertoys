@@ -1,6 +1,6 @@
 # EasyEDA PowerToys migration and refactoring plan
 
-**Status** · Phases 1 and 2 are on main. The optional phase 3 workflow passed local integration checks. Phase 4 remains open.
+**Status** · Phases 1 through 3 are on main. The phase 4 implementation passed local qualification. Publication remains separate.
 
 | Phase | Deliverable | Completion check |
 | --- | --- | --- |
@@ -116,7 +116,7 @@ Counts exclude the harness's own mode and session probes. Cruncher added four fo
 
 #### Phase 3 verification
 
-The [Cruncher adapter](../../../../packages/easyeda_cruncher/src/py/easyeda_cruncher/official.py) and [bundled instructions](../../../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/official.md) use local `0.5.0.dev6` wheels. The SDK code and native admission path are unchanged. Use the pinned Skill 2.2.13 at `93c2598e19ca433f833a32ad727aaaf3543c37ac`, Node 26.15.1 and optional JLCEDA Pro 4.1.128 format checks. No upstream finding was promoted to a blocking rule.
+The [Cruncher adapter](../../../../packages/easyeda_cruncher/src/py/easyeda_cruncher/official.py) and [bundled instructions](../../../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/official.md) shipped to main in [11f06ef](https://github.com/chihosin/easyeda-powertoys/commit/11f06efabcb31126e7c0304c9561324867a39056) as `0.5.0.dev6`. The installed SDK matched all 128 wheel files including ten Skill files. Dependency checks, the LED example and Codex discovery inside and outside the checkout passed. The SDK code and native admission path are unchanged. Use the pinned Skill 2.2.13 at `93c2598e19ca433f833a32ad727aaaf3543c37ac`, Node 26.15.1 and optional JLCEDA Pro 4.1.128 format checks. No upstream finding was promoted to a blocking rule.
 
 - `bash tools/qualify.sh` passed, including installed SDK and workflow tests, package inspection and offline launch guards. After finding the missing pad coverage below, the rebuilt workflow wheel passed all five [adapter tests](../../../../packages/easyeda_cruncher/tests/test_official.py) and replay of the captured reports. Source digests remained unchanged. No editor session was opened.
 - Use `ecr official draft` with the unmodified resistor example and `ecr official diagnose` on the two [LINK variants](evidence.md#repeat-the-offline-controls). Scores were 100, 88 and 100. Saved copper was connected, disconnected and missing respectively. All three had five PCB and one schematic format errors in Pro. Raising the minimum width to 11 mil on a fresh draft produced the same four D002 errors in build and standalone DRC.
@@ -126,9 +126,18 @@ The [Cruncher adapter](../../../../packages/easyeda_cruncher/src/py/easyeda_crun
 
 ### 4. Integrate Wavenumber for optional part intake
 
-- [ ] Provide a read-only part comparison through Cruncher and the bundled Skill. Consume isolated `fetch-part` or `download-part` output as data. Compare the supplier ID, variant, pins, pads and model transform with the selected embedded definition and available Pro library evidence. Keep relinking a separate, explicit operation.
-- [ ] Start with the cached C21190 fixture. Record upstream revision, provider ID, raw response digest, retrieval time, model digests and usage permissions outside the project. Require explicit refresh. Keep network access optional.
-- [ ] Test missing models, stale cache, changed variants, swapped pads and a conflicting embedded definition. Stop before any relink if identity or mapping is ambiguous. Retain the original definition and verify the destination independently. Do not build a second catalog or vendor the parser.
+- [x] Provide a read-only part comparison through Cruncher and the bundled Skill. Consume isolated `fetch-part` or `download-part` output as data. Compare the supplier ID, variant, pins, pads and model transform with the selected embedded definition and available Pro library evidence. Keep relinking a separate, explicit operation.
+- [x] Start with the cached C21190 fixture. Record upstream revision, provider ID, raw response digest, retrieval time, model digests and usage permissions outside the project. Require explicit refresh. Keep network access optional.
+- [x] Test missing models, stale cache, changed variants, swapped pads and a conflicting embedded definition. Stop before any relink if identity or mapping is ambiguous. Retain the original definition and verify the destination independently. Do not build a second catalog or vendor the parser.
+
+#### Phase 4 verification
+
+Use the [parts workflow](../../../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/parts.md) with the local `0.5.0.dev7` wheels. The [isolated worker](../../../../packages/easyeda_cruncher/src/py/easyeda_cruncher/wavenumber.py) checks all 18 Python sources from Wavenumber 2026.9.11 at `ba26d9fd8a19107190fb4f53de23274bddc21bcc`. The [comparison](../../../../packages/easyeda_cruncher/src/py/easyeda_cruncher/parts_compare.py) requires no provider installation or network connection. Relinking remains outside both commands.
+
+- Full local qualification passed. The base SDK and workflow kept 129 public SDK exports with no upstream parser installed. The installed official adapter ran all six checks independently. The installed part adapter imported cached C21190 data from Wavenumber's `download-part --model-format none` with an empty search path. An HTTP fixture exercised the explicit refresh path through the real provider CLI and produced identical parsed data. No live supplier request or CAD model download was made.
+- JLCEDA Pro 4.1.128 returned one library match for C21190 on a new digest-checked HALF_OFFLINE copy. The headless session was released and the initial sessions and directory digests were unchanged. For the [resistor control](evidence.md#repeat-the-offline-controls), the supplier, Pro and embedded definition agreed on both named pins and both numbered lands. The device and symbol sources differed. The draft lacked the specific supplier and variant. The comparison reported a conflict.
+- The cached sample lacks a reliable retrieval timestamp and includes a 3D reference without verified model files. Preserve the two-coordinate provider origin alongside the parsed result. Require an independently verified transform pair before reporting a match. Physical model fit remains unverified.
+- The [synthetic controls](../../../../packages/easyeda_cruncher/tests/test_parts.py) cover a full match, cache tampering and staleness, absent models, ambiguous and missing identities, multiple symbol units, changed variants, swapped pads, transform differences and unsafe outputs. Run those controls after changing provider versions or comparison logic. Retain snapshots, raw reports and model files outside Git.
 
 ## Stop and resume criteria
 

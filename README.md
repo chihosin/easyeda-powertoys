@@ -8,6 +8,7 @@ Read schematics, PCBs and library definitions from EasyEDA Pro folder projects. 
 | Inspect projects and produce review, assembly and fabrication files | [Python workflows with ecr](packages/easyeda_cruncher/README.md) · [Fabrication checks](docs/Fabrication.md) |
 | Prepare saved boards for thermal analysis | [EasyEDA to KiTherm](packages/easyeda_kitherm/README.md) |
 | Run a standalone tool without Python | [Rust CLI](docs/native.md) |
+| Acquire a supplier part and verify the selected device | [Wavenumber import and comparison](src/py/easyeda_powertoys/skills/easyeda-powertoys/references/parts.md) |
 | Generate a new draft or run the official Skill on a saved copy | [Optional Cruncher commands](src/py/easyeda_powertoys/skills/easyeda-powertoys/references/official.md) |
 | Control Pro, read selections or check refilled copper | [Desktop sessions](packages/easyeda_cruncher/Desktop.md) · [Bundled Skill](src/py/easyeda_powertoys/skills/easyeda-powertoys/SKILL.md) |
 
