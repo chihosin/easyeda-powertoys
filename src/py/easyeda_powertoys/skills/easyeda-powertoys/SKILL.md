@@ -20,6 +20,7 @@ Before PCB design, rerouting or acceptance, define critical paths, exceptions an
 | Task | First step |
 | --- | --- |
 | Inspect a circuit, design a PCB or compare options | Check actual part numbers, reference layouts and process constraints per [design evidence and selection](references/pcb-design.md). For review alone, measure the current state. For agreed blind trials, isolate completed controls first. |
+| Generate an offline draft or request the official EasyEDA checks | Read [official drafts and diagnostics](references/official.md). Use a new directory and keep all results advisory. For edits to an existing board use the SDK. |
 | Write project scripts, move components, remove traces, repour or inspect copper | Read [native design and verification](references/native-design.md). Project scripts choose component groups, topology, search scope and scoring. Keep inputs, differences and copper evidence for each iteration. |
 | Read projects, locate windows, create a single-sheet schematic, arrange local components, plot or generate manufacturing files | Choose offline commands or a managed Pro copy per [project operations](references/operations.md). Verify session, project UUID, board name and PCB UUID before reading an editor snapshot with `easyeda-powertoys snapshot`. |
 | Use an explicitly requested external engine or review an existing external job | Read [external routing and delivery](references/external-routing.md). Skip the solver for record-only reviews. Native design skips external engine discovery, DSN and SES. |

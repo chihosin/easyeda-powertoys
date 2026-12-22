@@ -1,6 +1,6 @@
 # EasyEDA PowerToys migration and refactoring plan
 
-**Status** · Phases 1 and 2 complete. Software and HALF_OFFLINE desktop checks passed with the warnings below. The integrations in phases 3 and 4 remain optional.
+**Status** · Phases 1 and 2 are on main. The optional phase 3 workflow passed local integration checks. Phase 4 remains open.
 
 | Phase | Deliverable | Completion check |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ The repository was renamed in place from `e2380ff`. Its GitHub ID, public visibi
 
 #### Phase 2 verification
 
-The working tree uses SDK and Cruncher `0.5.0.dev5`. Keep the installed `0.5.0.dev4` pair from `7736b9d` for comparison. The new workflow depends on the new SDK checks. The original 129 SDK exports and all 119 public call signatures defined in the affected modules matched. The SDK surface gained `EasyEDAError.diagnostics` and the version constant changed.
+Phase 2 shipped to main in [c2e560c](https://github.com/chihosin/easyeda-powertoys/commit/c2e560cf2569fb47f75ad07b04d81b1a9b8b6363) as SDK and Cruncher `0.5.0.dev5`. The user installation and linked Skill matched the SDK wheel outside the checkout. Dependency checks, Skill discovery, the LED example and verification of a saved refill bundle passed. The comparison below used the `0.5.0.dev4` pair from `7736b9d`. The new workflow depends on the new SDK checks. The original 129 SDK exports and all 119 public call signatures defined in the affected modules matched. The SDK surface gained `EasyEDAError.diagnostics` and the version constant changed.
 
 - `native.validate_sources` checks every project stream. Drawing transactions and legacy candidates without a profile still validate their selected members. The high-level SDK reuses the staged validation bound to the candidate digest. Direct repours validate the supplied copy before opening it. Cruncher repeats validation if the saved digest changes.
 - `bash tools/qualify.sh "$MANIFEST"` passed with a digest-checked FoBE1101 copy, including installed SDK and workflow tests, offline launch guards, Python and Rust index comparisons, KiTherm and documentation. Pro 4.1.128 validated four streams without errors or warnings. A malformed PCB returned eleven inner errors despite command success. No editor session was opened for these format checks.
@@ -109,10 +109,20 @@ Counts exclude the harness's own mode and session probes. Cruncher added four fo
 
 ### 3. Integrate the official Skill for drafts and diagnostics
 
-- [ ] Provide an opt-in Cruncher workflow and Skill instructions around the official commands. Generate drafts in a new directory, read them through the SDK and apply phase 2 admission checks before any native write. A draft with unresolved format errors remains available for inspection only.
-- [ ] Replay the [offline controls](evidence.md#repeat-the-offline-controls) against the migrated SDK. Require a pinned revision, declared units, supported geometry, explicit rules and finite run limits. Capture complete output, command status and input digest. Treat malformed, truncated or skipped output as incomplete.
-- [ ] In the Skill, separate new drafts from existing-board edits. Keep upstream launch, autofix, save and route commands outside the managed write path. Verify an untouched generated draft, a broken net, a declared pour without filled copper, segmented outlines, rotated pads, mirrored footprints, NPTH holes, slots and repeated sheets. Keep discrepancies visible by rule, object and layer.
-- [ ] Promote a diagnostic to a blocking rule only after a minimal positive and negative case, matching project rules and independent confirmation from native or manufacturing data. Recheck when the client or upstream revision changes. If results disagree, retain the local decision and flag the conflict for adjudication. Disable the adapter without changing SDK behavior.
+- [x] Provide an opt-in Cruncher workflow and Skill instructions around the official commands. Generate drafts in a new directory, read them through the SDK and apply phase 2 admission checks before any native write. A draft with unresolved format errors remains available for inspection only.
+- [x] Replay the [offline controls](evidence.md#repeat-the-offline-controls) against the migrated SDK. Require a pinned revision, declared units, supported geometry, explicit rules and finite run limits. Capture complete output, command status and input digest. Treat malformed, truncated or skipped output as incomplete.
+- [x] In the Skill, separate new drafts from existing-board edits. Keep upstream launch, autofix, save and route commands outside the managed write path. Verify an untouched generated draft, a broken net, a declared pour without filled copper, segmented outlines, rotated pads, mirrored footprints, NPTH holes, slots and repeated sheets. Keep discrepancies visible by rule, object and layer.
+- [x] Promote a diagnostic to a blocking rule only after a minimal positive and negative case, matching project rules and independent confirmation from native or manufacturing data. Recheck when the client or upstream revision changes. If results disagree, retain the local decision and flag the conflict for adjudication. Disable the adapter without changing SDK behavior.
+
+#### Phase 3 verification
+
+The [Cruncher adapter](../../../../packages/easyeda_cruncher/src/py/easyeda_cruncher/official.py) and [bundled instructions](../../../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/official.md) use local `0.5.0.dev6` wheels. The SDK code and native admission path are unchanged. Use the pinned Skill 2.2.13 at `93c2598e19ca433f833a32ad727aaaf3543c37ac`, Node 26.15.1 and optional JLCEDA Pro 4.1.128 format checks. No upstream finding was promoted to a blocking rule.
+
+- `bash tools/qualify.sh` passed, including installed SDK and workflow tests, package inspection and offline launch guards. After finding the missing pad coverage below, the rebuilt workflow wheel passed all five [adapter tests](../../../../packages/easyeda_cruncher/tests/test_official.py) and replay of the captured reports. Source digests remained unchanged. No editor session was opened.
+- Use `ecr official draft` with the unmodified resistor example and `ecr official diagnose` on the two [LINK variants](evidence.md#repeat-the-offline-controls). Scores were 100, 88 and 100. Saved copper was connected, disconnected and missing respectively. All three had five PCB and one schematic format errors in Pro. Raising the minimum width to 11 mil on a fresh draft produced the same four D002 errors in build and standalone DRC.
+- Move one resistor to layer 2 on a disposable copy and set a pad angle to 90 degrees in both copies of the embedded footprint. The report identified both transforms by object and layer. The SDK rejected inconsistent copies of the footprint.
+- Use the [repeated sheet fixture](../../../../tests/test_schematic.py) with folder metadata, distinct page titles and the upstream folder layout. The SDK resolved two instances with separate LOCAL groups. Upstream padcheck exited zero after checking zero pads against eight saved PAD_NET records. The adapter now marks this incomplete. The minimal fixture lacks physical geometry for an independent copper verdict.
+- A digest-checked FoBE1101 P8 copy reproduced the [saved-board comparison](evidence.md#existing-board-and-independent-checks). Four Pro streams validated and saved copper passed. The adapter preserved all 1,232 upstream DRC findings and 519 pad errors, flagged the 22-piece outline, rotations, NPTH holes, slots and pours, and exposed two disputed D004 nets. Neither those reports nor the existing native warnings were waived. Keep raw evidence and board files outside Git.
 
 ### 4. Integrate Wavenumber for optional part intake
 

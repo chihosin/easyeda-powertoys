@@ -124,9 +124,10 @@ def parser():
 
     fab.register(commands)
     production.register(commands)
-    from . import design
+    from . import design, official
 
     design.register(commands)
+    official.register(commands)
     workstation.register(commands)
     pcb.add_parser(commands)
     return root
@@ -156,6 +157,12 @@ def main(argv=None):
         return 0
 
     try:
+        if args.command == "official":
+            from .official import dispatch
+
+            result = dispatch(args)
+            print(json.dumps(result, ensure_ascii=False, allow_nan=False))
+            return 0 if result["status"] == "complete" else 3
         if args.command == "vdoc" or getattr(args, "pcb_action", None) == "clean":
             from easyeda_powertoys import EasyEDAError
 

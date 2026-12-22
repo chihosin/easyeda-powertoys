@@ -63,7 +63,7 @@ wheels = [
 
 [[package]]
 name = "easyeda-cruncher"
-version = "0.5.0.dev5"
+version = "0.5.0.dev6"
 source = { editable = "packages/easyeda_cruncher" }
 dependencies = [
     { name = "easyeda-powertoys", extra = ["solid"] },

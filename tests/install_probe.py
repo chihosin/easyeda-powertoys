@@ -93,6 +93,7 @@ def check_data(sdk, package):
     for topic in (
         "external-routing",
         "native-design",
+        "official",
         "operations",
         "pcb-design",
         "planning",
