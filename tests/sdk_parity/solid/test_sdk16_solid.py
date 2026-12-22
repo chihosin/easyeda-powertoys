@@ -7,8 +7,8 @@ from pathlib import Path
 from runpy import run_path
 
 import pytest
-from easyeda_monkey import EasyEDADesign
-from easyeda_monkey.fab.solid import Options, export_model
+from easyeda_powertoys import EasyEDADesign
+from easyeda_powertoys.fab.solid import Options, export_model
 
 
 @pytest.fixture
@@ -138,7 +138,7 @@ def test_saved_board_mismatch_and_staleness(case):
 
 
 def test_pending_edits_cannot_export_an_old_board(case):
-    from easyeda_monkey import NetRef, Segment
+    from easyeda_powertoys import NetRef, Segment
 
     _, design, _ = case
     board = design.pcb

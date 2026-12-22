@@ -4,8 +4,8 @@ import argparse
 import json
 from math import dist
 
-from easyeda_monkey import EasyEDADesign
-from easyeda_monkey.candidate import select_candidate
+from easyeda_powertoys import EasyEDADesign
+from easyeda_powertoys.candidate import select_candidate
 
 FIXED = {"ANT1", "H1", "H2", "H3", "H4", "J1", "SW1", "U4", "U5", "U8"}
 LINES = {"em10277", "em10278"}

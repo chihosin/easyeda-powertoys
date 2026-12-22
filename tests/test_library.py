@@ -1,9 +1,9 @@
 """Library identity, portability, integrity and pinned re-link operations."""
 
 import pytest
-from easyeda_monkey import Project
-from easyeda_monkey.eprj3 import compact
-from easyeda_monkey.library import Library, load_bundle, relink
+from easyeda_powertoys import Project
+from easyeda_powertoys.eprj3 import compact
+from easyeda_powertoys.library import Library, load_bundle, relink
 
 
 def record(kind, ident, **body):

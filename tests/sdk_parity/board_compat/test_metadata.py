@@ -2,7 +2,7 @@ import json
 from hashlib import sha256
 
 import pytest
-from easyeda_monkey import EasyEDAPcb
+from easyeda_powertoys import EasyEDAPcb
 
 
 def row(kind, uid, **body):
@@ -263,7 +263,7 @@ def test_named_endpoints_cannot_disagree_with_the_node_net(tmp_path):
 
 
 def test_batch_close_releases_owner_on_success_or_exception(tmp_path):
-    from easyeda_monkey import StaleDesignError
+    from easyeda_powertoys import StaleDesignError
 
     pcb = board(tmp_path, row("META", "META", title="test"))
     source = pcb.design.project_path

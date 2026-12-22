@@ -1,9 +1,9 @@
 """Unambiguous cross-document changes by physical component ID."""
 
 import pytest
-from easyeda_monkey import Project
-from easyeda_monkey.eprj3 import Stream, compact
-from easyeda_monkey.linked import linked_properties
+from easyeda_powertoys import Project
+from easyeda_powertoys.eprj3 import Stream, compact
+from easyeda_powertoys.linked import linked_properties
 
 
 def record(kind, uid, **body):

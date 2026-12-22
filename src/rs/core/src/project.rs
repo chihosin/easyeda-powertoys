@@ -1,5 +1,5 @@
 use crate::{Error::Invalid, Result, Stream, field, folder::Folder, strict};
-use easyeda_monkey_contracts::{Board, Document, Network, Pin, Summary};
+use easyeda_powertoys_contracts::{Board, Document, Network, Pin, Summary};
 use indexmap::IndexMap;
 use serde_json::{Map, Value};
 use std::{
@@ -329,7 +329,7 @@ impl Project {
     }
 }
 
-pub(crate) fn pad_key(s: &easyeda_monkey_contracts::Source) -> Result<[String; 4]> {
+pub(crate) fn pad_key(s: &easyeda_powertoys_contracts::Source) -> Result<[String; 4]> {
     let key: [String; 4] = serde_json::from_str(s.id.as_deref().unwrap_or(""))?;
     if key[0] != "PAD_NET" {
         return Err(Invalid(format!("Invalid pad ID at {}:{}", s.path, s.line)));

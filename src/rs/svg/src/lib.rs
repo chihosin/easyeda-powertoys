@@ -1,7 +1,7 @@
 //! SVG fabrication views in mm, preserving profile arcs, local source IDs and film polarity.
 pub mod illustration;
-use easyeda_monkey_core::{Error::Invalid, Result};
-use easyeda_monkey_fab::{
+use easyeda_powertoys_core::{Error::Invalid, Result};
+use easyeda_powertoys_fab::{
     FabView, Item,
     paths::{Path, bounds},
 };

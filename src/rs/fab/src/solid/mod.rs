@@ -8,7 +8,7 @@ use crate::{
     assembly::{Plan, read_assembly},
     paths,
 };
-use easyeda_monkey_core::{
+use easyeda_powertoys_core::{
     Error::Invalid, Project, Result, decode_json, pcb::MIL, stackup::Stackup,
 };
 use geo::{

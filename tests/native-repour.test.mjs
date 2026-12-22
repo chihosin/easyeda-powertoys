@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import test from "node:test";
 
-const bridge = name => readFile(new URL("../src/py/easyeda_monkey/bridge/" + name, import.meta.url), "utf8");
+const bridge = name => readFile(new URL("../src/py/easyeda_powertoys/bridge/" + name, import.meta.url), "utf8");
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const run = new AsyncFunction("eda", "__CLI__", await bridge("rules.js") + "\n" + await bridge("native.js"));
 const target = {project:"local", board:"Demo", pcb:"layout", pages:["a","b"], repour:true, layers:[1,2]};

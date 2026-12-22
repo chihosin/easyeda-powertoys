@@ -4,10 +4,10 @@ from pathlib import Path
 from runpy import run_path
 from xml.etree import ElementTree as ET
 
-import easyeda_monkey as sdk
+import easyeda_powertoys as sdk
 import pytest
-from easyeda_monkey.pad import PadCustomPrimitive, PadShape, PadType
-from easyeda_monkey.pcb_objects import FilledPolygon
+from easyeda_powertoys.pad import PadCustomPrimitive, PadShape, PadType
+from easyeda_powertoys.pcb_objects import FilledPolygon
 
 design = run_path(str(Path(__file__).parents[1] / "pose/test_sdk10_pose.py"))["design"]
 

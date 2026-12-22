@@ -1,7 +1,7 @@
 import inspect
 
 import pytest
-from easyeda_monkey import BoundingBox, GrArc, GrLine, NetRef, Segment, Via, Zone
+from easyeda_powertoys import BoundingBox, GrArc, GrLine, NetRef, Segment, Via, Zone
 
 
 @pytest.mark.parametrize(
@@ -21,8 +21,8 @@ def test_detached_signature_and_results(method, result):
 
 
 def test_zone_placement_and_via_optional_machining():
-    from easyeda_monkey.pad import DrillProps, FrontBackOptBool
-    from easyeda_monkey.pcb_objects import (
+    from easyeda_powertoys.pad import DrillProps, FrontBackOptBool
+    from easyeda_powertoys.pcb_objects import (
         PlacementSourceType,
         ZonePlacement,
         ZonePlacementLink,
@@ -45,7 +45,7 @@ def test_zone_placement_and_via_optional_machining():
 
 
 def test_arc_compatibility_and_analytic_envelopes():
-    from easyeda_monkey import Arc, BoundingBox
+    from easyeda_powertoys import Arc, BoundingBox
 
     arc = Arc(0, 0, 1, 1, 2, 0, 0.2, "F.Cu")
     assert arc.get_bounds().min_y == pytest.approx(-0.07071067811865475)

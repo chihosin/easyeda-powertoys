@@ -34,7 +34,7 @@ def sample(work, path, side, repeats):
     modules = {
         name: mod.__file__
         for name, mod in sys.modules.items()
-        if name in ("easyeda_monkey", "kicad_monkey", "shapely")
+        if name in ("easyeda_powertoys", "kicad_monkey", "shapely")
     }
     print(
         json.dumps(

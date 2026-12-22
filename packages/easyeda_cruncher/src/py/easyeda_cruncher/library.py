@@ -3,8 +3,8 @@
 import argparse
 from pathlib import Path
 
-from easyeda_monkey.eprj3 import compact
-from easyeda_monkey.library import Library, relink
+from easyeda_powertoys.eprj3 import compact
+from easyeda_powertoys.library import Library, relink
 
 from .output import publish
 from .workstation import bind_parser, bound_board

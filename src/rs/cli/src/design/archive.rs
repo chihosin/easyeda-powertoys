@@ -1,5 +1,5 @@
 use super::{Files, MANIFEST};
-use easyeda_monkey_core::{Error::Invalid, Project, Result};
+use easyeda_powertoys_core::{Error::Invalid, Project, Result};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -85,7 +85,7 @@ fn validate(files: &Files) -> Result<()> {
     Ok(())
 }
 
-fn archive_error(e: zip::result::ZipError) -> easyeda_monkey_core::Error {
+fn archive_error(e: zip::result::ZipError) -> easyeda_powertoys_core::Error {
     match e {
         zip::result::ZipError::Io(e) => e.into(),
         error => Invalid(error.to_string()),

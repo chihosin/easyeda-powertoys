@@ -4,9 +4,9 @@ Use the [project index](native.md) to identify the manifest and Board UUID. Expo
 
 ```python
 from os import environ
-from easyeda_monkey import Project
-from easyeda_monkey.schematic import Schematic
-from easyeda_monkey.schematic_graph import connection_key
+from easyeda_powertoys import Project
+from easyeda_powertoys.schematic import Schematic
+from easyeda_powertoys.schematic_graph import connection_key
 
 project = Project.read(environ["MANIFEST"])
 circuit = Schematic(project, environ["BOARD"])
@@ -17,7 +17,7 @@ print(graph["diagnostics"])
 groups = connection_key(graph)
 ```
 
-`connection_key` rejects unresolved diagnostics. It compares connectivity groups independently of generated net names. Before PCB synchronization use `circuit.graph(include_pcb=False)`, which gives `pcb` equal to `None`. For Pro comparison pass the `report` object from the same project's receipt to `easyeda_monkey.schematic_graph.compare_netlist(graph, report)` and examine each `differences`. Check revision identity separately for older reports without digests. Electrical grouping still requires [physical copper checks](Stackup.md).
+`connection_key` rejects unresolved diagnostics. It compares connectivity groups independently of generated net names. Before PCB synchronization use `circuit.graph(include_pcb=False)`, which gives `pcb` equal to `None`. For Pro comparison pass the `report` object from the same project's receipt to `easyeda_powertoys.schematic_graph.compare_netlist(graph, report)` and examine each `differences`. Check revision identity separately for older reports without digests. Electrical grouping still requires [physical copper checks](Stackup.md).
 
 ## Paths and connectivity
 
@@ -44,8 +44,8 @@ Choose existing properties. `values` sets values, `visible` controls visibility,
 ## Read-only Rust comparison
 
 ```sh
-cargo run --locked --release -p easyeda-monkey-core --example schematic_graph -- "$MANIFEST" "$BOARD"
-cargo run --locked --release -p easyeda-monkey-core --example schematic_graph -- "$MANIFEST" "$BOARD" --schematic-only
+cargo run --locked --release -p easyeda-powertoys-core --example schematic_graph -- "$MANIFEST" "$BOARD"
+cargo run --locked --release -p easyeda-powertoys-core --example schematic_graph -- "$MANIFEST" "$BOARD" --schematic-only
 ```
 
 The commands use `Project::schematic` and `Project::schematic_only` respectively. The example prints JSON before calling `checked_groups()`. Check the exit code.

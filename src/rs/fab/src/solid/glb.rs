@@ -259,7 +259,7 @@ pub(super) fn write(scene: &mut Scene, layout: &Layout) -> Result<Vec<u8>> {
         .bounding_rect()
         .ok_or_else(|| Invalid("Missing bounds".into()))?;
     let mut glb = Glb {
-        tree: json!({"asset":{"version":"2.0","generator":"EasyEDA Monkey"},"scene":0,"scenes":[{"nodes":[]}],"nodes":[],"meshes":[],"materials":[],"bufferViews":[],"accessors":[]}),
+        tree: json!({"asset":{"version":"2.0","generator":"EasyEDA PowerToys"},"scene":0,"scenes":[{"nodes":[]}],"nodes":[],"meshes":[],"materials":[],"bufferViews":[],"accessors":[]}),
         blob: vec![],
         bounds,
     };

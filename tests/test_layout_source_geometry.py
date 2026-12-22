@@ -3,8 +3,8 @@
 import json
 import unittest
 
-from easyeda_monkey.layout import _native_outline
-from easyeda_monkey.layout_copper import (
+from easyeda_powertoys.layout import _native_outline
+from easyeda_powertoys.layout_copper import (
     _matches_contours,
     _pour_contact,
     _shifted_tokens,
@@ -110,7 +110,7 @@ class PouredGeometryTests(unittest.TestCase):
 def test_arc_export_matches_the_placement_samples_in_order():
     from math import sqrt
 
-    from easyeda_monkey.layout import _routing_arcs_match
+    from easyeda_powertoys.layout import _routing_arcs_match
 
     r = [[0, 0], [1, 0], [2, 1, 90], [2, 2], [0, 2], [0, 0]]
     p = [[0, 0], [1, 0], [1 + sqrt(0.5), 1 - sqrt(0.5)], [2, 1], [2, 2], [0, 2], [0, 0]]

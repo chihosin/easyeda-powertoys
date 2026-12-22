@@ -1,8 +1,8 @@
 # Two-layer design and independent verification in Pro
 
-Start with a complete, closed, local single-board `.eprj3` project. Keep placement constraints, net roles, search bounds, exceptions and acceptance thresholds in project scripts. Save input digests and parameters per run. The [planning recipes](../src/py/easyeda_monkey/skills/easyeda-monkey/references/planning.md) produce independent Design candidates using joint discrete placement, multilayer A*, differential trunks and escapes, return protection and power regions. After refill, run [application checks](sdk/application-check.md) on complete routes, courtyards, copper and films. Native design needs no external router. Archive checks and legacy routing jobs retain separate workflows.
+Start with a complete, closed, local single-board `.eprj3` project. Keep placement constraints, net roles, search bounds, exceptions and acceptance thresholds in project scripts. Save input digests and parameters per run. The [planning recipes](../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/planning.md) produce independent Design candidates using joint discrete placement, multilayer A*, differential trunks and escapes, return protection and power regions. After refill, run [application checks](sdk/application-check.md) on complete routes, courtyards, copper and films. Native design needs no external router. Archive checks and legacy routing jobs retain separate workflows.
 
-Install `easyeda-monkey[design,films]` for Python 3.12 through 3.14. See the [root instructions](../README.md) for source development. Use the matching desktop bridge and `HALF_OFFLINE` mode with Pro. Format observations here cover the 4.1.128 series. See the [bundled Skill](../src/py/easyeda_monkey/skills/easyeda-monkey/SKILL.md) and [iteration example](../src/py/easyeda_monkey/skills/easyeda-monkey/references/native-design.md).
+Install `easyeda-powertoys[design,films]` for Python 3.12 through 3.14. See the [root instructions](../README.md) for source development. Use the matching desktop bridge and `HALF_OFFLINE` mode with Pro. Format observations here cover the 4.1.128 series. See the [bundled Skill](../src/py/easyeda_powertoys/skills/easyeda-powertoys/SKILL.md) and [iteration example](../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/native-design.md).
 
 ## 1. Freeze the baseline
 
@@ -10,9 +10,9 @@ Install `easyeda-monkey[design,films]` for Python 3.12 through 3.14. See the [ro
 
 ```python
 from os import environ
-from easyeda_monkey import Project
-from easyeda_monkey.design import Design, outline
-from easyeda_monkey.copper import CopperBoard
+from easyeda_powertoys import Project
+from easyeda_powertoys.design import Design, outline
+from easyeda_powertoys.copper import CopperBoard
 
 project = Project.read(environ["MANIFEST"])
 pcb = project.board().pcb
@@ -51,9 +51,9 @@ Inspect `candidate.changes(before, after)` first. Call `candidate.save_candidate
 Call `native.examine(client, manifest, repour=True)` on the controlled copy. Refill layers containing zones in physical order and save. Close and reread from disk before running these commands independently. Point `MANIFEST` to the candidate manifest and `CLIENT` to Pro. Choose a new file `CHECK` and directory `FILMS` outside the project.
 
 ```sh
-.venv/bin/easyeda_monkey --client "$CLIENT" doctor --native-only
-.venv/bin/easyeda_monkey --client "$CLIENT" native-check --path "$MANIFEST" --out "$CHECK"
-.venv/bin/easyeda_monkey --client "$CLIENT" native-films --path "$MANIFEST" --against "$CHECK" --out "$FILMS"
+.venv/bin/easyeda-powertoys --client "$CLIENT" doctor --native-only
+.venv/bin/easyeda-powertoys --client "$CLIENT" native-check --path "$MANIFEST" --out "$CHECK"
+.venv/bin/easyeda-powertoys --client "$CLIENT" native-films --path "$MANIFEST" --against "$CHECK" --out "$FILMS"
 ```
 
 `native-check` returns 3 for failed design checks. Review ERC warnings on every sheet even on exit 0. Export only against a current passing receipt. `CopperBoard.from_report` checks actual copper against disk. `copper.reopen_delta` compares sessions, design identity, rules, native results and symmetric difference area per fill. Use old readings without digests only for geometry studies. Recapture before formal export.

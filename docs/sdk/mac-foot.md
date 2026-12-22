@@ -20,8 +20,8 @@ Use `EasyEDAFootprint.from_file(manifest, uuid=..., revision=...)` for precise s
 This example exports the 13 declarations in the last three rows without changing the manifest, original footprints or manufacturing files. Transfer the project directory and separate JSON file. Reloading verifies the full project digest, footprint UUID, source identity and revision. Write outside the project to a new file.
 
 ```python
-from easyeda_monkey import EasyEDAFootprint
-from easyeda_monkey.footprint_metadata import ExtrudedModel
+from easyeda_powertoys import EasyEDAFootprint
+from easyeda_powertoys.footprint_metadata import ExtrudedModel
 
 def review(manifest, uuid, revision, output):
     base = EasyEDAFootprint.from_file(manifest, uuid=uuid, revision=revision)

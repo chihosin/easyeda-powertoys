@@ -698,11 +698,11 @@ KiCadDesign.to_pcb_svg,member,EasyEDADesign.to_pcb_svg,A,same,No paired probe in
 KiCadDesign.to_schematic_instance_ir,member,,D,deferred,No paired probe in this run,,drawing.Drawing renders native drawings. Use the original tools for KiCad recordings and drawing sheets.
 KiCadDesign.to_schematic_ir,member,,D,deferred,No paired probe in this run,,drawing.Drawing renders native drawings. Use the original tools for KiCad recordings and drawing sheets.
 KiCadDesign.top_schematic,member,EasyEDADesign.top_schematic,A,changed,Matched,Native semantics,Navigate by instance path. Preserve EasyEDA sheet and instance types.
-KiCadDesignMetadata,top,EasyEDADesignMetadata,B,changed,Matched,Native semantics,The generator defaults to easyeda_monkey. Standalone objects can override it.
+KiCadDesignMetadata,top,EasyEDADesignMetadata,B,changed,Matched,Native semantics,The generator defaults to easyeda_powertoys. Standalone objects can override it.
 KiCadDesignMetadata.date,member,EasyEDADesignMetadata.date,A,same,No paired probe in this run,,
 KiCadDesignMetadata.sheets,member,EasyEDADesignMetadata.sheets,A,changed,Matched,Native semantics,EasyEDA netlist types preserve collection defaults and read/write behavior on standalone objects.
 KiCadDesignMetadata.source,member,EasyEDADesignMetadata.source,A,same,No paired probe in this run,,
-KiCadDesignMetadata.tool,member,EasyEDADesignMetadata.tool,A,changed,Differed,Native semantics,The generator defaults to easyeda_monkey. Standalone objects can override it.
+KiCadDesignMetadata.tool,member,EasyEDADesignMetadata.tool,A,changed,Differed,Native semantics,The generator defaults to easyeda_powertoys. Standalone objects can override it.
 KiCadDesignSheet,top,EasyEDADesignSheet,B,same,No paired probe in this run,,
 KiCadDesignSheet.company,member,EasyEDADesignSheet.company,A,same,No paired probe in this run,,
 KiCadDesignSheet.date,member,EasyEDADesignSheet.date,A,same,No paired probe in this run,,
@@ -3523,16 +3523,16 @@ VariantOverride.pin_map_override,member,,C,native,No paired probe in this run,,a
 VariantOverride.reference,member,VariantOverride.reference,A,same,No paired probe in this run,,
 VariantOverride.symbol_override,member,,C,native,No paired probe in this run,,assembly.read_assembly and assembly.apply_variant read assembly choices for this revision.
 VariantOverride.variant_name,member,,C,native,No paired probe in this run,,assembly.read_assembly and assembly.apply_variant read assembly choices for this revision.
-Version,top,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-monkey') returns the independent distribution version.
-Version.alpha,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-monkey') returns the independent distribution version.
-Version.build,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-monkey') returns the independent distribution version.
-Version.is_prerelease,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-monkey') returns the independent distribution version.
-Version.major,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-monkey') returns the independent distribution version.
-Version.minor,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-monkey') returns the independent distribution version.
-Version.patch,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-monkey') returns the independent distribution version.
-Version.post,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-monkey') returns the independent distribution version.
-Version.release_date,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-monkey') returns the independent distribution version.
-Version.string,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-monkey') returns the independent distribution version.
+Version,top,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-powertoys') returns the independent distribution version.
+Version.alpha,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-powertoys') returns the independent distribution version.
+Version.build,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-powertoys') returns the independent distribution version.
+Version.is_prerelease,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-powertoys') returns the independent distribution version.
+Version.major,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-powertoys') returns the independent distribution version.
+Version.minor,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-powertoys') returns the independent distribution version.
+Version.patch,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-powertoys') returns the independent distribution version.
+Version.post,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-powertoys') returns the independent distribution version.
+Version.release_date,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-powertoys') returns the independent distribution version.
+Version.string,member,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-powertoys') returns the independent distribution version.
 Via,top,Via,A,changed,Matched,Native semantics,"Via passed paired probes for public argument order, calling conventions and defaults. Optional keyword source records provenance. Only upstream serialization uses private KiCad S-expression fields."
 Via.at_x,member,Via.at_x,A,same,No paired probe in this run,,
 Via.at_y,member,Via.at_y,A,same,No paired probe in this run,,
@@ -3842,7 +3842,7 @@ parse_maybe_absent_bool,top,,D,deferred,No paired probe in this run,,Keep the Ki
 parse_sexp,top,,D,deferred,No paired probe in this run,,Keep the KiCad converter. Read saved EPRJ3 files with eprj3.Project.read and Stream.parse.
 parse_sexp_span,top,,D,deferred,No paired probe in this run,,Keep the KiCad converter. Read saved EPRJ3 files with eprj3.Project.read and Stream.parse.
 parse_sexp_with_spans,top,,D,deferred,No paired probe in this run,,Keep the KiCad converter. Read saved EPRJ3 files with eprj3.Project.read and Stream.parse.
-parse_version,top,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-monkey') returns the independent distribution version.
+parse_version,top,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-powertoys') returns the independent distribution version.
 pcb_filter__process_embedded_footprints,top,,D,deferred,No paired probe in this run,,library.Library reads embedded definitions and checks bindings. Keep the original converter for standalone libraries.
 pcb_filter__reset_layer_user_names,top,,D,deferred,No paired probe in this run,,library.Library reads embedded definitions and checks bindings. Keep the original converter for standalone libraries.
 pcb_footprint_to_record,top,,D,deferred,No paired probe in this run,,drawing.Drawing renders native drawings. Use the original tools for KiCad recordings and drawing sheets.
@@ -3954,7 +3954,7 @@ unquote_string,top,,D,deferred,No paired probe in this run,,Keep the KiCad conve
 validate_bare_string,top,,D,deferred,No paired probe in this run,,Keep the KiCad converter. Read saved EPRJ3 files with eprj3.Project.read and Stream.parse.
 validate_compiled_schematic_graph,top,,C,native,No paired probe in this run,,"schematic.Schematic and schematic_graph.compile_graph check sheets, instances and connections in this revision."
 validate_schematic_svg_compiled_graph_view,top,,D,deferred,No paired probe in this run,,drawing.Drawing renders native drawings. Use the original tools for KiCad recordings and drawing sheets.
-version,top,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-monkey') returns the independent distribution version.
+version,top,,C,native,No paired probe in this run,,importlib.metadata.version('easyeda-powertoys') returns the independent distribution version.
 via_drill_to_op,top,,D,deferred,No paired probe in this run,,drawing.Drawing renders native drawings. Use the original tools for KiCad recordings and drawing sheets.
 via_to_op,top,,D,deferred,No paired probe in this run,,drawing.Drawing renders native drawings. Use the original tools for KiCad recordings and drawing sheets.
 via_to_record,top,,D,deferred,No paired probe in this run,,drawing.Drawing renders native drawings. Use the original tools for KiCad recordings and drawing sheets.

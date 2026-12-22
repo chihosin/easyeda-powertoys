@@ -5,10 +5,10 @@ from copy import deepcopy
 from math import dist
 
 import pytest
-from easyeda_monkey import planning as p
-from easyeda_monkey.copper import CopperBoard
-from easyeda_monkey.design import MIL, Design, path_points
-from easyeda_monkey.quality import courtyard_clearance
+from easyeda_powertoys import planning as p
+from easyeda_powertoys.copper import CopperBoard
+from easyeda_powertoys.design import MIL, Design, path_points
+from easyeda_powertoys.quality import courtyard_clearance
 from shapely import LineString, Point, Polygon, box
 
 RULES = {"width": 0.2, "clearance": 0.1, "edge": 0.15}
@@ -300,7 +300,7 @@ def test_courtyard_gates_use_same_side_and_preserve_closest_pairs():
 
 
 def test_courtyard_inspection_uses_requested_contours_only():
-    from easyeda_monkey.inspection import measure, parse
+    from easyeda_powertoys.inspection import measure, parse
 
     d = board()
     copper = CopperBoard.from_design(d, [])
@@ -361,7 +361,7 @@ def test_prohibition_codes_do_not_silently_disappear():
 def test_installed_skill_recipe_runs_on_a_fresh_plan(tmp_path):
     import runpy
 
-    from easyeda_monkey import skill_path
+    from easyeda_powertoys import skill_path
 
     page = (skill_path().parent / "references" / "planning.md").read_text()
     code = page.split("```python\n", 1)[1].split("```", 1)[0]
@@ -377,7 +377,7 @@ def test_installed_skill_recipe_runs_on_a_fresh_plan(tmp_path):
 
 @pytest.mark.parametrize("reverse", [False, True])
 def test_sequential_routes_do_not_create_acute_junctions_at_shared_pad(reverse):
-    from easyeda_monkey.quality import routing_profile
+    from easyeda_powertoys.quality import routing_profile
 
     d = board()
     d.trace("G", 1, 0.2, [(3.24, 8.84), "E.1"])

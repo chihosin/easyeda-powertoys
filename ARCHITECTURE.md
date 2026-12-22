@@ -1,20 +1,22 @@
 # Project data flow
 
-EasyEDAProject records the source. EasyEDADesign binds boards, sheets, nets and candidate changes. EasyEDAPcb resolves footprints and conductors on that candidate. Native verification creates a new directory. Bind the directory digest, session and films after an independent reopen. See [public objects and verification](src/py/easyeda_monkey/skills/easyeda-monkey/references/sdk.md).
+The [technical positioning review](engineering/plans/active/technical-positioning/README.md) records which operations use Pro, where external tools can help, and which checks the SDK must preserve.
+
+EasyEDAProject records the source. EasyEDADesign binds boards, sheets, nets and candidate changes. EasyEDAPcb resolves footprints and conductors on that candidate. Native verification creates a new directory. Bind the directory digest, session and films after an independent reopen. See [public objects and verification](src/py/easyeda_powertoys/skills/easyeda-powertoys/references/sdk.md).
 
 ## Reading, editing and verification
 
-A folder project contains a manifest and related files. Python [Project](src/py/easyeda_monkey/eprj3.py) hashes the directory, then parses documents and records in source order. The index preserves record locations, duplicate definitions and instance paths. Queries read saved state. The native client maintains its own session and editor state.
+A folder project contains a manifest and related files. Python [Project](src/py/easyeda_powertoys/eprj3.py) hashes the directory, then parses documents and records in source order. The index preserves record locations, duplicate definitions and instance paths. Queries read saved state. The native client maintains its own session and editor state.
 
-The [connectivity graph](src/py/easyeda_monkey/schematic_graph.py) handles sheets, reused instances and pin groups. The [copper model](src/py/easyeda_monkey/copper.py) covers pads, tracks, vias and saved fills. Check schematic grouping and physical connectivity separately against Pro readback. Project scripts choose candidates and scoring rules. The SDK supplies coordinates, geometry and evidence.
+The [connectivity graph](src/py/easyeda_powertoys/schematic_graph.py) handles sheets, reused instances and pin groups. The [copper model](src/py/easyeda_powertoys/copper.py) covers pads, tracks, vias and saved fills. Check schematic grouping and physical connectivity separately against Pro readback. Project scripts choose candidates and scoring rules. The SDK supplies coordinates, geometry and evidence.
 
-Bind edits to a baseline digest, preview actions and write a separate copy. Preserve unknown records and fields outside the authorized scope. [Client](src/py/easyeda_monkey/client.py) and [Bridge](src/py/easyeda_monkey/bridge) manage Pro interactions. The PCB binding checks launch identity against the current source. Other unsaved sheets remain unverified. Reopen in Pro before accepting native results.
+Bind edits to a baseline digest, preview actions and write a separate copy. Preserve unknown records and fields outside the authorized scope. [Client](src/py/easyeda_powertoys/client.py) and [Bridge](src/py/easyeda_powertoys/bridge) manage Pro interactions. The PCB binding checks launch identity against the current source. Other unsaved sheets remain unverified. Reopen in Pro before accepting native results.
 
 ## Entry points
 
 | Entry point | Responsibility | Runtime |
 |---|---|---|
-| [easyeda_monkey](src/py/easyeda_monkey/_cli.py) | Project access, design primitives, native operations and evidence | Base Python install for saved projects. Pro for native operations |
+| [easyeda-powertoys](src/py/easyeda_powertoys/_cli.py) | Project access, design primitives, native operations and evidence | Base Python install for saved projects. Pro for native operations |
 | [ecr](packages/easyeda_cruncher/src/py/easyeda_cruncher/_cli.py) | Project workflows, review, assembly, rendering, export and verification | SDK only, no Rust executable required |
 | [easyeda-kitherm](packages/easyeda_kitherm/README.md) | Convert SDK copper and component data into KiTherm objects and reloadable thermal projects | SDK design extra and KiTherm. Solving runs separately |
 | [easyeda-cruncher-cli](src/rs/cli/src/main.rs) | Offline indexing, assembly, fabrication, drawings and 3D export | Standalone release binary without Python or Pro |

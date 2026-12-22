@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 static GLYPHS: LazyLock<Vec<String>> = LazyLock::new(|| {
     serde_json::from_str(include_str!(
-        "../../../../src/py/easyeda_monkey/fab/newstroke.json"
+        "../../../../src/py/easyeda_powertoys/fab/newstroke.json"
     ))
     .expect("invalid bundled Newstroke data")
 });

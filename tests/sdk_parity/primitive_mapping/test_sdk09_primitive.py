@@ -5,11 +5,11 @@ from dataclasses import replace
 from math import sqrt
 
 import pytest
-from easyeda_monkey import Arc, Keepout, NetRef, Segment, Via, Zone, ZonePolygon
-from easyeda_monkey.design import Design, path_points, records
-from easyeda_monkey.native import encode_documents, parse_documents
-from easyeda_monkey.pcb_graphics import arc_midpoint
-from easyeda_monkey.pcb_objects import append_primitive
+from easyeda_powertoys import Arc, Keepout, NetRef, Segment, Via, Zone, ZonePolygon
+from easyeda_powertoys.design import Design, path_points, records
+from easyeda_powertoys.native import encode_documents, parse_documents
+from easyeda_powertoys.pcb_graphics import arc_midpoint
+from easyeda_powertoys.pcb_objects import append_primitive
 
 NET = NetRef(name="N")
 LINE = Segment(2.54, 5.08, 7.62, -2.54, 0.254, "F.Cu", NET)

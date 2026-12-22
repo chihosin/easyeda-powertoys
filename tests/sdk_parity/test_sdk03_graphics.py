@@ -3,9 +3,9 @@
 from pathlib import Path
 
 import pytest
-from easyeda_monkey.easyeda_design import SourceLocation
-from easyeda_monkey.eprj3 import Atom
-from easyeda_monkey.pcb_graphics import (
+from easyeda_powertoys.easyeda_design import SourceLocation
+from easyeda_powertoys.eprj3 import Atom
+from easyeda_powertoys.pcb_graphics import (
     BoundingBox,
     FillType,
     GrArc,

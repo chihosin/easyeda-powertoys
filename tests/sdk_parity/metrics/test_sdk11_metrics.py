@@ -1,17 +1,17 @@
 """Analytic SDK11 measurements. Distances in mm."""
 
 import pytest
-from easyeda_monkey.copper import CopperBoard, Trace, Via
-from easyeda_monkey.design import Pad
-from easyeda_monkey.geometry import reference_details
-from easyeda_monkey.measurements import (
+from easyeda_powertoys.copper import CopperBoard, Trace, Via
+from easyeda_powertoys.design import Pad
+from easyeda_powertoys.geometry import reference_details
+from easyeda_powertoys.measurements import (
     differential_pair,
     layer_lengths,
     matched_lengths,
     path_details,
     trace_path,
 )
-from easyeda_monkey.stackup import Stackup
+from easyeda_powertoys.stackup import Stackup
 from shapely import Point, Polygon, box
 
 STACK = Stackup(
@@ -208,7 +208,7 @@ def test_override_does_not_create_physical_stack_evidence(board):
 
 
 def test_unfilled_plan_does_not_imply_observed_coverage(board):
-    from easyeda_monkey.copper import PlanGeometry
+    from easyeda_powertoys.copper import PlanGeometry
 
     plan = PlanGeometry(board.pads, board.traces, board.vias, board.edge)
     with pytest.raises(ValueError, match="plan"):
@@ -237,7 +237,7 @@ def test_through_via_counts_once_across_unused_intermediate_stops(board):
 
 
 def test_only_explicitly_selected_intermediate_land_can_link_trace_ends(board):
-    from easyeda_monkey.measurements import path_through_pad
+    from easyeda_powertoys.measurements import path_through_pad
 
     board.pads.append(land("C", 5))
     board.traces = [
@@ -259,7 +259,7 @@ def test_only_explicitly_selected_intermediate_land_can_link_trace_ends(board):
 
 
 def test_intermediate_pad_estimate_rejects_drills_and_plane_shortcuts(board):
-    from easyeda_monkey.measurements import path_through_pad
+    from easyeda_powertoys.measurements import path_through_pad
 
     board.pads.append(land("C", 5))
     board.traces = [

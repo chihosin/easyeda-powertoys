@@ -1,5 +1,5 @@
 import pytest
-from easyeda_monkey import EasyEDADesign
+from easyeda_powertoys import EasyEDADesign
 from test_pcb import board
 
 

@@ -4,7 +4,7 @@ Select one PCB from a saved Pro project with no pending edits. This example expo
 
 ```python
 from pathlib import Path
-from easyeda_monkey import EasyEDAPcb
+from easyeda_powertoys import EasyEDAPcb
 
 pcb = EasyEDAPcb(Path("project/design.eprj3"))
 fab = pcb.fab(stem="panel-a")

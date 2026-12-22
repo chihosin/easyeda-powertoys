@@ -7,9 +7,9 @@ import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from easyeda_monkey import Project
-from easyeda_monkey.eprj3 import decode
-from easyeda_monkey.transaction import publish_directory
+from easyeda_powertoys import Project
+from easyeda_powertoys.eprj3 import decode
+from easyeda_powertoys.transaction import publish_directory
 
 
 def register(commands):
@@ -154,7 +154,7 @@ def _read(p):
 def dispatch(args):
     from dataclasses import fields
 
-    from easyeda_monkey.fab.solid import Options, export_model
+    from easyeda_powertoys.fab.solid import Options, export_model
 
     kind = args.command
     fixture = kind == "pcb-layer-step"
@@ -241,7 +241,7 @@ def dispatch(args):
     base = path.stem + ("-" + manifest["layer"] if fixture else "")
     files = {base + (".glb" if kind == "glb" else ".step"): data}
     if kind == "glb" and options.html_viewer:
-        from easyeda_monkey.fab import solid
+        from easyeda_powertoys.fab import solid
 
         viewer = Path(solid.__file__).with_name("viewer.html").read_bytes()
         files[base + ".html"] = viewer.replace(b"__GLB__", base64.b64encode(data))

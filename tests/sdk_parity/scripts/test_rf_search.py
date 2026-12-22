@@ -2,7 +2,7 @@ import runpy
 from pathlib import Path
 
 import pytest
-from easyeda_monkey import EasyEDADesign
+from easyeda_powertoys import EasyEDADesign
 
 
 def test_rf_search_rejects_unrelated_board(tmp_path):

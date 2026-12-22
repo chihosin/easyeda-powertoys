@@ -2,7 +2,7 @@ import json
 import shutil
 
 import pytest
-from easyeda_monkey import EasyEDAPcb
+from easyeda_powertoys import EasyEDAPcb
 from test_metadata import board, row, rule
 
 
@@ -73,6 +73,22 @@ def test_rename_updates_native_index_preserves_custom_json(tmp_path):
         pcb.upsert_property("title", " ")
 
 
+def test_legacy_board_metadata_roundtrip(tmp_path):
+    make(tmp_path)
+    path = tmp_path / "board.eprj3"
+    data = json.loads(path.read_text())
+    data["easyeda_monkey"] = {
+        "boards": {"p": {"properties": {"batch": "old"}, "vendor": 17}}
+    }
+    path.write_text(json.dumps(data))
+    pcb = EasyEDAPcb(path)
+    assert pcb.get_property("batch") == "old"
+    pcb.upsert_property("batch", "new")
+    data["easyeda_monkey"]["boards"]["p"]["properties"]["batch"] = "new"
+    assert json.loads(pcb.design.updates()[path.name]) == data
+    assert reopen(pcb, tmp_path).get_property("batch") == "new"
+
+
 def test_bad_extension_fails_closed(tmp_path):
     make(tmp_path)
     path = tmp_path / "board.eprj3"
@@ -96,7 +112,7 @@ def test_page_defaults_and_native_paste(tmp_path):
 
 
 def test_artwork_and_drill_profile_roundtrip(tmp_path):
-    from easyeda_monkey.board_artwork import (
+    from easyeda_powertoys.board_artwork import (
         Barcode,
         Constraint,
         ConstraintMember,
@@ -109,7 +125,7 @@ def test_artwork_and_drill_profile_roundtrip(tmp_path):
         Table,
         TableCell,
     )
-    from easyeda_monkey.schematic_types import TitleBlock
+    from easyeda_powertoys.schematic_types import TitleBlock
 
     pcb = make(tmp_path)
     records = {
@@ -142,8 +158,14 @@ def test_artwork_and_drill_profile_roundtrip(tmp_path):
 
 
 def test_strict_artwork_codec():
-    from easyeda_monkey.board_artwork import Barcode, Table, TableCell, encode, restore
-    from easyeda_monkey.pcb_graphics import Stroke
+    from easyeda_powertoys.board_artwork import (
+        Barcode,
+        Table,
+        TableCell,
+        encode,
+        restore,
+    )
+    from easyeda_powertoys.pcb_graphics import Stroke
 
     item = Table(border_stroke=Stroke(0.2), cells=[TableCell("FAB")])
     assert restore(json.loads(json.dumps(encode(item))), Table) == item
@@ -166,7 +188,7 @@ def test_board_new_and_bake_failure():
 
 
 def test_native_title_must_match_even_when_live_document_omits_meta(tmp_path):
-    from easyeda_monkey.transaction import _check_properties
+    from easyeda_powertoys.transaction import _check_properties
 
     pcb = make(tmp_path)
     result = {
@@ -200,7 +222,7 @@ def test_title_must_be_a_single_safe_filename(tmp_path, invalid):
 
 
 def test_published_title_requires_the_native_member_filename(tmp_path):
-    from easyeda_monkey.transaction import publish_copy
+    from easyeda_powertoys.transaction import publish_copy
 
     root = tmp_path / "source"
     root.mkdir()
@@ -265,7 +287,7 @@ def test_authorized_board_settings_are_separate_from_user_keys(tmp_path):
 
 
 def test_equal_annotations_in_other_candidates_cannot_be_removed(tmp_path):
-    from easyeda_monkey.board_artwork import Barcode
+    from easyeda_powertoys.board_artwork import Barcode
 
     pcb = make(tmp_path)
     item = Barcode(text="A")

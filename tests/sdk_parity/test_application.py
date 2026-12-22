@@ -26,7 +26,7 @@ def test_missing_bundle_has_no_decision(app, tmp_path, capsys):
 
 
 def test_invalid_receipt_is_not_missing(app, tmp_path, capsys):
-    from easyeda_monkey import EasyEDAPcb
+    from easyeda_powertoys import EasyEDAPcb
 
     files = EasyEDAPcb.new().project.write_project(tmp_path / "draft")
     check = tmp_path / "tampered.json"
@@ -83,7 +83,7 @@ def test_explicit_threshold_and_reference_layer_required(app):
 
 
 def test_malformed_check_still_returns_failed_json(app, tmp_path, capsys):
-    from easyeda_monkey import EasyEDAPcb
+    from easyeda_powertoys import EasyEDAPcb
 
     files = EasyEDAPcb.new().project.write_project(tmp_path / "draft")
     check = tmp_path / "bad.json"

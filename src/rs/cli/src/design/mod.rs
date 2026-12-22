@@ -3,13 +3,13 @@ mod archive;
 mod index;
 
 use crate::assembly::table;
-use easyeda_monkey_core::{Error::Invalid, Project, Result, decode_json, schematic::Graph};
-use easyeda_monkey_fab::{
+use easyeda_powertoys_core::{Error::Invalid, Project, Result, decode_json, schematic::Graph};
+use easyeda_powertoys_fab::{
     FabView,
     assembly::{BOM, PNP, Plan, bom_rows, placement_rows, read_assembly},
     paths::bounds,
 };
-use easyeda_monkey_svg::{
+use easyeda_powertoys_svg::{
     Options,
     drawing::{draw_footprint, draw_page, draw_symbol_in},
     write_svg_board,
@@ -294,7 +294,7 @@ fn pcb(
         )?;
         let mut targets = vec![];
         for (idx, item) in items.iter().enumerate() {
-            let [x, y, u, v] = easyeda_monkey_fab::paths::path_bounds(&item.paths)?;
+            let [x, y, u, v] = easyeda_powertoys_fab::paths::path_bounds(&item.paths)?;
             let [a, b] = view.origin;
             let bbox = [x - a, y - b, u - x, v - y].map(|s| (s * 1e8).round_ties_even() / 1e8);
             let mut rec = json!({"layer":layer,"source":item.source,"kind":item.kind,"net":item.net,"pin":item.pin,"bbox":bbox,"width_mm":item.width});

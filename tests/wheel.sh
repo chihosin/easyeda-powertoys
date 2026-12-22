@@ -22,13 +22,16 @@ uv pip freeze --python "$python" > "$run/base.txt"
 (
     cd "$run"
     env -i HOME="$run" PATH="" "$python" -IB - base "$run/dist" "$root" < "$root/tests/install_probe.py"
+    version="$("$python" -IB -m easyeda_powertoys --version)"
+    test "$version" = "$("$envdir/bin/easyeda-powertoys" --version)"
+    test "$version" = "easyeda-powertoys $("$python" -IB -c 'import easyeda_powertoys as sdk; print(sdk.__version__)')"
 )
-uv pip install --python "$python" "easyeda-monkey[design,films,production,solid,typeface] @ file://${wheel[0]}" pytest
+uv pip install --python "$python" "easyeda-powertoys[design,films,production,solid,typeface] @ file://${wheel[0]}" pytest
 uv pip check --python "$python"
 uv pip freeze --python "$python" > "$run/none.txt"
-"$python" -IB -c 'from easyeda_monkey import candidate, design'
-"$envdir/bin/easyeda_monkey" --version
+"$python" -IB -c 'from easyeda_powertoys import candidate, design'
+"$envdir/bin/easyeda-powertoys" --version
 for command in native-index native-display native-check native-films; do
-    "$envdir/bin/easyeda_monkey" "$command" --help >/dev/null
+    "$envdir/bin/easyeda-powertoys" "$command" --help >/dev/null
 done
 "$python" -I -m pytest -c /dev/null -p no:cacheprovider -q -rs tests

@@ -2,11 +2,11 @@ import json
 from dataclasses import replace
 
 import pytest
-from easyeda_monkey import Project
-from easyeda_monkey.fab import FabView, Item
-from easyeda_monkey.fab.bake import _path, _same_stroke, bake, clean
-from easyeda_monkey.fab.paths import Pose, Vertex, native_path
-from easyeda_monkey.fab.virtual import KEYS, _passive
+from easyeda_powertoys import Project
+from easyeda_powertoys.fab import FabView, Item
+from easyeda_powertoys.fab.bake import _path, _same_stroke, bake, clean
+from easyeda_powertoys.fab.paths import Pose, Vertex, native_path
+from easyeda_powertoys.fab.virtual import KEYS, _passive
 
 
 def test_cathode_and_pin_one_are_distinct():
@@ -94,7 +94,7 @@ def test_only_exact_tool_records_can_be_removed(tmp_path):
 def test_drawing_write_requires_matching_local_client(tmp_path):
     from types import SimpleNamespace
 
-    from easyeda_monkey.fab.bake import Drawing
+    from easyeda_powertoys.fab.bake import Drawing
 
     edit = Drawing(None, "P", {}, [], set(), {})
     for mode, matched in (("ONLINE", True), ("HALF_OFFLINE", False)):

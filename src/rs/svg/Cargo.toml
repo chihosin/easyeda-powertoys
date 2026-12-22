@@ -1,5 +1,5 @@
 [package]
-name = "easyeda-monkey-svg"
+name = "easyeda-powertoys-svg"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,8 +11,8 @@ workspace = true
 
 [dependencies]
 serde_json.workspace = true
-easyeda-monkey-core.workspace = true
-easyeda-monkey-fab.workspace = true
+easyeda-powertoys-core.workspace = true
+easyeda-powertoys-fab.workspace = true
 serde.workspace = true
 base64 = "0.22"
 roxmltree = "0.21"

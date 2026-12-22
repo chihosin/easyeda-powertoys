@@ -5,7 +5,7 @@ from pathlib import Path
 from runpy import run_path
 
 import pytest
-from easyeda_monkey import (
+from easyeda_powertoys import (
     AmbiguousLookupError,
     EasyEDADesign,
     EasyEDASchematic,

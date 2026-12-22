@@ -1,4 +1,4 @@
-use easyeda_monkey_core::{Error, Project, Result};
+use easyeda_powertoys_core::{Error, Project, Result};
 fn main() -> Result<()> {
     let path = std::env::args_os()
         .nth(1)

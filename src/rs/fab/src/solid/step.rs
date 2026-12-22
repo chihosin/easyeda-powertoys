@@ -136,7 +136,7 @@ pub(super) fn write(scene: &Scene, schema: &str) -> Result<Vec<u8>> {
     };
     let mut s = Step {
         text: format!(
-            "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('PCB assembly'),'2;1');\nFILE_NAME('board.step','2000-01-01T00:00:00',(''),(''),'EasyEDA Monkey','EasyEDA Monkey','');\nFILE_SCHEMA(('{ap}'));\nENDSEC;\nDATA;\n"
+            "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('PCB assembly'),'2;1');\nFILE_NAME('board.step','2000-01-01T00:00:00',(''),(''),'EasyEDA PowerToys','EasyEDA PowerToys','');\nFILE_SCHEMA(('{ap}'));\nENDSEC;\nDATA;\n"
         ),
         n: 0,
     };

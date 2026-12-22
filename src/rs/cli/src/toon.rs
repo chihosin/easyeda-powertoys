@@ -1,8 +1,8 @@
 //! Toon presets, external assembly variants and projection publication.
 use super::*;
 use crate::artifacts::write_file;
-use easyeda_monkey_core::decode_json;
-use easyeda_monkey_fab::{
+use easyeda_powertoys_core::decode_json;
+use easyeda_powertoys_fab::{
     assembly::Plan,
     solid::{
         self,
@@ -10,7 +10,7 @@ use easyeda_monkey_fab::{
     },
     virtual_layers::KEYS,
 };
-use easyeda_monkey_svg::{
+use easyeda_powertoys_svg::{
     illustration::{Projection, ProjectionStyle, kind},
     write_svg_assembly,
 };
@@ -690,7 +690,7 @@ impl Inputs<'_> {
             self.uuid,
             font,
             digest(include_bytes!(
-                "../../../../src/py/easyeda_monkey/fab/newstroke.json"
+                "../../../../src/py/easyeda_powertoys/fab/newstroke.json"
             )),
             hash,
             name,

@@ -3,7 +3,7 @@
 Load the full board from the .eprj3 manifest in a separate project directory. Names default to saved PCB net names. Select a naming convention at load time for legacy reports that rely on anonymous net names.
 
 ```python
-from easyeda_monkey import EasyEDAPcb as KiCadPcb
+from easyeda_powertoys import EasyEDAPcb as KiCadPcb
 
 board = KiCadPcb.from_file("copy/design.eprj3", net_names="kicad")
 for track in board.segments:
@@ -29,7 +29,7 @@ receipt = board.save_copy(
 )
 ```
 
-By default, title and description go into native META. Board names must also match the filename and manifest. Verify persisted records because the client may omit descriptions. Other custom properties, paper settings, title blocks, drill legends, additional drawings and assembly plans live under easyeda_monkey.boards in the manifest, keyed by board UUID. These support SDK round trips. Editor display and production use are unverified. Manage additional graphics with add_object and remove_object. For native assembly graphics, use `board.bake_virtual_layers({"layers": ["PIN1_TOP"]})`, inspect preview, call write_copy in a new directory and verify readback with easyeda_monkey.fab.bake.verify_drawing.
+By default, title and description go into native META. Board names must also match the filename and manifest. Verify persisted records because the client may omit descriptions. Other custom properties, paper settings, title blocks, drill legends, additional drawings and assembly plans live under easyeda_monkey.boards in the manifest, keyed by board UUID. These support SDK round trips. Editor display and production use are unverified. Manage additional graphics with add_object and remove_object. For native assembly graphics, use `board.bake_virtual_layers({"layers": ["PIN1_TOP"]})`, inspect preview, call write_copy in a new directory and verify readback with easyeda_powertoys.fab.bake.verify_drawing.
 
 ## Custom properties only
 

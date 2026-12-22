@@ -6,8 +6,8 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from easyeda_monkey import Project
-from easyeda_monkey.library import Library, load_bundle
+from easyeda_powertoys import Project
+from easyeda_powertoys.library import Library, load_bundle
 
 
 def compare(executable, path):

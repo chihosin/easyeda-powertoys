@@ -1,9 +1,9 @@
 """Layer-aware search before placement and after fabrication."""
 
 import pytest
-from easyeda_monkey import geometry, route_checks
-from easyeda_monkey.copper import CopperBoard
-from easyeda_monkey.design import MIL, Design
+from easyeda_powertoys import geometry, route_checks
+from easyeda_powertoys.copper import CopperBoard
+from easyeda_powertoys.design import MIL, Design
 from shapely import Point, box
 
 
@@ -77,7 +77,7 @@ def test_query_physical_fill_keeps_hole_and_rejects_invalid_layer():
 
 
 def test_saved_comparison_separates_only_host_revision_fields():
-    from easyeda_monkey import candidate
+    from easyeda_powertoys import candidate
 
     before = layout()
     before.doc[0][1].update(version="1", client="old", updateTime=7)
@@ -102,7 +102,7 @@ def test_saved_comparison_separates_only_host_revision_fields():
 
 
 def test_saved_comparison_rejects_locked_route_change():
-    from easyeda_monkey import candidate
+    from easyeda_powertoys import candidate
 
     before = layout()
     before.doc[-1][1]["locked"] = True
@@ -113,7 +113,7 @@ def test_saved_comparison_rejects_locked_route_change():
 
 
 def test_reference_obstacles_resolve_crossings_and_holes_but_not_isolated_voids():
-    from easyeda_monkey.copper import Via
+    from easyeda_powertoys.copper import Via
 
     board = CopperBoard.from_design(layout(), [])
     board.zones.append(("G", 2, box(0, 0, 8, 6).difference(box(0, 1.5, 7, 2.5))))
@@ -217,7 +217,7 @@ def route_rules():
 
 
 def test_pro_diameters_are_not_source_radii():
-    from easyeda_monkey.electrical import route_sizes
+    from easyeda_powertoys.electrical import route_sizes
 
     d = layout()
     d.doc.append(
@@ -252,7 +252,7 @@ def test_pro_diameters_are_not_source_radii():
 
 
 def test_unresolved_sizes_cannot_approve_a_candidate():
-    from easyeda_monkey.electrical import route_sizes
+    from easyeda_powertoys.electrical import route_sizes
 
     for key, value in (("unit", "mil"), ("isSetDefault", False), ("form", {})):
         rules = route_rules()

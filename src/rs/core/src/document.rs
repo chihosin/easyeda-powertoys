@@ -1,6 +1,6 @@
 //! Read-only views resolve active rows without detaching them from their sources.
 use crate::{Error, Error::Invalid, Project, Result, Stream};
-use easyeda_monkey_contracts::{Document, Source};
+use easyeda_powertoys_contracts::{Document, Source};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};

@@ -1,8 +1,8 @@
 import math
 
 import pytest
-from easyeda_monkey.design import physical_pad
-from easyeda_monkey.fab.paths import Pose, aperture
+from easyeda_powertoys.design import physical_pad
+from easyeda_powertoys.fab.paths import Pose, aperture
 
 MIL = 0.0254
 
@@ -74,8 +74,12 @@ def test_ellipse_path_and_bad_radius():
 
 
 def test_source_ownership_and_partial_geometry(tmp_path):
-    from easyeda_monkey import AmbiguousLookupError, EasyEDAPcb, IncompleteGeometryError
-    from easyeda_monkey.eprj3 import compact
+    from easyeda_powertoys import (
+        AmbiguousLookupError,
+        EasyEDAPcb,
+        IncompleteGeometryError,
+    )
+    from easyeda_powertoys.eprj3 import compact
 
     path = tmp_path / "board.eprj3"
     path.write_text(
@@ -135,7 +139,7 @@ def test_source_ownership_and_partial_geometry(tmp_path):
     ("width", "height", "radius", "diameter"), [(100, 60, 12, 7.2), (80, 120, 50, 40)]
 )
 def test_pro_41128_measured_roundrect(width, height, radius, diameter):
-    from easyeda_monkey.fab.paths import film_spec
+    from easyeda_powertoys.fab.paths import film_spec
 
     spec = {"padType": "RECT", "width": width, "height": height, "radius": radius}
     assert film_spec(spec)["radius"] == pytest.approx(diameter / 2)
@@ -143,7 +147,7 @@ def test_pro_41128_measured_roundrect(width, height, radius, diameter):
 
 
 def test_pro_41128_ellipse_and_nominal_land_are_distinct():
-    from easyeda_monkey.fab.paths import PlacedPad
+    from easyeda_powertoys.fab.paths import PlacedPad
 
     p = PlacedPad(
         "",

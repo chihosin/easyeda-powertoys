@@ -2,8 +2,8 @@
 mod assets;
 mod table;
 use super::{Options, esc, f, write_svg_board};
-use easyeda_monkey_core::{DocumentView, Error::Invalid, Item, Project, Result};
-use easyeda_monkey_fab::{FabView, paths::bounds};
+use easyeda_powertoys_core::{DocumentView, Error::Invalid, Item, Project, Result};
+use easyeda_powertoys_fab::{FabView, paths::bounds};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 pub struct Drawing {

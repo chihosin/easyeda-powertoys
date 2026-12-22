@@ -5,8 +5,8 @@ from pathlib import Path
 from runpy import run_path
 
 import pytest
-from easyeda_monkey import EasyEDADesign, NetlistError
-from easyeda_monkey.eprj3 import compact
+from easyeda_powertoys import EasyEDADesign, NetlistError
+from easyeda_powertoys.eprj3 import compact
 
 _samples = run_path(str(Path(__file__).parents[1] / "test_schematic.py"))
 

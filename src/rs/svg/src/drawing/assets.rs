@@ -1,7 +1,7 @@
 //! Rebuild static paths with literal colors. Never emit raw embedded XML or styles.
 use super::{coords, esc};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use easyeda_monkey_core::{Project, Result};
+use easyeda_powertoys_core::{Project, Result};
 use std::collections::BTreeMap;
 
 fn static_svg(encoded: &str) -> Option<(String, String)> {

@@ -7,8 +7,8 @@ import sys
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-from easyeda_monkey import Project
-from easyeda_monkey.native_cli import native_display, native_index
+from easyeda_powertoys import Project
+from easyeda_powertoys.native_cli import native_display, native_index
 
 from . import pcb
 from .output import publish
@@ -23,7 +23,7 @@ def build_info():
             optional[name] = None
     return {
         "easyeda-cruncher": version("easyeda-cruncher"),
-        "easyeda-monkey": version("easyeda-monkey"),
+        "easyeda-powertoys": version("easyeda-powertoys"),
         "python": sys.version.split()[0],
         "native-index": "EPRJ3 folder, index v1 (.epcb2, .esch2, .ecfg, .eins)",
         "optional": optional,
@@ -157,7 +157,7 @@ def main(argv=None):
 
     try:
         if args.command == "vdoc" or getattr(args, "pcb_action", None) == "clean":
-            from easyeda_monkey import EasyEDAError
+            from easyeda_powertoys import EasyEDAError
 
             from .vdoc import dispatch
 
@@ -171,7 +171,7 @@ def main(argv=None):
             args.command in {"desktop", "daemon", "plugin"}
             or getattr(args, "pcb_action", None) == "focus"
         ):
-            from easyeda_monkey import EasyEDAError
+            from easyeda_powertoys import EasyEDAError
 
             from .workstation import dispatch
 
@@ -182,11 +182,11 @@ def main(argv=None):
             except ModuleNotFoundError as error:
                 if error.name != "shapely":
                     raise
-                return failure("MISSING_EXTRA", "Install easyeda-monkey[design].")
+                return failure("MISSING_EXTRA", "Install easyeda-powertoys[design].")
             print(json.dumps(result, ensure_ascii=False, allow_nan=False))
             return 0
         if args.command in {"project", "sch"}:
-            from easyeda_monkey import EasyEDAError
+            from easyeda_powertoys import EasyEDAError
 
             from .schematic import dispatch
 
@@ -210,7 +210,7 @@ def main(argv=None):
                 print(json.dumps(dispatch(args), ensure_ascii=False, allow_nan=False))
             except (ModuleNotFoundError, ImportError) as error:
                 return failure(
-                    "MISSING_EXTRA", f"Install easyeda-monkey[solid]. {error}"
+                    "MISSING_EXTRA", f"Install easyeda-powertoys[solid]. {error}"
                 )
             except (GEOSException, ArithmeticError) as error:
                 return failure("INVALID_PROJECT", error)
@@ -221,7 +221,7 @@ def main(argv=None):
             print(json.dumps(dispatch(args), ensure_ascii=False, allow_nan=False))
             return 0
         if args.command in {"native-fab", "export"}:
-            from easyeda_monkey import EasyEDAError
+            from easyeda_powertoys import EasyEDAError
 
             from .production import dispatch
 
@@ -232,7 +232,7 @@ def main(argv=None):
             except ModuleNotFoundError as error:
                 if error.name not in ("shapely", "gerbonara"):
                     raise
-                return failure("MISSING_EXTRA", "Install easyeda-monkey[design,films].")
+                return failure("MISSING_EXTRA", "Install easyeda-powertoys[design,films].")
             print(json.dumps(result, ensure_ascii=False, allow_nan=False))
             return 0
         if args.command in {"design", "dr", "design-review", "megamaid"}:
@@ -250,7 +250,7 @@ def main(argv=None):
             args.command in {"lib-extract", "health", "project-lib"}
             or getattr(args, "pcb_action", None) == "embed-models"
         ):
-            from easyeda_monkey import EasyEDAError
+            from easyeda_powertoys import EasyEDAError
 
             from .library import dispatch
 
@@ -266,9 +266,9 @@ def main(argv=None):
             except ModuleNotFoundError as error:
                 if error.name != "shapely":
                     raise
-                return failure("MISSING_EXTRA", "Install easyeda-monkey[design].")
+                return failure("MISSING_EXTRA", "Install easyeda-powertoys[design].")
             except RuntimeError as error:
-                from easyeda_monkey import EasyEDAError
+                from easyeda_powertoys import EasyEDAError
 
                 if isinstance(error, EasyEDAError):
                     return failure(error.code, error)
@@ -279,7 +279,7 @@ def main(argv=None):
             )
             result = edit.preview()
             if args.apply:
-                from easyeda_monkey import EasyEDAError
+                from easyeda_powertoys import EasyEDAError
 
                 from .display import apply_display
 
@@ -288,7 +288,7 @@ def main(argv=None):
                 except EasyEDAError as error:
                     return failure(error.code, error)
         elif args.command == "session-check":
-            from easyeda_monkey import Client, EasyEDAError
+            from easyeda_powertoys import Client, EasyEDAError
 
             from .desktop import check_session
 
@@ -307,7 +307,7 @@ def main(argv=None):
         sys.stdout.buffer.write(data)
         return 0
     except RuntimeError as error:
-        from easyeda_monkey import EasyEDAError
+        from easyeda_powertoys import EasyEDAError
 
         if isinstance(error, EasyEDAError):
             return failure(error.code, error)

@@ -6,7 +6,7 @@ from importlib import metadata
 from pathlib import Path
 
 import pytest
-from easyeda_monkey import Project
+from easyeda_powertoys import Project
 
 
 def run(exe, *args, status=0):
@@ -27,7 +27,7 @@ def run(exe, *args, status=0):
 
 def test_installed_versions_and_help(command):
     info = json.loads(run(command, "--build-info"))
-    for dist in ("easyeda-cruncher", "easyeda-monkey"):
+    for dist in ("easyeda-cruncher", "easyeda-powertoys"):
         assert info[dist] == metadata.version(dist)
     assert "EPRJ3" in info["native-index"]
     assert "gerbonara" in info["optional"]
@@ -106,22 +106,22 @@ sys.addaudithook(audit)
 try:
     runpy.run_module("easyeda_cruncher", run_name="__main__")
 finally:
-    assert not {'easyeda_monkey.client', 'easyeda_monkey._desktop',
-                'easyeda_monkey.routing'} & sys.modules.keys()
+    assert not {'easyeda_powertoys.client', 'easyeda_powertoys._desktop',
+                'easyeda_powertoys.routing'} & sys.modules.keys()
 """
     for args in (["version"], ["native-index", "--path", manifest, "--net", "n"]):
         assert run(sys.executable, "-IB", "-c", code, *args)
 
 
 def test_shared_install_contract(command, manifest):
-    import easyeda_monkey as sdk
-    from easyeda_monkey.native_cli import native_display, native_index
+    import easyeda_powertoys as sdk
+    from easyeda_powertoys.native_cli import native_display, native_index
 
-    assert sdk.__version__ == metadata.version("easyeda-monkey")
+    assert sdk.__version__ == metadata.version("easyeda-powertoys")
     p = Project.read(manifest)
     expected = native_display(p, digest=p.digest, net="n", expected="on")
     assert expected.updates()
-    for cli in (command, command.with_name("easyeda_monkey")):
+    for cli in (command, command.with_name("easyeda-powertoys")):
         args = ("native-index", "--path", manifest)
         assert json.loads(run(cli, *args)) == native_index(p)
         assert json.loads(run(cli, *args, "--net", "n")) == native_index(p, net="n")

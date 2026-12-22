@@ -16,11 +16,11 @@ sha2.workspace = true
 base64 = "0.22"
 serde_json.workspace = true
 clap.workspace = true
-easyeda-monkey-core.workspace = true
-easyeda-monkey-contracts.workspace = true
+easyeda-powertoys-core.workspace = true
+easyeda-powertoys-contracts.workspace = true
 
-easyeda-monkey-fab.workspace = true
-easyeda-monkey-svg.workspace = true
+easyeda-powertoys-fab.workspace = true
+easyeda-powertoys-svg.workspace = true
 serde.workspace = true
 tempfile.workspace = true
 [target.'cfg(any(target_vendor = "apple", target_os = "linux"))'.dependencies]

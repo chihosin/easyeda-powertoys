@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 
 IMPORT = "from kicad_monkey import KiCadPcb"
-ALIAS = "from easyeda_monkey import EasyEDAPcb as KiCadPcb"
+ALIAS = "from easyeda_powertoys import EasyEDAPcb as KiCadPcb"
 
 
 def digest(data):
@@ -175,7 +175,7 @@ def replay(
             (folder / "script.diff").write_text("".join(delta), encoding="utf-8")
             (folder / "candidate.py").write_bytes(program)
             review = audit(original, program, script["allow"])
-            sdk = "easyeda_monkey" if review["entry_edits"] else "kicad_monkey"
+            sdk = "easyeda_powertoys" if review["entry_edits"] else "kicad_monkey"
             runtime = probe(environment, [sdk] + (["shapely"] if name == "K2" else []))
             record = {
                 "status": runtime["status"],

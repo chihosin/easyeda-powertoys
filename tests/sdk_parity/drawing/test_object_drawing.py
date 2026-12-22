@@ -5,7 +5,7 @@ from runpy import run_path
 from xml.etree import ElementTree as ET
 
 import pytest
-from easyeda_monkey import (
+from easyeda_powertoys import (
     Drawing,
     EasyEDADesign,
     EasyEDALibrary,
@@ -200,7 +200,7 @@ def test_footprint_resource_and_layer_diagnostics(tmp_path):
 
 
 def test_render_schematic_string_selects_exact_occurrence(tmp_path):
-    from easyeda_monkey import render_schematic_svg
+    from easyeda_powertoys import render_schematic_svg
 
     src = fixture(tmp_path)
     page = tmp_path / "root.esch2"
@@ -249,7 +249,7 @@ def test_render_schematic_string_selects_exact_occurrence(tmp_path):
 
 
 def test_render_symbol_string_shared_options(tmp_path):
-    from easyeda_monkey import SymbolRenderOptions, render_symbol_svg
+    from easyeda_powertoys import SymbolRenderOptions, render_symbol_svg
 
     p = library["project"](tmp_path / "source")
     src = p.manifest.parent / "pcb/board.epcb2"

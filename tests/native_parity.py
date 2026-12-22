@@ -8,8 +8,8 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from easyeda_monkey import Project
-from easyeda_monkey.eprj3 import compact, decode
+from easyeda_powertoys import Project
+from easyeda_powertoys.eprj3 import compact, decode
 
 
 def capture(command, manifest, args, status):
@@ -30,7 +30,7 @@ def capture(command, manifest, args, status):
 
 
 def verify(rust, path, *args, status=0):
-    python = Path(sys.executable).with_name("easyeda_monkey")
+    python = Path(sys.executable).with_name("easyeda-powertoys")
     expected = capture(python, path, args, status)
     assert capture(rust, path, args, status) == expected, (path, args)
     return json.loads(expected) if status == 0 else expected

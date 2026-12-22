@@ -4,7 +4,7 @@ import json
 from collections import Counter
 
 import pytest
-from easyeda_monkey.layout import _outline
+from easyeda_powertoys.layout import _outline
 
 
 def read(data):
@@ -66,7 +66,7 @@ def test_matching_edge_count_does_not_hide_missing_or_interior_edges():
 
 
 def test_native_strokes_keep_arcs_and_report_an_unknown_tail():
-    from easyeda_monkey.layout_render import _strokes
+    from easyeda_powertoys.layout_render import _strokes
 
     paths = {
         "polyline": [1, 2, "L", 3, 4, 4, 5],

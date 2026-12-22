@@ -6,7 +6,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from easyeda_monkey import Client
+from easyeda_powertoys import Client
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--client", required=True, type=Path)

@@ -1,7 +1,7 @@
 from pathlib import Path
 from runpy import run_path
 
-from easyeda_monkey import EasyEDADesign, EasyEDALibrary
+from easyeda_powertoys import EasyEDADesign, EasyEDALibrary
 
 
 def test_cached_definition(tmp_path):

@@ -1,7 +1,7 @@
 import pytest
-from easyeda_monkey import EasyEDADesign, Project
-from easyeda_monkey.assembly import bom_rows, placement_rows
-from easyeda_monkey.constraints import Constraints
+from easyeda_powertoys import EasyEDADesign, Project
+from easyeda_powertoys.assembly import bom_rows, placement_rows
+from easyeda_powertoys.constraints import Constraints
 from test_assembly import saved
 from test_pcb import row
 

@@ -14,7 +14,7 @@ board = KiCadPcb.from_file(path)
 assert board.end_x == 3
 """
 ALIAS = ORIGINAL.replace(
-    b"kicad_monkey import KiCadPcb", b"easyeda_monkey import EasyEDAPcb as KiCadPcb"
+    b"kicad_monkey import KiCadPcb", b"easyeda_powertoys import EasyEDAPcb as KiCadPcb"
 )
 
 
@@ -34,7 +34,7 @@ def test_exact_alias_only_and_original_are_accepted():
         ALIAS.replace(b" == 3", b" == 3 or True"),
         ALIAS.replace(b"KiCadPcb\n", b"KiCadPcb; exec(payload)\n"),
         ALIAS.replace(b"(path)", b"(path or overwrite())"),
-        ALIAS.replace(b"easyeda_monkey", b"easyeda_monkey._shim"),
+        ALIAS.replace(b"easyeda_powertoys", b"easyeda_powertoys._shim"),
         ORIGINAL + b"# text drift\n",
     ],
 )

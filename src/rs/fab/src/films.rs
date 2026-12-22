@@ -3,7 +3,7 @@ use crate::{
     FabView, Item,
     paths::{Path, Vertex, bounds},
 };
-use easyeda_monkey_core::{Error::Invalid, Result};
+use easyeda_powertoys_core::{Error::Invalid, Result};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write,
@@ -233,14 +233,14 @@ pub fn write_gerber_at(
     origin: [f64; 2],
     updated_ms: Option<u64>,
 ) -> Result<String> {
-    let mut out = "G04 EasyEDA Monkey*\n%FSLAX46Y46*%\n%MOMM*%\n".to_owned();
+    let mut out = "G04 EasyEDA PowerToys*\n%FSLAX46Y46*%\n%MOMM*%\n".to_owned();
     if x2 {
         let polarity = if layer.role == "SOLDERMASK" {
             "Negative"
         } else {
             "Positive"
         };
-        writeln!(out,"%TF.GenerationSoftware,EasyEDA-Monkey,EasyEDA-Monkey*%\n%TF.FileFunction,{}*%\n%TF.FilePolarity,{polarity}*%",layer.function).unwrap();
+        writeln!(out,"%TF.GenerationSoftware,EasyEDA-PowerToys,EasyEDA-PowerToys*%\n%TF.FileFunction,{}*%\n%TF.FilePolarity,{polarity}*%",layer.function).unwrap();
         out.push_str("%TF.SameCoordinates*%\n");
         if let Some(ms) = updated_ms {
             writeln!(out, "%TF.CreationDate,{}*%", crate::ipc2581::date(ms)?).unwrap();

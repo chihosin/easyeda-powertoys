@@ -16,7 +16,7 @@ uv run --python 3.12 --no-project python -IB tools/artifacts.py "$stage"
 cp "${CARGO_TARGET_DIR:-target}/release/easyeda-cruncher-cli" "$stage/"
 if [[ -f "$stage/.gitignore" ]]; then rm "$stage/.gitignore"; fi
 cp LICENSE NOTICE.md "$stage/"
-cp src/py/easyeda_monkey/fab/NOTICE.txt "$stage/NEWSTROKE.txt"
+cp src/py/easyeda_powertoys/fab/NOTICE.txt "$stage/NEWSTROKE.txt"
 cargo metadata --locked --format-version 1 | uv run --no-project --python 3.12 python -IB tools/notices.py "$stage"
 (
     cd "$stage"
@@ -26,7 +26,7 @@ cargo metadata --locked --format-version 1 | uv run --no-project --python 3.12 p
 uv run --no-project --python 3.12 python -IB - "$stage" "$1" <<'PY'
 import sys
 sys.path.insert(0, "src/py")
-from easyeda_monkey.transaction import publish_directory
+from easyeda_powertoys.transaction import publish_directory
 publish_directory(*sys.argv[1:])
 PY
 test ! -d "$stage"

@@ -9,7 +9,7 @@ import argparse
 import json
 from pathlib import Path
 
-from easyeda_monkey import EasyEDADesign
+from easyeda_powertoys import EasyEDADesign
 
 
 def collect_inputs(design: EasyEDADesign):

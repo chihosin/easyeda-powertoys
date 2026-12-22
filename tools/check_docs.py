@@ -10,14 +10,14 @@ import sys
 from pathlib import Path
 
 from easyeda_cruncher._cli import parser
-from easyeda_monkey import skill_path
+from easyeda_powertoys import skill_path
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
     cli = parser()
-    sdk = Path(sys.executable).with_name("easyeda_monkey")
+    sdk = Path(sys.executable).with_name("easyeda-powertoys")
     native = os.environ["ECR_NATIVE"]
     help_cache = {}
     pages = set(ROOT.glob("*.md"))
@@ -32,7 +32,7 @@ def main():
         pages.update((ROOT / folder).glob("*.md"))
     pages.update((ROOT / "docs/sdk").glob("*.md"))
     pages.update((ROOT / "engineering/plans").rglob("*.md"))
-    local = ROOT / "src/py/easyeda_monkey/skills/easyeda-monkey"
+    local = ROOT / "src/py/easyeda_powertoys/skills/easyeda-powertoys"
     installed = Path(skill_path()).parent
     for path in local.rglob("*.md"):
         assert path.read_bytes() == (installed / path.relative_to(local)).read_bytes()
@@ -41,7 +41,7 @@ def main():
     for path in sorted(pages):
         doc = path.read_text()
         assert not re.search(
-            r"/Users/|/home/runner/|docs/plans/|packages/easyeda_monkey/", doc
+            r"/Users/|/home/runner/|docs/plans/|packages/easyeda_powertoys/", doc
         ), path
         assert doc.count("```") % 2 == 0, path
         for link in re.findall(r"\]\(([^)]+)\)", doc):
@@ -64,7 +64,7 @@ def main():
                     (
                         "ecr ",
                         "easyeda-cruncher ",
-                        "easyeda_monkey ",
+                        "easyeda-powertoys ",
                         "easyeda-kitherm ",
                         "target/release/easyeda-cruncher-cli ",
                         '"$BIN" ',
@@ -84,7 +84,7 @@ def main():
                         except SystemExit as exc:
                             raise AssertionError((path, line)) from exc
                     continue
-                program = str(sdk) if exe == "easyeda_monkey" else native
+                program = str(sdk) if exe == "easyeda-powertoys" else native
                 if exe == "easyeda-kitherm":
                     program = os.environ.get(
                         "EASYEDA_KITHERM_BIN", str(sdk.with_name(exe))

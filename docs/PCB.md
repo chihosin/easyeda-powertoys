@@ -1,11 +1,11 @@
 # Query PCBs, check rules and preview edits
 
-Use `easyeda-monkey[design]` for physical geometry. Get the manifest, board UUID, reference and net from the [project index](native.md) and export them as `MANIFEST`, `BOARD`, `REF` and `NET`.
+Use `easyeda-powertoys[design]` for physical geometry. Get the manifest, board UUID, reference and net from the [project index](native.md) and export them as `MANIFEST`, `BOARD`, `REF` and `NET`.
 
 ```python
 from os import environ
-from easyeda_monkey import Project
-from easyeda_monkey.pcb import PCB
+from easyeda_powertoys import Project
+from easyeda_powertoys.pcb import PCB
 
 project = Project.read(environ["MANIFEST"])
 pcb = PCB(project, environ["BOARD"])
@@ -36,12 +36,12 @@ Lengths sum straight and arc centerlines on both outer layers, including branche
 - `pcb.props([ref], expected_digest=project.digest, set_props=values)` supports `delete`, `show`, `hide` and expected values `expected`. Use `None` to require an absent property. Library links, identity and assembly controls are protected. Duplicate keys, stale values, locks and conflicting actions fail.
 - `pcb.place_silk([ref], expected_digest=project.digest, offset_mm=(0, -0.1))` moves visible references. Optional `angle` sets an absolute angle. Preserve font, mirror and layer. `preview()` shows actions in native field names and units.
 - Edit single-board projects only. `updates()` rechecks the digest and returns file bytes. `write_copy(destination, client=client)` validates format and writes a new copy. The [workflow CLI](../packages/easyeda_cruncher/README.md) handles reopening and DRC comparison.
-- PCB-only edits can break schematic synchronization. Use `easyeda_monkey.linked.linked_properties(project, refs, expected_digest=project.digest, set_props=values)` for shared properties. Require unique UID and reference matches on both sides. Set, delete and check previous values while each document controls visibility. Inspect `actions` and `schematic_actions` in the preview.
+- PCB-only edits can break schematic synchronization. Use `easyeda_powertoys.linked.linked_properties(project, refs, expected_digest=project.digest, set_props=values)` for shared properties. Require unique UID and reference matches on both sides. Set, delete and check previous values while each document controls visibility. Inspect `actions` and `schematic_actions` in the preview.
 
 ## Rust queries
 
 ```sh
-cargo run --locked --release -p easyeda-monkey-core --example saved_design -- "$MANIFEST" "$BOARD"
+cargo run --locked --release -p easyeda-powertoys-core --example saved_design -- "$MANIFEST" "$BOARD"
 ```
 
 `Project::pcb(board)` returns poses, pads, slots, holes, layers, objects and properties. `Pcb::pads(reference, net, layer)` combines filters. `Pcb::preview_silk(reference, digest, offset_mm, angle_deg)` checks digests and component, layer and record locks for in-memory preview only. `Project::rules(board, net, peer, regions)` returns rules and measurements. See [native design](NativeDesign.md) for candidates and actual fills.

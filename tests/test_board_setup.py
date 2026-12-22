@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 
 import pytest
-from easyeda_monkey._desktop import EasyEDAError
-from easyeda_monkey.board_setup import _observations, _validate, read_board_setup
+from easyeda_powertoys._desktop import EasyEDAError
+from easyeda_powertoys.board_setup import _observations, _validate, read_board_setup
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "led-board.json"
 

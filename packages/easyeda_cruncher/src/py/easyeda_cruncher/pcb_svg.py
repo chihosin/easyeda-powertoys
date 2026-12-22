@@ -6,11 +6,11 @@ import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from easyeda_monkey import Project
-from easyeda_monkey.eprj3 import decode
-from easyeda_monkey.fab import FabView
-from easyeda_monkey.fab.svg import write_svg_board
-from easyeda_monkey.transaction import publish_directory
+from easyeda_powertoys import Project
+from easyeda_powertoys.eprj3 import decode
+from easyeda_powertoys.fab import FabView
+from easyeda_powertoys.fab.svg import write_svg_board
+from easyeda_powertoys.transaction import publish_directory
 
 from .workstation import bind_parser, bound_board
 

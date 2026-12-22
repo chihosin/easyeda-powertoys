@@ -167,7 +167,7 @@ ALTERNATIVES = {
     "SDK14": "schematic.Schematic reads saved sheets and locates properties by native record.",
     "SDK15": "library.Library reads embedded definitions and checks bindings. Keep the original converter for standalone libraries.",
     "SDK16": "drawing.Drawing renders native drawings. Use the original tools for KiCad recordings and drawing sheets.",
-    "SDK17": "importlib.metadata.version('easyeda-monkey') returns the independent distribution version.",
+    "SDK17": "importlib.metadata.version('easyeda-powertoys') returns the independent distribution version.",
 }
 
 DEEP = {

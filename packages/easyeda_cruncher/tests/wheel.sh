@@ -13,10 +13,10 @@ cd "$run"
 uv venv --python 3.12 --no-project env
 py="$run/env/bin/python"
 shasum -a 256 dist/*.whl
-uv pip install --no-index --python "$py" dist/easyeda_monkey-*.whl
+uv pip install --no-index --python "$py" dist/easyeda_powertoys-*.whl
 uv pip check --python "$py"
 env -i HOME="$run" PATH="" "$py" -IB - base "$run/dist" "$sdk" "$package" < "$sdk/tests/install_probe.py"
-uv pip install --python "$py" dist/easyeda_cruncher-*.whl dist/easyeda_monkey-*.whl
+uv pip install --python "$py" dist/easyeda_cruncher-*.whl dist/easyeda_powertoys-*.whl
 uv pip check --python "$py"
 env -i HOME="$run" PATH="" "$py" -IB - workflow "$run/dist" "$sdk" "$package" < "$sdk/tests/install_probe.py"
 uv pip install --python "$py" pytest

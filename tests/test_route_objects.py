@@ -1,8 +1,8 @@
 from dataclasses import replace
 
 import pytest
-from easyeda_monkey import EasyEDADesign, NetRef, Segment, Via
-from easyeda_monkey.eprj3 import Stream
+from easyeda_powertoys import EasyEDADesign, NetRef, Segment, Via
+from easyeda_powertoys.eprj3 import Stream
 from test_assembly import saved
 
 
@@ -91,7 +91,7 @@ def test_block_wrong_net_at_pad_and_layer_lock(tmp_path):
 
 
 def test_batch_lifetime(tmp_path):
-    from easyeda_monkey.easyeda_design import StaleDesignError
+    from easyeda_powertoys.easyeda_design import StaleDesignError
 
     path = saved(tmp_path).manifest
     with EasyEDADesign.from_file(path) as d:

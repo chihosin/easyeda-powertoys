@@ -8,7 +8,7 @@ from importlib.metadata import version
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from easyeda_monkey.transaction import publish_directory
+from easyeda_powertoys.transaction import publish_directory
 from kitherm import project as P
 
 from .adapter import _read
@@ -104,7 +104,7 @@ def export_project(
             "native_check_sha256": data.check_sha256,
             "copper": data.copper,
             "kitherm": version("kitherm"),
-            "easyeda_monkey": version("easyeda-monkey"),
+            "easyeda_powertoys": version("easyeda-powertoys"),
             "easyeda_kitherm": version("easyeda-kitherm"),
             "layers": model.copper_layers(),
             "thickness_mm": model.thickness,

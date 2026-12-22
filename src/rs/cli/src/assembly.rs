@@ -1,6 +1,6 @@
 use crate::artifacts::{publish, strip_comments};
-use easyeda_monkey_core::{Error::Invalid, Project, Result, decode_json};
-use easyeda_monkey_fab::assembly::{
+use easyeda_powertoys_core::{Error::Invalid, Project, Result, decode_json};
+use easyeda_powertoys_fab::assembly::{
     BOM, CPL, Fit, JLC, PNP, Part, Plan, bom_rows, placement_rows, read_assembly,
 };
 use serde_json::{Value, json};

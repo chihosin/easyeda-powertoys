@@ -1,6 +1,6 @@
 //! Vector contour fitting and compositing of assembly mesh projections.
 use super::*;
-use easyeda_monkey_fab::solid::projection::{Band, Rings};
+use easyeda_powertoys_fab::solid::projection::{Band, Rings};
 
 pub fn kind(key: &str) -> Option<(&'static str, &'static str)> {
     for side in ["TOP", "BOTTOM"] {

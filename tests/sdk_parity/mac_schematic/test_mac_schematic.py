@@ -4,7 +4,7 @@ from pathlib import Path
 from runpy import run_path
 from xml.etree import ElementTree
 
-import easyeda_monkey as sdk
+import easyeda_powertoys as sdk
 import pytest
 
 

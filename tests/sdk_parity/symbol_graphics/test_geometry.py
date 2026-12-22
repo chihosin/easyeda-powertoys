@@ -1,5 +1,5 @@
 def test_upstream_graphic_bounds():
-    from easyeda_monkey import (
+    from easyeda_powertoys import (
         BoundingBox,
         SymArc,
         SymBezier,

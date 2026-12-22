@@ -3,12 +3,12 @@ use super::{
     paths::{Path, Vertex, aperture, native_path, profile},
     text,
 };
-use easyeda_monkey_core::{
+use easyeda_powertoys_core::{
     Error::Invalid,
     Project, Result,
     pcb::{MIL, Pose},
 };
-use easyeda_monkey_text::strokes;
+use easyeda_powertoys_text::strokes;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 

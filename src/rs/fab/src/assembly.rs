@@ -1,5 +1,5 @@
 //! Saved assembly. Native coordinates are canvas-relative mm, positive Y up.
-use easyeda_monkey_core::{
+use easyeda_powertoys_core::{
     Error::Invalid,
     Item, Project, Result,
     pcb::{Footprint, MIL},

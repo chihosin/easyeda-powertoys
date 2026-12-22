@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
-from easyeda_monkey import EasyEDADesign, EasyEDAProject, StaleDesignError
+from easyeda_powertoys import EasyEDADesign, EasyEDAProject, StaleDesignError
 
 
 def manifest(root: Path, boards, pcbs, pages=()):

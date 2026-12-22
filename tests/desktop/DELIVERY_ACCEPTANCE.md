@@ -13,7 +13,7 @@ Keep separate records for each project, assembly plan and delivery revision. Sav
 
 Record independent expectations before reading tool output. Repeated regressions on a known project do not qualify as new blind trials. List unknown fields, unverifiable drills, missing models, unsupported layer orders and host interfaces separately. Never grant automatic acceptance on that basis.
 
-See [project operations](../../packages/easyeda_cruncher/Desktop.md), [manufacturing readback](../../docs/Fabrication.md) and the [bundled guide](../../src/py/easyeda_monkey/skills/easyeda-monkey/SKILL.md) for tool usage.
+See [project operations](../../packages/easyeda_cruncher/Desktop.md), [manufacturing readback](../../docs/Fabrication.md) and the [bundled guide](../../src/py/easyeda_powertoys/skills/easyeda-powertoys/SKILL.md) for tool usage.
 
 ## Bind evidence to the revision
 

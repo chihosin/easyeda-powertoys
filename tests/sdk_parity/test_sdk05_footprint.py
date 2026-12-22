@@ -3,14 +3,14 @@
 from dataclasses import FrozenInstanceError
 
 import pytest
-from easyeda_monkey.footprint import (
+from easyeda_powertoys.footprint import (
     Footprint,
     FootprintPlacement,
     FootprintTransform,
     Property,
     rotate_point,
 )
-from easyeda_monkey.pcb_graphics import GrLine
+from easyeda_powertoys.pcb_graphics import GrLine
 
 
 @pytest.mark.parametrize("layer", ["F.Cu", "B.Cu"])
@@ -84,7 +84,7 @@ def test_variant_merge_and_bounds():
 
 
 def test_standalone_pad_frame_and_object_identity():
-    from easyeda_monkey.pad import Pad, PadShape, PadType
+    from easyeda_powertoys.pad import Pad, PadShape, PadType
 
     pad = Pad("1", PadType.SMD, PadShape.RECT, 2, -3, size_x=1, size_y=2)
     f = Footprint("SMD", layer="B.Cu", at_x=10, at_y=5, at_angle=90, pads=[pad])
@@ -97,7 +97,7 @@ def test_standalone_pad_frame_and_object_identity():
 def test_bottom_outline_and_property_resolution(tmp_path):
     import json
 
-    from easyeda_monkey import EasyEDADesign
+    from easyeda_powertoys import EasyEDADesign
 
     path = tmp_path / "local.eprj3"
     path.write_text(

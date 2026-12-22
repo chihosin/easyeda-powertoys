@@ -2,10 +2,10 @@ from pathlib import Path
 from runpy import run_path
 
 import pytest
-from easyeda_monkey import EasyEDADesign, Project
-from easyeda_monkey.schematic import Schematic
-from easyeda_monkey.schematic_graph import connection_key
-from easyeda_monkey.transaction import publish_copy
+from easyeda_powertoys import EasyEDADesign, Project
+from easyeda_powertoys.schematic import Schematic
+from easyeda_powertoys.schematic_graph import connection_key
+from easyeda_powertoys.transaction import publish_copy
 
 fixtures = run_path(str(Path(__file__).parents[2] / "test_schematic.py"))
 fixture = fixtures["fixture"]

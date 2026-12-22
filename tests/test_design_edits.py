@@ -1,7 +1,7 @@
 import pytest
-from easyeda_monkey import EasyEDADesign, Project
-from easyeda_monkey.easyeda_design import StaleDesignError
-from easyeda_monkey.eprj3 import Stream
+from easyeda_powertoys import EasyEDADesign, Project
+from easyeda_powertoys.easyeda_design import StaleDesignError
+from easyeda_powertoys.eprj3 import Stream
 from test_assembly import saved
 
 

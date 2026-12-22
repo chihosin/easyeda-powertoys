@@ -6,21 +6,26 @@ import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from easyeda_monkey import Project
-from easyeda_monkey.assembly import (
+from easyeda_powertoys import Project
+from easyeda_powertoys.assembly import (
     BOM_FIELDS,
     PNP_FIELDS,
     bom_rows,
     placement_rows,
     read_assembly,
 )
-from easyeda_monkey.eprj3 import decode
-from easyeda_monkey.fab import FabView
-from easyeda_monkey.fab.films import Layer, artwork_layers, write_excellon, write_gerber
-from easyeda_monkey.fab.ipc2581 import write_ipc2581
-from easyeda_monkey.fab.svg import write_svg_board
-from easyeda_monkey.fab.virtual import KEYS, virtual_view
-from easyeda_monkey.stackup import Stackup
+from easyeda_powertoys.eprj3 import decode
+from easyeda_powertoys.fab import FabView
+from easyeda_powertoys.fab.films import (
+    Layer,
+    artwork_layers,
+    write_excellon,
+    write_gerber,
+)
+from easyeda_powertoys.fab.ipc2581 import write_ipc2581
+from easyeda_powertoys.fab.svg import write_svg_board
+from easyeda_powertoys.fab.virtual import KEYS, virtual_view
+from easyeda_powertoys.stackup import Stackup
 
 from .assembly import _encode, _json, _plans, _publish, _safe_name
 from .pcb_svg import _names
@@ -323,7 +328,7 @@ def dispatch(args):
         for kind, data in write_excellon(view, origin=origin(drill)).items():
             files[f"gerbers/{stem}-{kind}.drl"] = data.encode()
     if want_micro:
-        from easyeda_monkey.fab.solid import Options, export_model
+        from easyeda_powertoys.fab.solid import Options, export_model
         from shapely.errors import GEOSException
 
         options = Options(

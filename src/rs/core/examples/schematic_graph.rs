@@ -1,4 +1,4 @@
-use easyeda_monkey_core::{Error, Project, Result};
+use easyeda_powertoys_core::{Error, Project, Result};
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let project = Project::read(

@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from easyeda_monkey import EasyEDADesign
+from easyeda_powertoys import EasyEDADesign
 
 
 def test_no_schematic_requires_explicit_failure():
@@ -57,7 +57,7 @@ def test_compilation_cache_is_local_to_design(tmp_path):
     ],
 )
 def test_stream_decoder_preserves_validation(line):
-    from easyeda_monkey.eprj3 import Stream
+    from easyeda_powertoys.eprj3 import Stream
 
     with pytest.raises(ValueError, match="bad:1"):
         Stream.parse(line.encode(), "bad")

@@ -1,7 +1,7 @@
 """Open the saved project and consume every physical network assignment."""
 
-from easyeda_monkey import Project
-from easyeda_monkey.eprj3 import decode
+from easyeda_powertoys import Project
+from easyeda_powertoys.eprj3 import decode
 
 
 def prepare(path, side):

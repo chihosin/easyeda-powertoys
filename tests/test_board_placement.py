@@ -1,5 +1,5 @@
 import pytest
-from easyeda_monkey import EasyEDADesign
+from easyeda_powertoys import EasyEDADesign
 from test_pcb import board
 
 
@@ -156,7 +156,7 @@ def test_branch_preserves_history_and_ignores_mutation_of_saved_views(tmp_path):
 
 
 def test_native_silk_weight_uses_numeric_bit(tmp_path):
-    from easyeda_monkey.eprj3 import Stream
+    from easyeda_powertoys.eprj3 import Stream
     from test_pcb import row
 
     p = board(
@@ -184,8 +184,8 @@ def test_native_silk_weight_uses_numeric_bit(tmp_path):
 
 
 def test_font_records_require_scope_and_rollback(tmp_path):
-    from easyeda_monkey.eprj3 import Stream, compact
-    from easyeda_monkey.fab import typeface
+    from easyeda_powertoys.eprj3 import Stream, compact
+    from easyeda_powertoys.fab import typeface
     from test_pcb import row
 
     p = board(

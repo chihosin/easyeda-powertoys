@@ -2,8 +2,8 @@ use crate::{
     artifacts::{publish, strip_comments, write_file},
     assembly::table,
 };
-use easyeda_monkey_core::{Error::Invalid, Project, Result, decode_json};
-use easyeda_monkey_fab::{
+use easyeda_powertoys_core::{Error::Invalid, Project, Result, decode_json};
+use easyeda_powertoys_fab::{
     FabView,
     assembly::{BOM, PNP, Plan, bom_rows, placement_rows, read_assembly},
     films::{Layer, artwork_layers, write_excellon, write_gerber_at},
@@ -11,7 +11,7 @@ use easyeda_monkey_fab::{
     solid::{Options as SolidOptions, export_model},
     virtual_layers::{KEYS, virtual_view},
 };
-use easyeda_monkey_svg::{Options, write_svg_board};
+use easyeda_powertoys_svg::{Options, write_svg_board};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{

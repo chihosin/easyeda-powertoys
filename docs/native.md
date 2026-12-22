@@ -16,7 +16,7 @@ Read `sha256` and Board UUID from the summary. Set `BOARD` to that UUID and `NET
 
 ```sh
 "$BIN" native-index --path "$MANIFEST" --board "$BOARD" --net "$NET"
-.venv/bin/easyeda_monkey native-index --path "$MANIFEST" --board "$BOARD" --net "$NET"
+.venv/bin/easyeda-powertoys native-index --path "$MANIFEST" --board "$BOARD" --net "$NET"
 .venv/bin/python -IB tests/native_parity.py "$BIN" "$MANIFEST"
 ```
 
@@ -28,7 +28,7 @@ The example uses exported `MANIFEST` and `NET`. Check the current value and reco
 
 ```python
 from os import environ
-from easyeda_monkey import Project
+from easyeda_powertoys import Project
 
 project = Project.read(environ["MANIFEST"])
 pcb = project.board().pcb

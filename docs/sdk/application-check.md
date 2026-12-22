@@ -1,15 +1,15 @@
 # Offline review of saved projects, native receipts and films
 
-Install easyeda-monkey[design,films]. Supply the manifest, the `native-check/2` file matching the films and the film directory containing `receipt.json`. Redirect stdout outside the project to preserve its digest. This read-only command needs no editor connection.
+Install easyeda-powertoys[design,films]. Supply the manifest, the `native-check/2` file matching the films and the film directory containing `receipt.json`. Redirect stdout outside the project to preserve its digest. This read-only command needs no editor connection.
 
 ```sh
-python -IB -m easyeda_monkey.inspection "$MANIFEST" "$CHECK" "$FILMS" > "$OUT/report.json"
+python -IB -m easyeda_powertoys.inspection "$MANIFEST" "$CHECK" "$FILMS" > "$OUT/report.json"
 ```
 
 List every reference excluded from the BOM. Repeat `--dnp` for each DNP and `--mechanical` for each mechanical part. The references, signals, layers and thresholds below illustrate one two-layer board.
 
 ```sh
-python -IB -m easyeda_monkey.inspection "$MANIFEST" "$CHECK" "$FILMS" \
+python -IB -m easyeda_powertoys.inspection "$MANIFEST" "$CHECK" "$FILMS" \
   --dnp C13 --dnp J2 --dnp R11 \
   --mechanical H1 --mechanical H2 --mechanical H3 --mechanical H4 \
   --pair U8.A6 U2.25 U8.A7 U2.26 --tolerance-mm 0.1 \
@@ -35,7 +35,7 @@ Exit 1 indicates failures. Exit 2 means missing evidence or argument errors. The
 ## Check in Python
 
 ```python
-from easyeda_monkey.inspection import inspect_design
+from easyeda_powertoys.inspection import inspect_design
 
 report = inspect_design(manifest, check, films, minimum_gap_mm=0.2)
 print(report["status"], report["failed"], report["missing"], report["warnings"])
@@ -74,7 +74,7 @@ Add `--pair-geometry 0.30 0.20 0.01 0.75` to a command with `--pair` and `--tole
 ### Diagnose verified copper
 
 ```python
-from easyeda_monkey.quality import decoupling, rail_profile, route_profile, routing_profile
+from easyeda_powertoys.quality import decoupling, rail_profile, route_profile, routing_profile
 
 def review_paths(board, supply, source, load, cap, ground, reference, minimum_width, short):
     return {
@@ -99,12 +99,12 @@ Coverage requires upright, positive, centered, single-line board STRING records 
 
 ## Group placement and candidate comparison
 
-`easyeda_monkey.quality.placement_group(poses, axis="x")` takes at least two references mapped to `(x_mm, y_mm, angle_deg)`. Sort by increasing selected axis. Results include pitch, maximum perpendicular offset, spans on both axes, farthest origin distance and orientation counts preserving polarity. Use comparable origins and specify grouping, side and direction. Measurements exclude body envelopes, silk, assembly gaps and electrical relationships.
+`easyeda_powertoys.quality.placement_group(poses, axis="x")` takes at least two references mapped to `(x_mm, y_mm, angle_deg)`. Sort by increasing selected axis. Results include pitch, maximum perpendicular offset, spans on both axes, farthest origin distance and orientation counts preserving polarity. Use comparable origins and specify grouping, side and direction. Measurements exclude body envelopes, silk, assembly gaps and electrical relationships.
 
 `quality.compare_candidates` compares saved candidates with identical inputs, endpoints, units and precision. Declare every hard failure, required evidence gap and metric per row. Never infer acceptance from null values. These sample numbers illustrate geometric tradeoffs only.
 
 ```python
-from easyeda_monkey.quality import compare_candidates
+from easyeda_powertoys.quality import compare_candidates
 
 rows = {
     "one": dict(metrics={"mm": 9, "parallel": 0.65}, failed=[], missing=[]),
@@ -129,4 +129,4 @@ The CLI and `inspection.inspect_design` share optional parameters. Combine them 
 | `--courtyard-layer ID --minimum-courtyard-mm D` | `courtyard_layer=ID, minimum_courtyard_mm=D` | `courtyard.spacing` checks closest same-side courtyards and all conflicts. Require one closed POLY per footprint. Contact counts as conflict |
 | `--minimum-rail-mm2 NET LAYER AREA` | `minimum_rail_mm2=[(net, layer, area)]` | `rail.NET.LAYER` checks actual fill union in mm² on the specified net and layer after subtracting drills. Existing net and layer without fill count as zero |
 
-Omitting these options preserves previous output. Unknown nets or layers, unresolved routes and missing courtyards enter `missing`. Explicit nets and reference layers are still required to check return paths. See [local planning](../../src/py/easyeda_monkey/skills/easyeda-monkey/references/planning.md) for the full workflow.
+Omitting these options preserves previous output. Unknown nets or layers, unresolved routes and missing courtyards enter `missing`. Explicit nets and reference layers are still required to check return paths. See [local planning](../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/planning.md) for the full workflow.

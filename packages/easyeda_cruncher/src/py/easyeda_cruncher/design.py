@@ -14,10 +14,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
-from easyeda_monkey import EasyEDAProject
-from easyeda_monkey.eprj3 import compact, decode, inventory
-from easyeda_monkey.library import Library
-from easyeda_monkey.transaction import publish_directory
+from easyeda_powertoys import EasyEDAProject
+from easyeda_powertoys.eprj3 import compact, decode, inventory
+from easyeda_powertoys.library import Library
+from easyeda_powertoys.transaction import publish_directory
 
 from .review import review
 from .workstation import bind_parser, bound_board

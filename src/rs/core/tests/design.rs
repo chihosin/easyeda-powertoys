@@ -1,5 +1,5 @@
 //! Small synthetic Pro streams, independent of desktop fixtures.
-use easyeda_monkey_core::{
+use easyeda_powertoys_core::{
     Project,
     pcb::{MIL, Pose},
 };

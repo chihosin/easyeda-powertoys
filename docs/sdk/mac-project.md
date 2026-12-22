@@ -1,10 +1,10 @@
 # Creating, editing and reopening projects
 
-Create a single-board draft with [EasyEDAProject](../../src/py/easyeda_monkey/easyeda_project.py). Let `write_project()` create the project directory under an existing parent. Drafts live in process-managed temporary directories. Reopen the returned `project_file` to keep using saved results.
+Create a single-board draft with [EasyEDAProject](../../src/py/easyeda_powertoys/easyeda_project.py). Let `write_project()` create the project directory under an existing parent. Drafts live in process-managed temporary directories. Reopen the returned `project_file` to keep using saved results.
 
 ```python
 from pathlib import Path
-from easyeda_monkey import EasyEDAProject, EasyEDADesign
+from easyeda_powertoys import EasyEDAProject, EasyEDADesign
 
 p = EasyEDAProject.create("demo", Path("demo-output"))
 p.add_variant("factory", "Assembly catalog entry")
@@ -51,7 +51,7 @@ with EasyEDADesign.from_file(files.project_file) as d:
 - `options` preserves the Pro settings actually used to compute the connectivity graph. Interpret them as Pro settings only.
 - `net_name_to_classes` indexes only explicit `net_class` assignments in the logical netlist. An empty dictionary indicates no declarations. See `board_design_settings` for PCB `NET_CLASS` and physical routing rules.
 
-Finish adding and removing draft boards and sheets before editing records. For existing manifests, use `EasyEDAProject.from_file(path)`, metadata methods and `write_project(new_directory)` to write a separate copy. Existing targets, targets within the source directory, digest drift and conflicts between manifest and board properties block publication. Use [EasyEDADesign.save_copy](../../src/py/easyeda_monkey/easyeda_design.py) for managed board and sheet writes separately from existing manifest edits.
+Finish adding and removing draft boards and sheets before editing records. For existing manifests, use `EasyEDAProject.from_file(path)`, metadata methods and `write_project(new_directory)` to write a separate copy. Existing targets, targets within the source directory, digest drift and conflicts between manifest and board properties block publication. Use [EasyEDADesign.save_copy](../../src/py/easyeda_powertoys/easyeda_design.py) for managed board and sheet writes separately from existing manifest edits.
 
 `raw`, `get_path` and `to_json` return independent data. The SDK can reread the variant catalog, text variables and bus aliases. Desktop retention of extra keys cannot establish native assembly, title block substitution or bus compilation behavior. Passing native DRC on a new empty board gives no production assurance for subsequent circuits.
 
@@ -59,6 +59,6 @@ Run `python -m pytest -q tests/sdk_parity/mac_project tests/sdk_parity/project_a
 
 ## Creating a circuit project in the editor
 
-Use a fresh project name with `easyeda_monkey.circuit.create_circuit_project(client, name)` in an isolated, controlled HALF_OFFLINE environment. Pro 4.1.128 may continue creating the default Board and PCB after reporting readiness. The SDK waits for one readable board, sheet and PCB, checks parent and child identities and disk persistence, then compares again after closing and reopening. Known auto-creation versions stop on timeout. Older versions attempt explicit board creation only after a persistently empty tree and an empty recheck.
+Use a fresh project name with `easyeda_powertoys.circuit.create_circuit_project(client, name)` in an isolated, controlled HALF_OFFLINE environment. Pro 4.1.128 may continue creating the default Board and PCB after reporting readiness. The SDK waits for one readable board, sheet and PCB, checks parent and child identities and disk persistence, then compares again after closing and reopening. Known auto-creation versions stop on timeout. Older versions attempt explicit board creation only after a persistently empty tree and an empty recheck.
 
 Continue writing only when status is target and both project path and target match. Copying a directory can cause client reassignment of the project ID. Reread and validate the copy's target identity. Using the old directory's target on a copy produces TARGET_MISMATCH. Retain that error to diagnose accidental cross-project writes.

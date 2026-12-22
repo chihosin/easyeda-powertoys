@@ -4,8 +4,8 @@ import argparse
 import json
 from pathlib import Path
 
-from easyeda_monkey import EasyEDADesign, Project
-from easyeda_monkey.native_cli import native_index
+from easyeda_powertoys import EasyEDADesign, Project
+from easyeda_powertoys.native_cli import native_index
 
 
 def connections(design: EasyEDADesign, name: str):

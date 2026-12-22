@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from easyeda_monkey import EasyEDADesign, EasyEDAProject, StaleDesignError
+from easyeda_powertoys import EasyEDADesign, EasyEDAProject, StaleDesignError
 
 
 def project(folder, names):

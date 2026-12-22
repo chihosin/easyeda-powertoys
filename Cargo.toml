@@ -12,8 +12,8 @@ license = "MIT"
 unsafe_code = "forbid"
 
 [workspace.dependencies]
-easyeda-monkey-contracts = { path = "src/rs/contracts" }
-easyeda-monkey-core = { path = "src/rs/core" }
+easyeda-powertoys-contracts = { path = "src/rs/contracts" }
+easyeda-powertoys-core = { path = "src/rs/core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "=1.0.154", features = ["preserve_order", "raw_value"] }
 sha2 = "0.11"
@@ -21,6 +21,6 @@ indexmap = "2"
 thiserror = "2"
 clap = { version = "4", features = ["derive"] }
 tempfile = "3"
-easyeda-monkey-text = { path = "src/rs/text" }
-easyeda-monkey-fab = { path = "src/rs/fab" }
-easyeda-monkey-svg = { path = "src/rs/svg" }
+easyeda-powertoys-text = { path = "src/rs/text" }
+easyeda-powertoys-fab = { path = "src/rs/fab" }
+easyeda-powertoys-svg = { path = "src/rs/svg" }

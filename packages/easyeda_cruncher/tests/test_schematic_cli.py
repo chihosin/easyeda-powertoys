@@ -4,9 +4,9 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from easyeda_monkey import Project
-from easyeda_monkey.eprj3 import compact
-from easyeda_monkey.schematic import Schematic
+from easyeda_powertoys import Project
+from easyeda_powertoys.eprj3 import compact
+from easyeda_powertoys.schematic import Schematic
 
 
 def run(command, *args, status=0):

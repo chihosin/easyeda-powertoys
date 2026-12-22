@@ -5,7 +5,7 @@ from runpy import run_path
 from types import SimpleNamespace
 
 import pytest
-from easyeda_monkey import (
+from easyeda_powertoys import (
     EasyEDADesign,
     Footprint,
     Property,
@@ -14,8 +14,8 @@ from easyeda_monkey import (
     SchSymbolInstance,
     StaleDesignError,
 )
-from easyeda_monkey.eprj3 import compact
-from easyeda_monkey.variants import (
+from easyeda_powertoys.eprj3 import compact
+from easyeda_powertoys.variants import (
     AssemblyComponent,
     EffectiveFootprintProperties,
     EffectiveSymbolProperties,
@@ -194,8 +194,8 @@ def test_wrong_component_or_project_and_stale_snapshot(tmp_path):
 
 
 def test_standalone_resolution_joins_units_and_rejects_unknown_variants():
-    from easyeda_monkey import EasyEDASchematic
-    from easyeda_monkey import assemble as public_assemble
+    from easyeda_powertoys import EasyEDASchematic
+    from easyeda_powertoys import assemble as public_assemble
 
     sch = EasyEDASchematic()
     props = [SchSheetProperty("Reference", "R1")]

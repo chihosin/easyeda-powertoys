@@ -8,12 +8,12 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from tempfile import TemporaryDirectory, mkdtemp
 
-from easyeda_monkey import Project
-from easyeda_monkey.eprj3 import decode
-from easyeda_monkey.fab.bake import bake, clean, verify_drawing
-from easyeda_monkey.fab.svg import write_svg_board
-from easyeda_monkey.fab.virtual import KEYS, virtual_view
-from easyeda_monkey.transaction import publish_directory
+from easyeda_powertoys import Project
+from easyeda_powertoys.eprj3 import decode
+from easyeda_powertoys.fab.bake import bake, clean, verify_drawing
+from easyeda_powertoys.fab.svg import write_svg_board
+from easyeda_powertoys.fab.virtual import KEYS, virtual_view
+from easyeda_powertoys.transaction import publish_directory
 
 from .output import outside_project, publish
 from .workstation import bind_parser, bound_board
@@ -102,7 +102,7 @@ def _read(path):
 
 
 def _copy(project, edit, dest, args, workspace=None):
-    from easyeda_monkey import Client, EasyEDAError
+    from easyeda_powertoys import Client, EasyEDAError
 
     from .desktop import require_local
 
@@ -181,7 +181,7 @@ def _keys(keys):
 
 
 def _selection(project, args, polarity):
-    from easyeda_monkey.pcb import PCB
+    from easyeda_powertoys.pcb import PCB
 
     refs = None
     if args.filter is not None:
@@ -353,7 +353,7 @@ def dispatch(args):
         if edit:
             result.update(_copy(project, edit, stage / "project", args, parent))
             if args.library:
-                from easyeda_monkey.library import Library, load_bundle
+                from easyeda_powertoys.library import Library, load_bundle
 
                 candidate = Project.read(stage / "project" / project.manifest.name)
                 Library(candidate).extract(stage / "library")

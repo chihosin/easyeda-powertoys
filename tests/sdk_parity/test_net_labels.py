@@ -1,6 +1,6 @@
 import pytest
-from easyeda_monkey import EasyEDAPcb, NetlistError
-from easyeda_monkey.netlist import EasyEDANetlistTerminal
+from easyeda_powertoys import EasyEDAPcb, NetlistError
+from easyeda_powertoys.netlist import EasyEDANetlistTerminal
 from test_sdk06_connections import project
 
 
@@ -23,7 +23,7 @@ def test_migration_checks_physical_partition(tmp_path):
 
 
 def test_named_pin_precedence_and_escapes():
-    from easyeda_monkey.net_labels import automatic_name
+    from easyeda_powertoys.net_labels import automatic_name
 
     a = EasyEDANetlistTerminal("C20", "1", "1")
     b = EasyEDANetlistTerminal("L1", "2", "~")
@@ -52,7 +52,7 @@ def test_absolute_instance_paths_preserve_native_connections_and_forks(tmp_path)
 
 
 def test_absolute_paths_cannot_hide_an_identity_conflict(tmp_path):
-    from easyeda_monkey.footprint import FootprintPlacement
+    from easyeda_powertoys.footprint import FootprintPlacement
 
     design = project(tmp_path)
     p = EasyEDAPcb.from_file(design.project_path, instance_paths="absolute")

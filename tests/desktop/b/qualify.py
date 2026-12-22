@@ -11,7 +11,7 @@ PACKAGE = Path(__file__).resolve().parents[3]
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--cli", default="easyeda_monkey")
+    parser.add_argument("--cli", default="easyeda-powertoys")
     parser.add_argument("--evidence", type=Path, required=True)
     args = parser.parse_args()
     args.evidence.mkdir(parents=True, exist_ok=True)

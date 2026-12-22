@@ -1,5 +1,5 @@
 [package]
-name = "easyeda-monkey-core"
+name = "easyeda-powertoys-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,7 +11,7 @@ workspace = true
 
 [dependencies]
 serde_json.workspace = true
-easyeda-monkey-contracts.workspace = true
+easyeda-powertoys-contracts.workspace = true
 indexmap.workspace = true
 serde.workspace = true
 sha2.workspace = true

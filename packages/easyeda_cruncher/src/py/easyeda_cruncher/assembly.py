@@ -9,8 +9,8 @@ import tempfile
 from dataclasses import replace
 from pathlib import Path
 
-from easyeda_monkey import Project
-from easyeda_monkey.assembly import (
+from easyeda_powertoys import Project
+from easyeda_powertoys.assembly import (
     BOM_FIELDS,
     CPL_FIELDS,
     JLC_FIELDS,
@@ -20,8 +20,8 @@ from easyeda_monkey.assembly import (
     placement_rows,
     read_assembly,
 )
-from easyeda_monkey.eprj3 import decode
-from easyeda_monkey.transaction import publish_directory
+from easyeda_powertoys.eprj3 import decode
+from easyeda_powertoys.transaction import publish_directory
 
 from .output import publish
 from .workstation import bind_parser, bound_board
@@ -510,13 +510,13 @@ def dispatch(args, cli):
     if not args.format:
         files["bom.config.used.json"] = _json(cfg or TEMPLATE)
     if cmd == "jlc" and args.gerbers:
-        from easyeda_monkey.fab import FabView
-        from easyeda_monkey.fab.films import (
+        from easyeda_powertoys.fab import FabView
+        from easyeda_powertoys.fab.films import (
             artwork_layers,
             write_excellon,
             write_gerber,
         )
-        from easyeda_monkey.stackup import Stackup
+        from easyeda_powertoys.stackup import Stackup
 
         board = project.board(args.board)
         view = FabView.from_project(project, board.uuid)

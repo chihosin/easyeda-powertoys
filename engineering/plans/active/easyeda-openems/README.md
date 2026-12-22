@@ -1,4 +1,6 @@
-# Integrate openEMS with EasyEDA Monkey
+# Integrate openEMS with EasyEDA PowerToys
+
+**On hold.** Keep this plan for reference. The [technical positioning review](../technical-positioning/README.md#stop-and-resume-criteria) records when to revisit implementation.
 
 Let a designer inspect a saved EasyEDA Pro board, simulate a selected RF path, and compare layouts under the same electrical conditions. Keep the solver optional. Use the Python SDK for geometry and openEMS for electromagnetic analysis.
 
@@ -16,7 +18,7 @@ The IDs below identify planned pull requests. No implementation has landed. Star
 | EM06 | P2. Analyze a differential pair and coupled lines | EM03 | `ports.py`, `worker.py`, `results.py`, `validation.py` | Yes, port mapping and report |
 | EM07 | P2. Compare qualified candidates | EM04, EM06 | `validation.py`, `compare.py`, `cli.py`, usage guide | Yes, comparison decisions |
 
-Use `packages/easyeda_openems/` as the package root and `src/py/easyeda_openems/` beneath it for modules. Each PR owns its package tests and README updates. EM01 may edit root `pyproject.toml`, `README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `tools/check_docs.py`, `tools/artifacts.py`, and `tools/qualify.sh`. Update `uv.lock`, installed command checks, and distribution checks whenever metadata or entry points change. EM07 may add an example to the [bundled SDK guide](../../../../src/py/easyeda_monkey/skills/easyeda-monkey/references/sdk.md).
+Use `packages/easyeda_openems/` as the package root and `src/py/easyeda_openems/` beneath it for modules. Each PR owns its package tests and README updates. EM01 may edit root `pyproject.toml`, `README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `tools/check_docs.py`, `tools/artifacts.py`, and `tools/qualify.sh`. Update `uv.lock`, installed command checks, and distribution checks whenever metadata or entry points change. EM07 may add an example to the [bundled SDK guide](../../../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/sdk.md).
 
 ## Decisions and evidence
 
@@ -52,7 +54,7 @@ Keep numerical convergence and physical validity separate. Apply the EM03 numeri
 - [ ] **Change.** Hash the complete project with `Project.read` before extraction. Select the Board UUID. Use `CopperBoard.from_project` and `Stackup`. For single-board projects use `native.read_check` to bind a supplied `native-check/2` receipt to the project, board, PCB, and pages. Reject failed checks and record warnings and the receipt seal. Reject this receipt mode on multi-board projects. Recheck the source digest before publication.
 - [ ] **Result.** Write `case.json` to a fresh external directory. Include source identity, units, axis transform, physical layer order, thicknesses, per-net polygons with holes, drills, plating, and source IDs. Distinguish saved copper from verified Pro readback. Record any missing material or port inputs as unresolved.
 - [ ] **Unit.** Reject stale receipts, incomplete fills, missing thicknesses, wrong boards, and output paths inside the source. Test mirrored pads, arcs, annular lands, floating copper, plane voids, board cutouts, and non-plated footprint holes. Record any excluded islands and their effect on field calculations.
-- [ ] **Live.** Install the SDK and adapter wheels in a clean environment without openEMS. Extract a synthetic two-layer project. Compare each layer and net with [drilled metal](../../../../src/py/easyeda_monkey/measurements.py). Also check a hand-dimensioned fixture independent of the SDK. Require matching topology, inverse-transformed geometry within a declared rounding tolerance, and unchanged source bytes.
+- [ ] **Live.** Install the SDK and adapter wheels in a clean environment without openEMS. Extract a synthetic two-layer project. Compare each layer and net with [drilled metal](../../../../src/py/easyeda_powertoys/measurements.py). Also check a hand-dimensioned fixture independent of the SDK. Require matching topology, inverse-transformed geometry within a declared rounding tolerance, and unchanged source bytes.
 - [ ] **Perf.** Count full project parses with a Python call trace. Compare with one direct SDK extraction on the same fixture. Fail above one parse per case. Count the final digest separately.
 
 ## EM02. Rebuild geometry in CSXCAD

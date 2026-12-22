@@ -1,8 +1,8 @@
 import json
 
 import pytest
-from easyeda_monkey import Project
-from easyeda_monkey.eprj3 import Stream
+from easyeda_powertoys import Project
+from easyeda_powertoys.eprj3 import Stream
 
 
 def test_lossless():
@@ -79,11 +79,11 @@ def test_guarded_copy(folder, monkeypatch):
     def interrupt(client, path):
         raise InterruptedError()
 
-    monkeypatch.setattr("easyeda_monkey.native.validate_source", interrupt)
+    monkeypatch.setattr("easyeda_powertoys.native.validate_source", interrupt)
     with pytest.raises(InterruptedError):
         edit.write_copy(dest, client=None)
     assert not dest.exists()
-    monkeypatch.setattr("easyeda_monkey.native.validate_source", lambda *a: None)
+    monkeypatch.setattr("easyeda_powertoys.native.validate_source", lambda *a: None)
     path = edit.write_copy(dest, client=None)
     assert Project.read(path).board().pcb.net("n").body["retLine"] is False
     with pytest.raises(ValueError):
@@ -100,7 +100,7 @@ def test_publish_conflict(folder, monkeypatch):
     edit.set(p.board().pcb.net("n"), "retLine", expected=True, value=False)
     dest = folder.parent.parent / "competing"
     monkeypatch.setattr(
-        "easyeda_monkey.native.validate_source", lambda *a: dest.mkdir()
+        "easyeda_powertoys.native.validate_source", lambda *a: dest.mkdir()
     )
     with pytest.raises(FileExistsError):
         edit.write_copy(dest, client=None)
@@ -108,7 +108,7 @@ def test_publish_conflict(folder, monkeypatch):
 
 
 def test_rule_selection():
-    from easyeda_monkey.electrical import resolve_rule
+    from easyeda_powertoys.electrical import resolve_rule
 
     region = {"name": "Z", "Track": "wide"}
     rs = {
@@ -138,8 +138,8 @@ def test_rule_selection():
 
 
 def test_receipt_and_drill_negatives():
-    from easyeda_monkey.delivery import match_drills
-    from easyeda_monkey.native import seal, verified
+    from easyeda_powertoys.delivery import match_drills
+    from easyeda_powertoys.native import seal, verified
 
     a = seal({"schema": "native-check/2", "rules": {"min": 0.15}})
     verified(a, "native-check/2")
@@ -155,7 +155,7 @@ def test_receipt_and_drill_negatives():
 
 
 def test_replace_record_kind_before_unmodified_line(folder):
-    from easyeda_monkey.transaction import patch
+    from easyeda_powertoys.transaction import patch
 
     stream = Project.read(folder).streams["one.epcb2"]
     docs = stream.documents()
@@ -211,7 +211,7 @@ def test_library_copies_can_have_distinct_save_tickets(folder, kind):
     ],
 )
 def test_malformed_manifest_is_a_project_error(folder, body):
-    from easyeda_monkey.eprj3 import InvalidProfile
+    from easyeda_powertoys.eprj3 import InvalidProfile
 
     folder.write_text(json.dumps(body))
     with pytest.raises(InvalidProfile):

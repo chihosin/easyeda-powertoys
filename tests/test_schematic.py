@@ -1,10 +1,10 @@
 """Synthetic sheets exercise occurrence semantics, never desktop acceptance."""
 
 import pytest
-from easyeda_monkey import Project
-from easyeda_monkey.eprj3 import Stream, compact
-from easyeda_monkey.schematic import Schematic
-from easyeda_monkey.schematic_graph import compare_netlist, connection_key
+from easyeda_powertoys import Project
+from easyeda_powertoys.eprj3 import Stream, compact
+from easyeda_powertoys.schematic import Schematic
+from easyeda_powertoys.schematic_graph import compare_netlist, connection_key
 
 
 def line(kind, uid, **data):
@@ -253,7 +253,7 @@ def test_edit_by_instance_in_isolated_copy(tmp_path, monkeypatch):
     assert actions[0]["document"] == FIRST
     actions[0]["set"]["value"] = "tamper"
     assert set(edit.updates()) == {"instances.eins"}
-    monkeypatch.setattr("easyeda_monkey.native.validate_source", lambda *args: None)
+    monkeypatch.setattr("easyeda_powertoys.native.validate_source", lambda *args: None)
     new = Project.read(edit.write_copy(tmp_path / "copy", client=None))
     assert connection_key(Schematic(new).graph()) == connection_key(schema.graph())
     changed = new.streams["instances.eins"]
@@ -384,7 +384,7 @@ def test_block_owned_by_ecfg_and_reused_from_second_board(tmp_path):
 
 
 def test_manifest_settings_are_resolved_without_guessing_precedence(tmp_path):
-    from easyeda_monkey.eprj3 import decode
+    from easyeda_powertoys.eprj3 import decode
 
     path = fixture(tmp_path)
     payload = decode(path.read_text())

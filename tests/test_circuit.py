@@ -2,8 +2,8 @@ import json
 from pathlib import Path
 
 import pytest
-from easyeda_monkey._desktop import EasyEDAError
-from easyeda_monkey.circuit import build_circuit, read_spec
+from easyeda_powertoys._desktop import EasyEDAError
+from easyeda_powertoys.circuit import build_circuit, read_spec
 
 FIXTURE = Path(__file__).resolve().parents[1] / "examples" / "led.json"
 

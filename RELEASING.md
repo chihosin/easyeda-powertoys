@@ -1,5 +1,7 @@
 # Local release checks
 
+Public distribution and release automation are on hold. Continue using these local checks for regression testing. Review the [EasyEDA PowerToys naming decision](engineering/plans/active/technical-positioning/README.md#naming-decision) before resuming distribution work.
+
 Check the SDK `_version.py`, workflow pyproject.toml and dependency range, native version in Cargo.toml and index major version. Python and native versions are independent. Use clean inputs. Retain installation records for both locked Python environments, Rust toolchain version and build platform. Obtain separate authorization for commits and publication.
 
 ## Build a candidate
@@ -10,7 +12,7 @@ Run from the repository root with the [development environment](CONTRIBUTING.md)
 
 ```sh
 bash tools/qualify.sh
-cargo test --locked --release -j 1 -p easyeda-monkey-core --features copper
+cargo test --locked --release -j 1 -p easyeda-powertoys-core --features copper
 bash tools/package.sh dist
 (cd dist && shasum -a 256 -c SHA256SUMS)
 ```
@@ -24,16 +26,16 @@ Use Bash at the repository root. Install both new wheels together with the extra
 ```sh
 WORK="$(mktemp -d)"
 uv venv --no-project --python 3.12 "$WORK/env"
-SDK=(dist/easyeda_monkey-*.whl)
-uv pip install --python "$WORK/env" "easyeda-monkey[design,films,solid,production] @ file://$PWD/${SDK[0]}" dist/easyeda_cruncher-*.whl
+SDK=(dist/easyeda_powertoys-*.whl)
+uv pip install --python "$WORK/env" "easyeda-powertoys[design,films,solid,production] @ file://$PWD/${SDK[0]}" dist/easyeda_cruncher-*.whl
 uv pip check --python "$WORK/env"
-"$WORK/env/bin/easyeda_monkey" native-index --path "$MANIFEST" > "$WORK/sdk.json"
+"$WORK/env/bin/easyeda-powertoys" native-index --path "$MANIFEST" > "$WORK/sdk.json"
 PATH="" dist/easyeda-cruncher-cli native-index --path "$MANIFEST" > "$WORK/native.json"
 "$WORK/env/bin/python" -IB -c 'import json,sys; a,b=map(json.load,map(open,sys.argv[1:])); assert a==b' "$WORK/sdk.json" "$WORK/native.json"
 "$WORK/env/bin/ecr" design --path "$MANIFEST" -o "$WORK/review"
 "$WORK/env/bin/ecr" fab --path "$MANIFEST" -o "$WORK/films"
 "$WORK/env/bin/ecr" fab --path "$MANIFEST" -o "$WORK/films" --verify
-uv pip uninstall --python "$WORK/env" easyeda-cruncher easyeda-monkey
+uv pip uninstall --python "$WORK/env" easyeda-cruncher easyeda-powertoys
 ```
 
 Also check the static program on a target without Python. Record platform, input and binary digests, exit codes and readback. Confirm uninstallation removes both commands and modules. For Pro, follow the [native acceptance record](tests/desktop/DELIVERY_ACCEPTANCE.md) for each target. Independent fab verification alone cannot qualify native delivery.
@@ -57,9 +59,9 @@ The first independent commit records SDK and workflow version 0.5.0.dev4. The bu
 Check the development environment, wheels installed into a clean environment and commands on the user's PATH separately. Editable source and distribution metadata can fall out of sync. After a version change, run these commands from the root to refresh the workspace and verify metadata.
 
 ```sh
-uv sync --locked --python 3.12 --all-packages --all-extras --inexact --reinstall-package easyeda-monkey --reinstall-package easyeda-cruncher
-.venv/bin/python -IB -c 'from importlib.metadata import version; import easyeda_monkey as sdk; assert sdk.__version__ == version("easyeda-monkey")'
+uv sync --locked --python 3.12 --all-packages --all-extras --inexact --reinstall-package easyeda-powertoys --reinstall-package easyeda-cruncher
+.venv/bin/python -IB -c 'from importlib.metadata import version; import easyeda_powertoys as sdk; assert sdk.__version__ == version("easyeda-powertoys")'
 .venv/bin/ecr --build-info
 ```
 
-After a user-level install, run `easyeda_monkey --version` and `easyeda_monkey skill path` outside the development environment. Confirm the agent's Skill directory points to this installation and compare all files including references. Avoid maintaining a second copy.
+After a user-level install, run `easyeda-powertoys --version` and `easyeda-powertoys skill path` outside the development environment. Confirm the agent's Skill directory points to this installation and compare all files including references. Avoid maintaining a second copy.

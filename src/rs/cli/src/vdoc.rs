@@ -1,10 +1,10 @@
 use crate::artifacts::{publish, strip_comments};
-use easyeda_monkey_core::{Error::Invalid, Project, Result, decode_json};
-use easyeda_monkey_fab::{
+use easyeda_powertoys_core::{Error::Invalid, Project, Result, decode_json};
+use easyeda_powertoys_fab::{
     assembly::Plan,
     virtual_layers::{KEYS, Selection, selected_view},
 };
-use easyeda_monkey_svg::{Options, write_svg_board};
+use easyeda_powertoys_svg::{Options, write_svg_board};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},

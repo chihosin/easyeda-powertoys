@@ -1,9 +1,9 @@
 from copy import deepcopy
 
 import pytest
-from easyeda_monkey import EasyEDAError
-from easyeda_monkey.dangling import scan_dangling
-from easyeda_monkey.route_checks import verify_route
+from easyeda_powertoys import EasyEDAError
+from easyeda_powertoys.dangling import scan_dangling
+from easyeda_powertoys.route_checks import verify_route
 
 
 def line(net, start, end, layer=1):

@@ -247,10 +247,10 @@ version = "0.5.0-dev.1"
 dependencies = [
  "base64",
  "clap",
- "easyeda-monkey-contracts",
- "easyeda-monkey-core",
- "easyeda-monkey-fab",
- "easyeda-monkey-svg",
+ "easyeda-powertoys-contracts",
+ "easyeda-powertoys-core",
+ "easyeda-powertoys-fab",
+ "easyeda-powertoys-svg",
  "roxmltree",
  "rustix",
  "serde",
@@ -261,7 +261,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "easyeda-monkey-contracts"
+name = "easyeda-powertoys-contracts"
 version = "0.5.0-dev.1"
 dependencies = [
  "serde",
@@ -269,10 +269,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "easyeda-monkey-core"
+name = "easyeda-powertoys-core"
 version = "0.5.0-dev.1"
 dependencies = [
- "easyeda-monkey-contracts",
+ "easyeda-powertoys-contracts",
  "geos",
  "indexmap",
  "rustix",
@@ -284,11 +284,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "easyeda-monkey-fab"
+name = "easyeda-powertoys-fab"
 version = "0.5.0-dev.1"
 dependencies = [
- "easyeda-monkey-core",
- "easyeda-monkey-text",
+ "easyeda-powertoys-core",
+ "easyeda-powertoys-text",
  "geo",
  "png",
  "serde",
@@ -298,19 +298,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "easyeda-monkey-svg"
+name = "easyeda-powertoys-svg"
 version = "0.5.0-dev.1"
 dependencies = [
  "base64",
- "easyeda-monkey-core",
- "easyeda-monkey-fab",
+ "easyeda-powertoys-core",
+ "easyeda-powertoys-fab",
  "roxmltree",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "easyeda-monkey-text"
+name = "easyeda-powertoys-text"
 version = "0.5.0-dev.1"
 dependencies = [
  "serde_json",

@@ -7,8 +7,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from easyeda_monkey import Client, EasyEDAError, skill_path
-from easyeda_monkey._cli import main
+from easyeda_powertoys import Client, EasyEDAError, skill_path
+from easyeda_powertoys._cli import main
 
 SESSION = "12345678-1234-1234-1234-123456789abc"
 UNRELATED = "12345678-1234-1234-1234-123456789def"
@@ -153,8 +153,51 @@ def fake(tmp_path, monkeypatch):
     binary.touch(mode=0o700)
     desktop = FakeDesktop(binary.resolve())
     monkeypatch.setattr(subprocess, "run", desktop.run)
-    monkeypatch.setenv("EASYEDA_MONKEY_STATE_DIR", str(tmp_path / "user state"))
+    monkeypatch.delenv("EASYEDA_MONKEY_STATE_DIR", raising=False)
+    monkeypatch.setenv("EASYEDA_POWERTOYS_STATE_DIR", str(tmp_path / "user state"))
     return desktop
+
+
+def test_session_state_overrides(fake, tmp_path, monkeypatch):
+    from easyeda_powertoys.client import _state_dir
+
+    state = tmp_path / "user state"
+    monkeypatch.setenv("EASYEDA_MONKEY_STATE_DIR", str(state / ".." / state.name))
+    assert _state_dir() == state.resolve()
+    monkeypatch.delenv("EASYEDA_POWERTOYS_STATE_DIR")
+    assert _state_dir() == state.resolve()
+    monkeypatch.setenv("EASYEDA_POWERTOYS_STATE_DIR", str(tmp_path / "other"))
+    path = tmp_path / "copy.eprj2"
+    path.touch()
+    with pytest.raises(EasyEDAError) as error:
+        Client(fake.executable).open_project(path)
+    assert error.value.code == "STATE_DIR_CONFLICT"
+    assert not state.exists() and not (tmp_path / "other").exists()
+    assert fake.opened_path is None and not fake.closed
+
+
+def test_default_state_does_not_adopt_legacy_sessions(fake, tmp_path, monkeypatch):
+    from easyeda_powertoys.client import _state_dir
+
+    monkeypatch.delenv("EASYEDA_POWERTOYS_STATE_DIR")
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    state = _state_dir()
+    assert state.name == "easyeda_powertoys" and state.is_relative_to(tmp_path)
+    legacy = state.with_name("easyeda_monkey")
+    monkeypatch.setenv("EASYEDA_MONKEY_STATE_DIR", str(legacy))
+    path = tmp_path / "copy.eprj2"
+    path.touch()
+    client = Client(fake.executable)
+    client.open_project(path)
+    receipt = client._receipt_path(SESSION)
+    before = receipt.read_bytes()
+    monkeypatch.delenv("EASYEDA_MONKEY_STATE_DIR")
+    with pytest.raises(EasyEDAError) as error:
+        client.close_project(SESSION)
+    assert error.value.code == "SESSION_NOT_OWNED"
+    assert receipt.read_bytes() == before and not state.exists() and not fake.closed
 
 
 def test_open_and_close_only_own_headless_sessions(fake, tmp_path, capsys):
@@ -268,7 +311,7 @@ def test_doctor_reports_documented_beta_methods_and_skill_works_without_client(
     }
     assert main(["--client", "/missing", "skill", "path"]) == 0
     assert Path(json.loads(capsys.readouterr().out)["path"]) == skill_path()
-    assert "easyeda_monkey snapshot" in skill_path().read_text(encoding="utf-8")
+    assert "easyeda-powertoys snapshot" in skill_path().read_text(encoding="utf-8")
 
 
 def test_saved_closed_session_does_not_keep_the_project_busy(fake, monkeypatch):

@@ -5,14 +5,14 @@ from pathlib import Path
 from runpy import run_path
 
 import pytest
-from easyeda_monkey import AmbiguousLookupError, Project
-from easyeda_monkey.easyeda_library import (
+from easyeda_powertoys import AmbiguousLookupError, Project
+from easyeda_powertoys.easyeda_library import (
     EasyEDAFootprint,
     EasyEDALibrary,
     EasyEDASymbolLib,
 )
-from easyeda_monkey.eprj3 import compact
-from easyeda_monkey.library import load_bundle
+from easyeda_powertoys.eprj3 import compact
+from easyeda_powertoys.library import load_bundle
 
 fixture = run_path(str(Path(__file__).parents[2] / "test_library.py"))
 record = fixture["record"]

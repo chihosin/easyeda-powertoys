@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const source = await readFile(new URL("../src/py/easyeda_monkey/bridge/focus.js", import.meta.url),"utf8");
+const source = await readFile(new URL("../src/py/easyeda_powertoys/bridge/focus.js", import.meta.url),"utf8");
 const run = new (Object.getPrototypeOf(async function(){}).constructor)("eda","__CLI__",source);
 const target={project:"p",pcb:"b",tab:"tab"};
 function fixture() {

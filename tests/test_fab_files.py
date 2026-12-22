@@ -5,13 +5,13 @@ from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
-from easyeda_monkey import EasyEDAError, native
-from easyeda_monkey.artwork import gerber_geometry
-from easyeda_monkey.fab import FabView, Item
-from easyeda_monkey.fab.films import artwork_layers, write_excellon, write_gerber
-from easyeda_monkey.fab.ipc2581 import NS, read_ipc2581, write_ipc2581
-from easyeda_monkey.fab.paths import aperture
-from easyeda_monkey.stackup import Stackup
+from easyeda_powertoys import EasyEDAError, native
+from easyeda_powertoys.artwork import gerber_geometry
+from easyeda_powertoys.fab import FabView, Item
+from easyeda_powertoys.fab.films import artwork_layers, write_excellon, write_gerber
+from easyeda_powertoys.fab.ipc2581 import NS, read_ipc2581, write_ipc2581
+from easyeda_powertoys.fab.paths import aperture
+from easyeda_powertoys.stackup import Stackup
 from gerbonara import ExcellonFile, GerberFile
 from test_fab_view import artwork
 

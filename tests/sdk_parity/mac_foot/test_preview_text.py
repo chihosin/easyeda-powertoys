@@ -2,7 +2,7 @@
 
 from xml.etree import ElementTree
 
-import easyeda_monkey as sdk
+import easyeda_powertoys as sdk
 import pytest
 
 

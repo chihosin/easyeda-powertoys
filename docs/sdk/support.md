@@ -1,6 +1,6 @@
 # Python SDK support contract
 
-Applies to EPRJ3 projects on macOS. Install `easyeda-monkey[design,films,production,solid,typeface]` on Python 3.12. Locate the [bundled guide](../../src/py/easyeda_monkey/skills/easyeda-monkey/SKILL.md) with `easyeda_monkey skill path` first. Python handles reads and geometry. Repours, native checks and Pro exports require the local client and Bridge.
+Applies to EPRJ3 projects on macOS. Install `easyeda-powertoys[design,films,production,solid,typeface]` on Python 3.12. Locate the [bundled guide](../../src/py/easyeda_powertoys/skills/easyeda-powertoys/SKILL.md) with `easyeda-powertoys skill path` first. Python handles reads and geometry. Repours, native checks and Pro exports require the local client and Bridge.
 
 ## Estimate migration effort
 
@@ -19,8 +19,8 @@ The [interface matrix](api.csv) lists upstream and target names, category, struc
 
 1. Locate a unique board and schematic through the [project entry point](mac-project.md). Check instances and pins against [sheets and libraries](mac-schematic.md). Distinguish instances, library definitions and board coordinates using [footprints and pads](mac-foot.md).
 2. Select naming and property views per [board objects](mac-board.md). Retain raw IDs. Design coordinates use mm and Y down. Native records usually use mils and Y up. Never convert a point twice.
-3. Separate fixed components, assembly decisions and editable IDs. Fork from one revision per the [four recipes](../../src/py/easyeda_monkey/skills/easyeda-monkey/references/sdk.md). Check candidate isolation, stationary components, unchanged nets, rotations and flips. Variant filtering must preserve copper.
-4. Validate candidates with the [reconnection and differential examples](../../src/py/easyeda_monkey/skills/easyeda-monkey/references/production.md). For thermal relief or connector geometry, follow [batch pad editing](land-edit.md) to verify users and definitions on the PCB and sheets.
+3. Separate fixed components, assembly decisions and editable IDs. Fork from one revision per the [four recipes](../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/sdk.md). Check candidate isolation, stationary components, unchanged nets, rotations and flips. Variant filtering must preserve copper.
+4. Validate candidates with the [reconnection and differential examples](../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/production.md). For thermal relief or connector geometry, follow [batch pad editing](land-edit.md) to verify users and definitions on the PCB and sheets.
 5. Use `pcb.verify_copy` for high-level candidates. For board-level candidates use `candidate.save_candidate`, `native.examine(repour=True)`, `native.check_project` and `pcb.verify_refill`. Always supply the original digest and exact authorization scope. Write only to fresh HALF_OFFLINE directories. On failure preserve evidence, discard stale handles and fork again from the last trusted revision.
 6. Generate artifacts via [manufacturing interfaces](mac-fab.md) and run the [acceptance tools](application-check.md). Review DRC, per-sheet ERC, board netlist, drills, copper differences and silkscreen. Record unresolved paths, reference copper gaps and production limits.
 

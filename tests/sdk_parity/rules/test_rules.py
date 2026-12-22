@@ -1,6 +1,6 @@
 import pytest
-from easyeda_monkey.eprj3 import Atom, Document, compact
-from easyeda_monkey.pcb_rules import inspect_rules
+from easyeda_powertoys.eprj3 import Atom, Document, compact
+from easyeda_powertoys.pcb_rules import inspect_rules
 
 
 def document(*selectors):

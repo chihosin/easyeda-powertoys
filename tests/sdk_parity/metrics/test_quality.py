@@ -1,11 +1,11 @@
 """Independent geometric examples. All lengths are mm."""
 
 import pytest
-from easyeda_monkey.copper import CopperBoard, Trace, Via
-from easyeda_monkey.design import Pad
-from easyeda_monkey.inspection import measure, parse
-from easyeda_monkey.measurements import differential_pair
-from easyeda_monkey.stackup import Stackup
+from easyeda_powertoys.copper import CopperBoard, Trace, Via
+from easyeda_powertoys.design import Pad
+from easyeda_powertoys.inspection import measure, parse
+from easyeda_powertoys.measurements import differential_pair
+from easyeda_powertoys.stackup import Stackup
 from shapely import Point, Polygon, box
 
 POS = (("A", "1"), ("B", "1"))
@@ -76,7 +76,7 @@ def test_equal_length_distant_pair_not_qualified():
 
 
 def test_unequal_width_and_offset_exceptions_are_located():
-    from easyeda_monkey.quality import pair_geometry
+    from easyeda_powertoys.quality import pair_geometry
 
     b = board()
     b.traces[1:] = [
@@ -94,7 +94,7 @@ def test_unequal_width_and_offset_exceptions_are_located():
 
 
 def test_overlapping_parallel_projections_do_not_double_count():
-    from easyeda_monkey.quality import pair_geometry
+    from easyeda_powertoys.quality import pair_geometry
 
     b = board()
     b.pads[-1] = pad("Y", 0, -0.5, "N")
@@ -129,7 +129,7 @@ def test_absent_path_is_incomplete_even_with_pour():
     ],
 )
 def test_bad_geometry_thresholds_fail_before_io(vals):
-    from easyeda_monkey.inspection import inspect_design
+    from easyeda_powertoys.inspection import inspect_design
 
     with pytest.raises(ValueError):
         inspect_design(
@@ -143,7 +143,7 @@ def test_bad_geometry_thresholds_fail_before_io(vals):
 
 
 def test_rail_and_decoupling_evidence_is_separate():
-    from easyeda_monkey.quality import decoupling, rail_profile
+    from easyeda_powertoys.quality import decoupling, rail_profile
 
     b = board()
     b.traces.append(Trace("P", 1, 0.15, (3, 0), (3, 2), "stub"))
@@ -177,7 +177,7 @@ def test_rail_and_decoupling_evidence_is_separate():
 
 
 def test_explicit_route_profile_excludes_unrelated_stubs_and_no_plane_estimate():
-    from easyeda_monkey.quality import route_profile
+    from easyeda_powertoys.quality import route_profile
 
     b = board()
     b.traces.extend([Trace("P", 1, 0.1, (3, 0), (3, 1), "branch")])
@@ -192,7 +192,7 @@ def test_explicit_route_profile_excludes_unrelated_stubs_and_no_plane_estimate()
 
 
 def test_routing_profile_locates_corners_without_penalizing_branches():
-    from easyeda_monkey.quality import routing_profile
+    from easyeda_powertoys.quality import routing_profile
 
     tracks = [
         Trace("S", 1, 0.1, (0, 0), (1, 0)),
@@ -206,7 +206,7 @@ def test_routing_profile_locates_corners_without_penalizing_branches():
 
 
 def test_violation_reordering_is_distinct_from_edits_and_duplicate_loss():
-    from easyeda_monkey.copper import violation_delta
+    from easyeda_powertoys.copper import violation_delta
 
     a = {
         "ruleName": "clearance",
@@ -233,7 +233,7 @@ def test_violation_reordering_is_distinct_from_edits_and_duplicate_loss():
 
 
 def test_empty_and_ambiguous_decoupling_inputs_are_not_approvals():
-    from easyeda_monkey.quality import decoupling
+    from easyeda_powertoys.quality import decoupling
 
     b = board()
     b.pads[3] = Pad(
@@ -257,7 +257,7 @@ def test_empty_and_ambiguous_decoupling_inputs_are_not_approvals():
 
 
 def test_geometry_no_pair_error_is_not_an_optional_skip():
-    from easyeda_monkey.inspection import inspect_design
+    from easyeda_powertoys.inspection import inspect_design
 
     with pytest.raises(ValueError):
         inspect_design("m", "c", "f", pair_geometry=TARGET)

@@ -4,10 +4,10 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from easyeda_monkey import Client, EasyEDAError, Project
-from easyeda_monkey.native import compare_connections, examine, validate_source
-from easyeda_monkey.pcb import verify_refill
-from easyeda_monkey.transaction import publish_copy
+from easyeda_powertoys import Client, EasyEDAError, Project
+from easyeda_powertoys.native import compare_connections, examine, validate_source
+from easyeda_powertoys.pcb import verify_refill
+from easyeda_powertoys.transaction import publish_copy
 
 from .desktop import require_local
 from .output import outside_project

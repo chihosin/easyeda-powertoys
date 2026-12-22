@@ -3,7 +3,7 @@
 from pathlib import Path
 from runpy import run_path
 
-import easyeda_monkey as sdk
+import easyeda_powertoys as sdk
 import pytest
 
 fixture = run_path(str(Path(__file__).parents[1] / "test_sdk15_library.py"))

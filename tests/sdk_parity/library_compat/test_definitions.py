@@ -4,10 +4,10 @@ from dataclasses import replace
 from pathlib import Path
 from runpy import run_path
 
-import easyeda_monkey as sdk
+import easyeda_powertoys as sdk
 import pytest
-from easyeda_monkey.eprj3 import Stream, inventory
-from easyeda_monkey.library import load_bundle
+from easyeda_powertoys.eprj3 import Stream, inventory
+from easyeda_powertoys.library import load_bundle
 
 fixture = run_path(str(Path(__file__).parents[1] / "library/test_sdk15_library.py"))
 

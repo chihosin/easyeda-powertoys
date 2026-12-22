@@ -3,8 +3,8 @@
 import json
 from pathlib import Path
 
-from easyeda_monkey.board_setup import read_board_setup
-from easyeda_monkey.circuit import read_spec
+from easyeda_powertoys.board_setup import read_board_setup
+from easyeda_powertoys.circuit import read_spec
 
 
 def compare(folder: Path) -> dict:

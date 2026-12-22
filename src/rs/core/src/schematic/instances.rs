@@ -3,7 +3,7 @@ use super::{
     wiring::{Point, xy},
 };
 use crate::{DocumentView, Error::Invalid, Item, Project, Result, document::Attributes, field};
-use easyeda_monkey_contracts::Board;
+use easyeda_powertoys_contracts::Board;
 use indexmap::IndexMap;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};

@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from easyeda_monkey import Project
+from easyeda_powertoys import Project
 
 
 @pytest.fixture

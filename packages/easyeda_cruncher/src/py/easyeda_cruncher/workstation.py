@@ -21,7 +21,7 @@ def bound_board(args, project, *, client_for_copy=False):
         return None
     if not args.client or not args.session or project is None:
         raise ValueError("A live operation requires a project, --client and --session")
-    from easyeda_monkey import Client, EasyEDAError
+    from easyeda_powertoys import Client, EasyEDAError
 
     from .desktop import require_local
 
@@ -109,7 +109,7 @@ def register_focus(subs):
 
 
 def _focus(view, args):
-    from easyeda_monkey import Client
+    from easyeda_powertoys import Client
 
     from .desktop import require_local
 
@@ -162,8 +162,8 @@ def _focus(view, args):
 
 
 def dispatch(args):
-    from easyeda_monkey import Client, EasyEDAError, Project
-    from easyeda_monkey.pcb import PCB
+    from easyeda_powertoys import Client, EasyEDAError, Project
+    from easyeda_powertoys.pcb import PCB
 
     from .desktop import _check_tree, require_local
 

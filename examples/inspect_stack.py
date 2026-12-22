@@ -4,9 +4,9 @@ import argparse
 import json
 from pathlib import Path
 
-from easyeda_monkey import EasyEDADesign
-from easyeda_monkey.copper import CopperBoard
-from easyeda_monkey.measurements import layer_lengths
+from easyeda_powertoys import EasyEDADesign
+from easyeda_powertoys.copper import CopperBoard
+from easyeda_powertoys.measurements import layer_lengths
 
 
 def main():

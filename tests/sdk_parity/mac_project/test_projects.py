@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from easyeda_monkey import EasyEDADesign, EasyEDAProject, EasyEDASchematic, Project
+from easyeda_powertoys import EasyEDADesign, EasyEDAProject, EasyEDASchematic, Project
 
 
 def test_detached_design_uses_identity():
@@ -244,7 +244,7 @@ def test_remove_restore_draft_by_identity(tmp_path):
 
 
 def test_detached_hierarchy():
-    from easyeda_monkey import SchSheet, SchSheetProperty
+    from easyeda_powertoys import SchSheet, SchSheetProperty
 
     top = EasyEDASchematic()
     child = EasyEDASchematic()

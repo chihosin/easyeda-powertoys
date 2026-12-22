@@ -1,7 +1,7 @@
 import pytest
-from easyeda_monkey import route_checks
-from easyeda_monkey.copper import CopperBoard, Trace
-from easyeda_monkey.stackup import Stackup
+from easyeda_powertoys import route_checks
+from easyeda_powertoys.copper import CopperBoard, Trace
+from easyeda_powertoys.stackup import Stackup
 from shapely import box
 
 

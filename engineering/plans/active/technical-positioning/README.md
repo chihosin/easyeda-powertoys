@@ -1,0 +1,103 @@
+# EasyEDA PowerToys migration and refactoring plan
+
+**Status** · Phase 1 complete. Phase 2 is next. The integrations in phases 3 and 4 remain optional.
+
+| Phase | Deliverable | Completion check |
+| --- | --- | --- |
+| 1. Rename | One repository, Python SDK, CLI and bundled Skill under the new name | A clean install and the global tool resolve the same SDK. Existing scripts pass after the documented import change. |
+| 2. Consolidate verification | Shared native checks for the SDK and Cruncher | The same inputs produce equivalent acceptance decisions, including failures, on copies verified in Pro. |
+| 3. Integrate the official Skill | An optional way to create drafts and collect independent diagnostics | A draft can be inspected, a broken connection is detected and missing copper blocks acceptance. |
+| 4. Integrate Wavenumber | An optional way to inspect cached supplier parts and model references | An exact match can be reviewed. Ambiguous or stale input cannot change a project. |
+
+## Naming decision
+
+| Surface | Before phase 1 | Current |
+| --- | --- | --- |
+| Display name | EasyEDA Monkey | EasyEDA PowerToys |
+| GitHub repository | `chihosin/easyeda_monkey` | `chihosin/easyeda-powertoys` |
+| Checkout directory | `easyeda_monkey` | `easyeda-powertoys` |
+| Python distribution and Skill ID | `easyeda-monkey` | `easyeda-powertoys` |
+| Python package and module runner | `easyeda_monkey` | `easyeda_powertoys` and `python -m easyeda_powertoys` |
+| Primary console command | `easyeda_monkey` | `easyeda-powertoys` |
+
+Keep the existing design classes, method signatures and downstream commands `ecr`, `easyeda-cruncher`, `easyeda-cruncher-cli` and `easyeda-kitherm`. Migrate imports explicitly, for example `from easyeda_powertoys import EasyEDADesign`. Leave the old Python namespace to Wavenumber. Keep the old wheel in a separate environment for scripts awaiting migration.
+
+## Technical positioning
+
+**Decision** · Keep the Python SDK as the maintenance priority for designing, inspecting and verifying changes to existing EasyEDA Pro boards. Use Pro for native execution. Adopt external tools at the points where their inputs and outputs match a real project need. Keep the default saved-project path usable without Node, a running client, network access or a parts account.
+
+**Scope** · The [four-project review and controlled experiments](evidence.md) describe the pre-migration baseline. Formal distribution, release automation and [openEMS](../easyeda-openems/README.md) remain on hold. Preserve local wheel qualification, existing tests and KiTherm support. No new blind trials are planned.
+
+## Choose the tool by task
+
+| Task | Use directly | Responsibility retained here |
+| --- | --- | --- |
+| Look up an LCSC part without a Pro session | [Wavenumber CLI](https://github.com/wavenumber-eng/easyeda_monkey/blob/ba26d9fd8a19107190fb4f53de23274bddc21bcc/README.md) in an isolated environment for cached provider responses, symbol, footprint and model references | Confirm the exact supplier part, variant, pin numbers, pad map, units and model transform before binding. Use [Pro library inspection](../../../../src/py/easyeda_powertoys/circuit.py) and [embedded definitions](../../../../src/py/easyeda_powertoys/library.py) for project identity. |
+| Start a new schematic or small board from requirements | [Official Skill](https://github.com/easyeda/easyeda-eprj3-skill/blob/93c2598e19ca433f833a32ad727aaaf3543c37ac/README.md) for intake, recipes, generators, explicit placements and tracks, layout review and offline diagnostics | Admit output only as a fresh draft. Run the import checks below. Keep the existing native circuit path for supported jobs, including real system-library bindings. |
+| Read, edit or migrate an existing design | [Pro format reference](https://github.com/easyeda/easyeda-client-cli/blob/5452c638fca802ea29e27277479a56d869feb10a/easyeda-format.md) and installed `doc format` for field semantics | [Lossless edits](../../../../src/py/easyeda_powertoys/transaction.py), [project index](../../../../src/py/easyeda_powertoys/eprj3.py), [sheet instance graph](../../../../src/py/easyeda_powertoys/schematic_graph.py), library relinking, UUID selection, original bytes outside scope, stale-input rejection and [script compatibility](../../../../docs/sdk/support.md). |
+| Control Pro and obtain native results | [Desktop CLI](https://github.com/easyeda/easyeda-client-cli/blob/5452c638fca802ea29e27277479a56d869feb10a/easyeda-cli.md) for discovery, validation, sessions and `invoke`. Use documented editor operations for library lookup, save, refill, ERC, DRC and export. | [Session ownership](../../../../src/py/easyeda_powertoys/client.py), [narrow JavaScript calls](../../../../src/py/easyeda_powertoys/bridge), explicit document selection, copy isolation, cleanup, readback and [receipt verification](../../../../src/py/easyeda_powertoys/native.py). |
+| Compare placements or try a simple signal | [Official candidate tools](https://github.com/easyeda/easyeda-eprj3-skill/blob/93c2598e19ca433f833a32ad727aaaf3543c37ac/scripts/lib/pcb-model.js) for supported draft models, service declarations, order, corridor estimates and meanders | Use [local planning](../../../../src/py/easyeda_powertoys/planning) for changes against existing physical obstacles, via budgets, different layers, paired offsets, pour boundaries, return reservations and stitching. Keep board coordinates, constraints and ranking in project scripts. |
+| Check the result | Official lint, net checks, layout review and pad checks as independent diagnostics. Use Pro on a verified copy for editor behavior. | [Conductor graph](../../../../src/py/easyeda_powertoys/copper.py), [spacing and route checks](../../../../src/py/easyeda_powertoys/route_checks.py), [reference coverage](../../../../src/py/easyeda_powertoys/geometry.py), [quality measurements](../../../../src/py/easyeda_powertoys/quality.py), post-drill connectivity and mismatch triage. |
+| Deliver or simulate | Native manufacturing exports and the external KiTherm solver | [Film readback](../../../../src/py/easyeda_powertoys/artwork.py), [revision and delivery bindings](../../../../src/py/easyeda_powertoys/delivery.py), [Cruncher workflows](../../../../packages/easyeda_cruncher/README.md) and the [KiTherm adapter](../../../../packages/easyeda_kitherm/README.md). Keep thermal assumptions and approximations visible. |
+
+For lookup alone, use Wavenumber. For a first draft alone, try the official Skill. For a simple editor operation, use Pro directly on an authorized copy. The reason to maintain this SDK is the remaining workflow, especially the ability to compare changes against the same project revision and check the actual resulting copper and files.
+
+## Boundaries worth enforcing
+
+- **One project model.** Import a complete folder through `Project.read`. Keep `EasyEDAProject`, `EasyEDADesign` and `EasyEDAPcb` as public entry points. Do not reconstruct existing projects from the Skill's generator JSON. Keep record order, unknown fields, opaque files and repeated sheet instances. Use the existing TypeSpec process if a shared protocol actually changes.
+- **One native owner.** Route writes through `Client` on fresh HALF_OFFLINE copies. Bind the original and candidate digests, absolute path, project, owned session, Board, PCB and permitted changes. Abort on mismatch and release only acquired sessions. Keep the external router opt-in. Avoid an additional MCP transport, session manager or general-purpose script runner.
+- **Separate design intent from observed state.** Keep draft diagnostics, saved geometry, refilled and reopened state, and exported films distinguishable. Compare connectivity by terminal membership with instance identity. Resolve aliases before counting a mismatch. Keep an unsupported check, missing evidence, an error and an acknowledged warning distinct.
+- **One-way dependencies.** The SDK must never import a workflow, solver or upstream Node project. Keep Python Cruncher at P1 for repeated review, assembly and delivery. Freeze the P2 Rust feature set. Maintain current static contracts and regression comparisons without a Python/Rust subprocess bridge or automatic parity work.
+
+## How to handle upstream changes
+
+Use released commands or a pinned checkout before considering a source port. Keep an external command optional whenever the SDK already reads the same project offline. Record the executable version separately from the documentation revision. Check installed command help and editor API availability before using a new operation. If the client lacks a required operation, keep saved-state analysis available and stop the affected native step.
+
+Prefer small synthetic upstream reproducers for the segmented outline, rotated pad and generated-file discrepancies. Keep board data private. Avoid maintaining a fork to compensate for one fixture. On a version change, rerun the controls and compare actual findings, input digests, supported cases and failure behavior. Retire local logic only when the replacement meets the same contract and existing callers pass. Preserve independent checks where both paths could share a failure, especially declared versus actual copper.
+
+## Implementation sequence
+
+Keep each phase independently reviewable and reversible. Record the revision, checks, results and remaining limitations here at each handoff. Keep real inputs, logs and receipts outside Git.
+
+### 1. Rename the project and migrate installations
+
+- [x] Record Git identity, refs, worktrees, uncommitted changes, tool locations and the current Skill link. Confirm the destination is free before changing either path. At `e2380ff`, 286 of 460 tracked files mention the old name. Classify references by purpose. Preserve upstream attribution, frozen evidence and external package names.
+- [x] Migrate the [SDK packaging](../../../../pyproject.toml), Python sources and resources, CLI, [bundled Skill](../../../../src/py/easyeda_powertoys/skills/easyeda-powertoys/SKILL.md), both downstream dependencies, workspace sources, lockfiles, CI, artifact checks, tests and examples together. Align internal Rust crate and TypeSpec package names without changing features. Regenerate affected outputs from their sources.
+- [x] Keep existing [export schema IDs](../../../../src/py/easyeda_powertoys/design_json.py), protocols and receipt readers compatible. Handle the [session state directory](../../../../src/py/easyeda_powertoys/client.py) and `EASYEDA_MONKEY_STATE_DIR` explicitly. Reject conflicting overrides. Never transfer session ownership or close a session during migration.
+- [x] Build and test wheels before switching installations. Rename the existing GitHub repository in place, preserve history and visibility, update the checkout directory, remotes and development paths, then rebuild the local environment and replace the global tool and Codex Skill link. Leave unrelated tools and archived repositories intact.
+- [x] Extend the [installation probe](../../../../tests/install_probe.py) to verify the distribution, module origin, design objects, CLI, resources and Skill from outside the checkout. Test both downstream wheels, the example project, migrated scripts and an isolated Wavenumber install. Compare Git identity and refs before and after. If verification fails, restore the prior installation and links from the recorded baseline.
+
+#### Phase 1 verification
+
+The repository was renamed in place from `e2380ff`. Its GitHub ID, public visibility, default branch and refs matched across the rename. The [migration guide](../../../../README.md#migrating-existing-scripts) covers imports and session storage. The old default state directory was left untouched.
+
+- The locked workspace, clean wheels and global SDK ran the LED check and resolved the same FoBE1101 RF terminals. The installed SDK matched all 127 packaged files, including nine Skill files. Codex discovered the enabled Skill inside and outside the checkout.
+- Compared with the previous installation, all 129 exports and 1,934 API records matched after accounting for the module rename and source locations. The pinned Wavenumber parser worked alone and alongside PowerToys in disposable environments. Its cached C21190 result was identical in both.
+- Full qualification passed with a digest-checked FoBE1101 copy, including Python and Rust index comparisons, installed downstream packages, generated contracts and documentation. The separate Rust copper run passed 13 tests.
+- A script migrated by changing imports alone reproduced the archived P8 native and delivery results byte for byte. The KiTherm conversion matched after updating the SDK version field name. The four archived ERC warnings and the drill reader's G90 warnings remain. Pro was online, so this run used saved evidence only. Fresh desktop checks remain part of phase 2.
+
+### 2. Consolidate verification without changing acceptance
+
+- [ ] Map existing callers of [`validate_source`](../../../../src/py/easyeda_powertoys/native.py), [candidate writes](../../../../src/py/easyeda_powertoys/transaction.py), [PCB saves](../../../../src/py/easyeda_powertoys/pcb.py), [library relinks](../../../../src/py/easyeda_powertoys/library.py) and [workflow checks](../../../../packages/easyeda_cruncher/src/py/easyeda_cruncher/pcb_check.py). Share stream iteration, structured format diagnostics and error handling. Preserve the distinction between files changed in a transaction and all streams checked for admission. Validate all streams before native writes to an imported draft.
+- [ ] Compare `native.verify_candidate` and Cruncher's `check_copy` on the same saved-state fixtures. Factor only shared identity, refill coverage, reopen stability and DRC result checks into the SDK. Keep candidate permissions, receipt format, read-only behavior, warning policy, destination publication and cleanup explicit for each caller.
+- [ ] Gate with [safe edits](../../../../tests/test_safe_edits.py), [native checks](../../../../tests/test_native_design.py), [refill tests](../../../../tests/test_refill_session.py), [delivery contracts](../../../../tests/test_delivery_contract.py) and installed SDK plus workflow tests. Reproduce an inner format failure with exit zero, missing fill, stale input, switched PCB, unrelated session, partial rebuild, failed reopen and changed film. Require no original mutation and no success receipt for a failed stage.
+- [ ] Before removing duplicate logic, run the [desktop checklist](../../../../tests/desktop/DELIVERY_ACCEPTANCE.md) on separate copies and compare old and new decisions, artifact identities, cleanup and native call counts. Keep stricter checks when paths differ. Avoid additional native launches for offline queries.
+
+### 3. Integrate the official Skill for drafts and diagnostics
+
+- [ ] Provide an opt-in Cruncher workflow and Skill instructions around the official commands. Generate drafts in a new directory, read them through the SDK and apply phase 2 admission checks before any native write. A draft with unresolved format errors remains available for inspection only.
+- [ ] Replay the [offline controls](evidence.md#repeat-the-offline-controls) against the migrated SDK. Require a pinned revision, declared units, supported geometry, explicit rules and finite run limits. Capture complete output, command status and input digest. Treat malformed, truncated or skipped output as incomplete.
+- [ ] In the Skill, separate new drafts from existing-board edits. Keep upstream launch, autofix, save and route commands outside the managed write path. Verify an untouched generated draft, a broken net, a declared pour without filled copper, segmented outlines, rotated pads, mirrored footprints, NPTH holes, slots and repeated sheets. Keep discrepancies visible by rule, object and layer.
+- [ ] Promote a diagnostic to a blocking rule only after a minimal positive and negative case, matching project rules and independent confirmation from native or manufacturing data. Recheck when the client or upstream revision changes. If results disagree, retain the local decision and flag the conflict for adjudication. Disable the adapter without changing SDK behavior.
+
+### 4. Integrate Wavenumber for optional part intake
+
+- [ ] Provide a read-only part comparison through Cruncher and the bundled Skill. Consume isolated `fetch-part` or `download-part` output as data. Compare the supplier ID, variant, pins, pads and model transform with the selected embedded definition and available Pro library evidence. Keep relinking a separate, explicit operation.
+- [ ] Start with the cached C21190 fixture. Record upstream revision, provider ID, raw response digest, retrieval time, model digests and usage permissions outside the project. Require explicit refresh. Keep network access optional.
+- [ ] Test missing models, stale cache, changed variants, swapped pads and a conflicting embedded definition. Stop before any relink if identity or mapping is ambiguous. Retain the original definition and verify the destination independently. Do not build a second catalog or vendor the parser.
+
+## Stop and resume criteria
+
+Run the [existing regression baseline](../../../../CONTRIBUTING.md) for each affected path and full qualification for cross-package changes. At the end of phase 4, verify that the base SDK works with neither optional provider installed. Repeat with each integration enabled independently. Keep blocked desktop checks open until a fresh HALF_OFFLINE copy is available. A native DRC count alone cannot settle a fabrication rule, return path, impedance, temperature or RF question.
+
+Revisit formal distribution when a real external installation needs it and both package identity and clean installation have been settled. Resume openEMS only for a named RF decision with a defined stackup, ports, reference result and solver validation budget. Neither activity is a dependency of this plan.

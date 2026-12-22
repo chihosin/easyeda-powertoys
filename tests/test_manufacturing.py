@@ -7,9 +7,9 @@ import json
 from zipfile import ZipFile
 
 import pytest
-from easyeda_monkey._desktop import EasyEDAError
-from easyeda_monkey.assembly_tables import assembly_tables
-from easyeda_monkey.manufacturing import _check_archive, _films
+from easyeda_powertoys._desktop import EasyEDAError
+from easyeda_powertoys.assembly_tables import assembly_tables
+from easyeda_powertoys.manufacturing import _check_archive, _films
 from test_native_films import archive, drill, gerber
 
 PARTS = {
@@ -318,7 +318,7 @@ def factory_zip(tmp_path, monkeypatch, physical_led, native_package_films):
     from contextlib import nullcontext
     from types import SimpleNamespace
 
-    from easyeda_monkey import manufacturing
+    from easyeda_powertoys import manufacturing
 
     components, bom, placements = physical_led
     gerbers, board = native_package_films
@@ -407,7 +407,7 @@ def factory_zip(tmp_path, monkeypatch, physical_led, native_package_films):
 
 
 def test_factory_verify_and_reuse_without_desktop(factory_zip):
-    from easyeda_monkey.manufacturing import export_package
+    from easyeda_powertoys.manufacturing import export_package
 
     path = factory_zip["out"]
     before = path.stat().st_mtime_ns, path.read_bytes()
@@ -440,7 +440,7 @@ def test_factory_verify_and_reuse_without_desktop(factory_zip):
 def test_factory_rejects_rehashed_member_conflicts(
     factory_zip, member, native_package_films
 ):
-    from easyeda_monkey.manufacturing import export_package
+    from easyeda_powertoys.manufacturing import export_package
 
     path = factory_zip["out"]
     with ZipFile(path) as package:

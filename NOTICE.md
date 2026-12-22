@@ -7,7 +7,7 @@ are in [LICENSE](LICENSE). The upstream source reference is
 developed in the checkout based on `13c1ea58128a487adce26d35231e62f2d46a24d3`.
 
 Newstroke by Vladimir Uryvaev is distributed under CC0-1.0. The glyph subset
-and its [provenance](src/py/easyeda_monkey/fab/NOTICE.txt) ship with the
+and its [provenance](src/py/easyeda_powertoys/fab/NOTICE.txt) ship with the
 SDK and are compiled into the native text renderer. The GLB viewer uses
 the HTML resource under the SDK's fab/solid package.
 

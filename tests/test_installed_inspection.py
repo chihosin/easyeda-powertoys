@@ -8,7 +8,7 @@ import sys
 def test_inspection_module_reports_missing_input(tmp_path):
     paths = [str(tmp_path / x) for x in ("absent.eprj3", "check.json", "films")]
     run = subprocess.run(
-        [sys.executable, "-m", "easyeda_monkey.inspection", *paths],
+        [sys.executable, "-m", "easyeda_powertoys.inspection", *paths],
         capture_output=True,
         check=False,
         text=True,
@@ -20,7 +20,7 @@ def test_inspection_module_reports_missing_input(tmp_path):
 
 
 def test_inspect_bundle_as_python(tmp_path):
-    from easyeda_monkey.inspection import inspect_design
+    from easyeda_powertoys.inspection import inspect_design
 
     report = inspect_design(
         tmp_path / "missing.eprj3",
@@ -35,7 +35,7 @@ def test_inspect_bundle_as_python(tmp_path):
 
 
 def test_saved_repour_input_path(tmp_path):
-    from easyeda_monkey.inspection import parse
+    from easyeda_powertoys.inspection import parse
 
     args = parse(["board", "check", "films", "--saved", str(tmp_path / "saved.json")])
     assert args.saved == tmp_path / "saved.json"
@@ -43,7 +43,7 @@ def test_saved_repour_input_path(tmp_path):
 
 def test_invalid_python_scope_does_not_trigger_io(tmp_path):
     import pytest
-    from easyeda_monkey.inspection import inspect_design
+    from easyeda_powertoys.inspection import inspect_design
 
     for options in (
         {"signals": "USB"},
@@ -60,7 +60,7 @@ def test_invalid_python_scope_does_not_trigger_io(tmp_path):
 
 
 def test_strict_artwork_is_explicit_for_two_layer_designs(tmp_path):
-    from easyeda_monkey.inspection import inspect_design, parse
+    from easyeda_powertoys.inspection import inspect_design, parse
 
     assert parse(["p", "check", "films", "--artwork"]).artwork
     result = inspect_design(
@@ -74,8 +74,8 @@ def test_variant_reconciles_manual_parts_paste_and_supplier_without_editing():
     from copy import deepcopy
 
     import pytest
-    from easyeda_monkey.assembly import Part
-    from easyeda_monkey.delivery import variant_review
+    from easyeda_powertoys.assembly import Part
+    from easyeda_powertoys.delivery import variant_review
 
     def part(ref, fit, code=""):
         return Part(ref, {}, code, fit, True, True, None, {})
@@ -130,7 +130,7 @@ def test_variant_reconciles_manual_parts_paste_and_supplier_without_editing():
 
 
 def test_variant_inspection_option(tmp_path):
-    from easyeda_monkey.inspection import inspect_design, parse
+    from easyeda_powertoys.inspection import inspect_design, parse
 
     assert (
         parse(["x", "y", "z", "--variant", "factory.json"]).variant.name
@@ -147,7 +147,7 @@ def test_variant_inspection_option(tmp_path):
 
 def test_design_limits_have_cli_and_api_parity(tmp_path):
     import pytest
-    from easyeda_monkey.inspection import inspect_design, parse
+    from easyeda_powertoys.inspection import inspect_design, parse
 
     options = {
         "maximum_acute": 0,

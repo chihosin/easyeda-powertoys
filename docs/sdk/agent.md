@@ -1,6 +1,6 @@
 # Agent guide
 
-Choose the scope from the [support contract](support.md). Check local objects, coordinates and save boundaries in the bundled Skill's [candidate and fabrication guide](../../src/py/easyeda_monkey/skills/easyeda-monkey/references/production.md). Write read-only review reports outside the project.
+Choose the scope from the [support contract](support.md). Check local objects, coordinates and save boundaries in the bundled Skill's [candidate and fabrication guide](../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/production.md). Write read-only review reports outside the project.
 
 ## Identify the object passed to your script
 
@@ -14,8 +14,8 @@ Choose the scope from the [support contract](support.md). Check local objects, c
 `EasyEDAPcb.design` identifies the whole project. Resolve the PCB member path in the manifest before reading attached primitives. Select the correct board explicitly in multi-board projects. File order is unreliable.
 
 ```python
-from easyeda_monkey import Project
-from easyeda_monkey.design import Design
+from easyeda_powertoys import Project
+from easyeda_powertoys.design import Design
 
 
 def inspect_placement(manifest, board_id, ref):
@@ -45,7 +45,7 @@ Native points in `plan.doc` usually use mils with Y up. For ordinary LINE and AT
 1. Record input directory digest, board UUID, variant, fixed parts, DNP and editable references, nets and primitives. Evaluate DNP, locks and fixed status independently.
 2. Keep a baseline per candidate. Use the new Design returned by reconnected. Verify each track's net, layer, width, far end and new pad center. Check moving reference labels for owner, font and orientation. Recheck sibling candidates and the original.
 3. Deliver repeatable functions and machine-readable diffs. Identify Design or EasyEDADesign inputs and whether each function mutates or forks. Write only allowlisted changes to an independent copy.
-4. Label runs without Pro as preview only. With authorization and host access, follow [native operations](../../src/py/easyeda_monkey/skills/easyeda-monkey/references/native-design.md) for a real refill and a check receipt from a separate session. Verify the checked revision before [film review](application-check.md). Keep sources, coordinates and reproduction commands for every failure.
+4. Label runs without Pro as preview only. With authorization and host access, follow [native operations](../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/native-design.md) for a real refill and a check receipt from a separate session. Verify the checked revision before [film review](application-check.md). Keep sources, coordinates and reproduction commands for every failure.
 
 ## Check before placement and during routing
 
@@ -60,7 +60,7 @@ Use `geometry.npth_conflicts(plan, minimum_mm)` to locate unplated hole conflict
 Read rules from the verified native-check/2 receipt for an independent baseline copy. report is the inner payload. Refill readings lack the outer envelope. Check units and radius versus diameter conventions for each source.
 
 ```python
-from easyeda_monkey import electrical, route_checks, geometry
+from easyeda_powertoys import electrical, route_checks, geometry
 
 
 def plan_checks(plan, receipt, net):
@@ -75,7 +75,7 @@ Look up min, default and max per net for width_mm, diameter_mm and drill_mm. Use
 ### Native summaries, receipts and readings
 
 ```python
-from easyeda_monkey import Project, native, pcb
+from easyeda_powertoys import Project, native, pcb
 
 
 def check_saved_copy(client, path, before, saved, output):
@@ -94,8 +94,8 @@ before is the Project read before refill, saved the raw refill response and outp
 Confirm the assembly boundary layer name and number. For a single closed POLY, `geometry.courtyard(plan, ref, layer_id)` returns a Feature transformed for actual pose and bottom mirroring. The envelope uses the stroke centerline and layers identifies the assembly side. Never infer body shape from pads. Obtain separate mechanical evidence for segmented, missing, multiple or open contours.
 
 ```python
-from easyeda_monkey import geometry
-from easyeda_monkey.copper import CopperBoard
+from easyeda_powertoys import geometry
+from easyeda_powertoys.copper import CopperBoard
 
 
 def assembly_clearance(plan, layer_id, margin_mm):

@@ -1,7 +1,7 @@
 from xml.etree.ElementTree import fromstring
 
 import pytest
-from easyeda_monkey import EasyEDADesign, NetRef, Segment
+from easyeda_powertoys import EasyEDADesign, NetRef, Segment
 from test_pcb import board, row
 
 
@@ -37,7 +37,7 @@ def design(tmp_path, *extra):
 
 def test_fabrication_saved_selection_and_staleness(tmp_path):
     d = design(tmp_path)
-    from easyeda_monkey import Fabrication, FabView
+    from easyeda_powertoys import Fabrication, FabView
 
     b = d.pcb
     for source in (d.project, d, b):

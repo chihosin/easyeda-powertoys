@@ -1,6 +1,6 @@
 # 3D models from saved projects
 
-`pcb-layer-step` generates alignment fixtures. `step` and `glb` generate board assemblies. Python uses Shapely and Pillow through `easyeda-monkey[solid]`, included with `easyeda-cruncher`. Rust releases include geometry and PNG support. Both run offline without the editor or cloud libraries. Supply a complete saved project and a new output directory outside it.
+`pcb-layer-step` generates alignment fixtures. `step` and `glb` generate board assemblies. Python uses Shapely and Pillow through `easyeda-powertoys[solid]`, included with `easyeda-cruncher`. Rust releases include geometry and PNG support. Both run offline without the editor or cloud libraries. Supply a complete saved project and a new output directory outside it.
 
 ## Generate a fixture or assembly
 
@@ -18,8 +18,8 @@ In Python, inspect the manifest before saving. Export the Board UUID as `BOARD`.
 
 ```python
 from os import environ
-from easyeda_monkey import Project
-from easyeda_monkey.fab.solid import Options, export_model
+from easyeda_powertoys import Project
+from easyeda_powertoys.fab.solid import Options, export_model
 
 project = Project.read(environ["MANIFEST"])
 data, info = export_model(project, "pcb-layer-step", board=environ["BOARD"],
@@ -34,7 +34,7 @@ print(info["layer"], info["holes"], info["slots"], info["diagnostics"])
 - Board height uses saved `LAYER_PHYS` including both solder masks. Bottom mask starts at Z=0. Ink lies outside the mask with illustrative silk thickness 0.01 mm. `--via-barrels` illustrates barrels at 0.025 mm radial thickness. Never use unmeasured fields for manufacturing. Embed inner copper in the continuous core. Texture mode bakes both copper, mask and silk faces into embedded PNGs and extrudes between outer surfaces. Geometry mode models individual layers.
 - STEP writes `FACETED_BREP` with named assembly relationships. Fixtures and copper default to 32 segments per circle. `--arc-segments` accepts 8 through 512. Deviation depends on radius. The 0.000001 mm Boolean grid does not imply mechanical accuracy. Check optional AP214 and AP242 modes in the receiving CAD system before exchange. GLB supports plain encoding only and rejects Draco.
 - Each model has a matching `easyeda.solid.v1` JSON manifest with project SHA-256, Board UUID, original canvas origin in document mm with Y down, diagnostics, drill and slot counts, layer areas, Z ranges, component states and sources. `holes` includes slots and `slots` counts slots alone. Fixture hole counts cover the project. `drill_mode` indicates actual cutting. The manifest provides no electrical, manufacturing or editor approval.
-- Python `easyeda_monkey.fab.solid.export_model(project, kind, board=None, models=None, variant=None, options=None)` returns bytes and a manifest. Rust `easyeda_monkey_fab::solid::export_model` returns bytes and JSON. The CLI handles publication and HTML.
+- Python `easyeda_powertoys.fab.solid.export_model(project, kind, board=None, models=None, variant=None, options=None)` returns bytes and a manifest. Rust `easyeda_powertoys_fab::solid::export_model` returns bytes and JSON. The CLI handles publication and HTML.
 
 GLB stores single-precision vertices in meters. Merge consecutive coincident points at that precision before building sidewalls and triangulated faces with holes from identical contours. Collapsed contours fail export. For independent checks merge identical vertices per layer and verify each edge occurs once in each direction and every triangle has positive area. glTF syntax alone cannot prove watertightness.
 

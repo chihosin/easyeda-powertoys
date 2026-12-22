@@ -40,7 +40,7 @@ uv build --no-sources --out-dir "$work/thermal" packages/easyeda_kitherm
 echo "Verified packages in $work/dist and $work/thermal"
 uv venv --no-project --python 3.12 "$work/thermal/env"
 thermal="$work/thermal/env/bin/python"
-uv pip install --python "$thermal" "$work/dist"/easyeda_monkey-*.whl "$work/thermal"/*.whl pytest
+uv pip install --python "$thermal" "$work/dist"/easyeda_powertoys-*.whl "$work/thermal"/*.whl pytest
 uv pip check --python "$thermal"
 "$thermal" -IB -m pytest -c /dev/null -q -p no:cacheprovider packages/easyeda_kitherm/tests
 EASYEDA_KITHERM_BIN="$work/thermal/env/bin/easyeda-kitherm" "$py" -IB tools/check_docs.py

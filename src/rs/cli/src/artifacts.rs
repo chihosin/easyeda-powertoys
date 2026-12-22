@@ -1,4 +1,4 @@
-use easyeda_monkey_core::{Error::Invalid, Result};
+use easyeda_powertoys_core::{Error::Invalid, Result};
 use std::{collections::BTreeMap, fs, path::Path};
 pub fn strip_comments(text: &str) -> Result<String> {
     let mut chars = text.chars().peekable();

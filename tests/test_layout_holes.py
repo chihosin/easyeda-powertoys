@@ -8,13 +8,17 @@ import unittest
 from copy import deepcopy
 from pathlib import Path
 
-from easyeda_monkey.footprint_holes import (
+from easyeda_powertoys.footprint_holes import (
     document_footprints,
     footprint_slots,
     saved_footprints,
 )
-from easyeda_monkey.layout import _layout_digest, _preview, _verify
-from easyeda_monkey.layout_render import _holes, _verified_pad_geometry, hole_coverage
+from easyeda_powertoys.layout import _layout_digest, _preview, _verify
+from easyeda_powertoys.layout_render import (
+    _holes,
+    _verified_pad_geometry,
+    hole_coverage,
+)
 from test_layout import board
 
 

@@ -3,11 +3,11 @@
 import json
 
 import pytest
-from easyeda_monkey.copper import CopperBoard, Trace, Via
-from easyeda_monkey.design import Design, Pad
-from easyeda_monkey.geometry import features, reference_coverage
-from easyeda_monkey.measurements import metal, trace_path
-from easyeda_monkey.stackup import Stackup
+from easyeda_powertoys.copper import CopperBoard, Trace, Via
+from easyeda_powertoys.design import Design, Pad
+from easyeda_powertoys.geometry import features, reference_coverage
+from easyeda_powertoys.measurements import metal, trace_path
+from easyeda_powertoys.stackup import Stackup
 from shapely import Point, Polygon, box
 
 LAYERS = (1, 15, 16, 2)

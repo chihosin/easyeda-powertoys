@@ -10,7 +10,7 @@ Set `K` and `E` to the virtual environment directories, `SCOPE` to the CSV under
 T=tools/sdk_parity
 "$K/bin/python" -IB "$T/surface.py" snapshot kicad_monkey > "$OUT/upstream.json"
 "$K/bin/python" -IB "$T/calls.py" "$SCOPE" > "$OUT/calls.json"
-"$E/bin/python" -IB "$T/surface.py" snapshot easyeda_monkey > "$OUT/current.json"
+"$E/bin/python" -IB "$T/surface.py" snapshot easyeda_powertoys > "$OUT/current.json"
 "$E/bin/python" -IB "$T/surface_matrix.py" "$OUT/upstream.json" "$SCOPE" \
   "$K0" "$K1" "$K2" "$K3" "$K4" > "$OUT/matrix.json"
 "$E/bin/python" -IB "$T/surface.py" diff "$OUT/upstream.json" "$OUT/current.json" \
@@ -44,7 +44,7 @@ Both sides read the entire project and serialize physical nets, pad membership a
 
 ## Check semantics before migration
 
-Choose an entry point from the [four Python recipes](../../src/py/easyeda_monkey/skills/easyeda-monkey/references/sdk.md). List each import, project lookup and output directory in the old script before editing. KiCad single-file saves, generated net names, library paths and native CLI behavior require explicit mapping to EasyEDA. Verify with sheet instances, terminal multisets and current fabrication artwork.
+Choose an entry point from the [four Python recipes](../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/sdk.md). List each import, project lookup and output directory in the old script before editing. KiCad single-file saves, generated net names, library paths and native CLI behavior require explicit mapping to EasyEDA. Verify with sheet instances, terminal multisets and current fabrication artwork.
 
 Reuse geometric assertions for RF cross sections. Cross-format layout extraction also requires checking anonymous net names and coordinate systems. Port importer S-expressions, board-specific component assertions, pcbnew solvers and kicad-cli workflows individually. Saved candidates, offline copper geometry, native rechecks and electrical tests on finished boards provide separate evidence. Identically named public symbols can differ in constructor arguments, members and side effects.
 

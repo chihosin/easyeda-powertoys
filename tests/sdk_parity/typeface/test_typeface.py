@@ -8,7 +8,7 @@ import pytest
 
 
 def test_invalid_request_does_not_require_font_tools(tmp_path):
-    from easyeda_monkey.fab.typeface import text_cache
+    from easyeda_powertoys.fab.typeface import text_cache
 
     for size in (0, -1, math.nan, math.inf, True):
         with pytest.raises(ValueError, match="size"):
@@ -76,7 +76,7 @@ def area(points):
 
 
 def test_native_cache_units_winding_and_baseline(face):
-    from easyeda_monkey.fab.typeface import text_cache
+    from easyeda_powertoys.fab.typeface import text_cache
 
     key, body = text_cache(face, "F O", 30)
     assert key == '["F O","Example Bold",3,10,0,0,0,0]'
@@ -94,7 +94,7 @@ def test_native_cache_units_winding_and_baseline(face):
 
 
 def test_sub_micron_curve_error(face):
-    from easyeda_monkey.fab.typeface import text_cache
+    from easyeda_powertoys.fab.typeface import text_cache
 
     points = unpack(text_cache(face, "O", 100)[1]["path"][0])
 
@@ -115,8 +115,8 @@ def test_sub_micron_curve_error(face):
 
 
 def test_real_silk_review_distinguishes_reading_side_and_clipping(face):
-    from easyeda_monkey.fab.paths import Pose
-    from easyeda_monkey.fab.typeface import silk_match, silk_paths
+    from easyeda_powertoys.fab.paths import Pose
+    from easyeda_powertoys.fab.typeface import silk_match, silk_paths
     from shapely import Polygon, box
     from shapely.affinity import scale
 
@@ -149,7 +149,7 @@ def test_real_silk_review_distinguishes_reading_side_and_clipping(face):
 
 
 def test_font_and_threshold_are_explicit_and_bound_to_artwork():
-    from easyeda_monkey.inspection import inspect_design
+    from easyeda_powertoys.inspection import inspect_design
 
     for params in (
         {"silk_font": "a"},
@@ -162,8 +162,8 @@ def test_font_and_threshold_are_explicit_and_bound_to_artwork():
 
 
 def test_bottom_silk_reflects_after_rotation_in_board_coordinates(face):
-    from easyeda_monkey.fab.paths import Pose
-    from easyeda_monkey.fab.typeface import silk_paths
+    from easyeda_powertoys.fab.paths import Pose
+    from easyeda_powertoys.fab.typeface import silk_paths
 
     label = {
         "origin": "CENTER_MIDDLE",
@@ -184,7 +184,7 @@ def test_bottom_silk_reflects_after_rotation_in_board_coordinates(face):
 
 def test_new_silk_uses_an_explicit_face_without_storing_file_paths(face):
     pytest.importorskip("shapely")
-    from easyeda_monkey.design import Design
+    from easyeda_powertoys.design import Design
 
     board = Design({"p": [({"type": "DOCHEAD"}, {"docType": "PCB", "uuid": "p"})]})
     uid = board.add_silk_text("FO", (1, 2), layer=4, font_path=face)

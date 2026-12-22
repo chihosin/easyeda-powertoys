@@ -7,9 +7,9 @@ from zipfile import ZipFile
 
 import pytest
 from easyeda_cruncher.design import MANIFEST, verify_design
-from easyeda_monkey import Project
-from easyeda_monkey.eprj3 import compact
-from easyeda_monkey.library import load_bundle
+from easyeda_powertoys import Project
+from easyeda_powertoys.eprj3 import compact
+from easyeda_powertoys.library import load_bundle
 from test_cli import run
 
 

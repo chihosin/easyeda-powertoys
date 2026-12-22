@@ -13,7 +13,7 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = {
-    "easyeda_monkey": {"easyeda_monkey"},
+    "easyeda_powertoys": {"easyeda-powertoys"},
     "easyeda_cruncher": {"easyeda-cruncher", "ecr"},
     "easyeda_kitherm": {"easyeda-kitherm"},
 }
@@ -33,6 +33,7 @@ def check_members(paths):
                 ".git",
                 "__pycache__",
                 "kicad_monkey",
+                "easyeda_monkey",
                 "kicad_cruncher",
             }
         ), p
@@ -57,13 +58,13 @@ def check_python(data, package):
             names = [node.module]
         for name in names:
             top = name.split(".")[0]
-            assert top not in {"kicad_monkey", "kicad_cruncher"}
-            if package == "easyeda_monkey":
+            assert top not in {"kicad_monkey", "kicad_cruncher", "easyeda_monkey"}
+            if package == "easyeda_powertoys":
                 assert top not in {"easyeda_cruncher", "easyeda_kitherm", "kitherm"}
 
 
 def inspect(dist, package):
-    project = ROOT if package == "easyeda_monkey" else ROOT / "packages" / package
+    project = ROOT if package == "easyeda_powertoys" else ROOT / "packages" / package
     (wheel,) = dist.glob(package + "-*.whl")
     (source,) = dist.glob(package + "-*.tar.gz")
     with tarfile.open(source) as tar:
@@ -107,7 +108,7 @@ def inspect(dist, package):
             for f in (project / "src/py" / package).rglob("*")
             if f.is_file() and "__pycache__" not in f.parts and f.name != ".DS_Store"
         }
-        if package == "easyeda_monkey":
+        if package == "easyeda_powertoys":
             assert all("extra ==" in r for r in req)
             expected.update(
                 {
@@ -117,21 +118,21 @@ def inspect(dist, package):
             )
         elif package == "easyeda_kitherm":
             assert len(req) == 2
-            assert any(r.startswith("easyeda-monkey[design]") for r in req)
+            assert any(r.startswith("easyeda-powertoys[design]") for r in req)
             assert any(r.startswith("kitherm") for r in req)
         else:
-            assert len([r for r in req if r.startswith("easyeda-monkey[solid]")]) == 1
+            assert len([r for r in req if r.startswith("easyeda-powertoys[solid]")]) == 1
         assert expected == members, (expected - members, members - expected)
         for name in members:
             local = project / "src/py" / name
-            if name.startswith("easyeda_monkey/examples/"):
+            if name.startswith("easyeda_powertoys/examples/"):
                 local = project / "examples" / Path(name).name
             assert archive.read(name) == local.read_bytes(), name
         print(info["Name"], info["Version"], len(members), "verified files", flush=True)
 
 
 def main(dist, thermal=None):
-    for package in ("easyeda_monkey", "easyeda_cruncher"):
+    for package in ("easyeda_powertoys", "easyeda_cruncher"):
         inspect(dist, package)
     if thermal is not None:
         inspect(thermal, "easyeda_kitherm")

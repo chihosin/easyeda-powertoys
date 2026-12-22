@@ -6,8 +6,8 @@ mod pcb_svg;
 mod solid;
 mod vdoc;
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum};
-use easyeda_monkey_contracts::{Diagnostic, Failure};
-use easyeda_monkey_core::{Error, Project};
+use easyeda_powertoys_contracts::{Diagnostic, Failure};
+use easyeda_powertoys_core::{Error, Project};
 use serde_json::{Value, json};
 use std::{path::PathBuf, process::ExitCode};
 

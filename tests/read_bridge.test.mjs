@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const source = await readFile(new URL("../src/py/easyeda_monkey/bridge/rules.js", import.meta.url),"utf8") + await readFile(
-    new URL("../src/py/easyeda_monkey/bridge/read.js", import.meta.url),
+const source = await readFile(new URL("../src/py/easyeda_powertoys/bridge/rules.js", import.meta.url),"utf8") + await readFile(
+    new URL("../src/py/easyeda_powertoys/bridge/read.js", import.meta.url),
     "utf8",
 );
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
@@ -194,7 +194,7 @@ test("snapshot rejects another focused tab for the same PCB UUID", async () => {
 test("layout source preserves non-ASCII silk when the native CLI decodes output in separate chunks", async () => {
     const { native } = editor();
     const layout = new AsyncFunction("eda", "__CLI__", await readFile(
-        new URL("../src/py/easyeda_monkey/bridge/layout.js", import.meta.url), "utf8",
+        new URL("../src/py/easyeda_powertoys/bridge/layout.js", import.meta.url), "utf8",
     ));
     const text = 'Design check… PCB rule violations\nBoard surface 🔍';
     native.sys_FileManager = { getDocumentSource: async () => text };

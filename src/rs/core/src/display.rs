@@ -1,6 +1,6 @@
 //! A single authorized NET.retLine edit. All offsets refer to the immutable snapshot.
 use crate::{Error::Invalid, Project, Result, folder::hash};
-use easyeda_monkey_contracts::Source;
+use easyeda_powertoys_contracts::Source;
 use serde::Deserialize;
 use serde_json::{Value, json, value::RawValue};
 use std::{

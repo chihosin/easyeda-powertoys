@@ -10,11 +10,11 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from easyeda_monkey import Project
-from easyeda_monkey.eprj3 import decode
-from easyeda_monkey.schematic import Schematic
-from easyeda_monkey.schematic_graph import compare_netlist
-from easyeda_monkey.transaction import publish_copy
+from easyeda_powertoys import Project
+from easyeda_powertoys.eprj3 import decode
+from easyeda_powertoys.schematic import Schematic
+from easyeda_powertoys.schematic_graph import compare_netlist
+from easyeda_powertoys.transaction import publish_copy
 
 from .output import outside_project, publish
 
@@ -300,8 +300,8 @@ def _create(args, cli):
             cli.error(
                 "Blank creation requires --client. Directory and title fields require --template."
             )
-        from easyeda_monkey import Client, EasyEDAError
-        from easyeda_monkey.circuit import create_circuit_project
+        from easyeda_powertoys import Client, EasyEDAError
+        from easyeda_powertoys.circuit import create_circuit_project
 
         from .desktop import require_local
 
@@ -345,8 +345,8 @@ def _create(args, cli):
 
 
 def _apply(project, edit, args):
-    from easyeda_monkey import Client, EasyEDAError
-    from easyeda_monkey.native import compare_connections, examine
+    from easyeda_powertoys import Client, EasyEDAError
+    from easyeda_powertoys.native import compare_connections, examine
 
     from .desktop import require_local
 

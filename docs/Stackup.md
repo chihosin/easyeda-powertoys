@@ -4,16 +4,16 @@ For saved multilayer through-hole boards, follow the [native workflow](NativeDes
 
 ## Check copper against Pro readback
 
-Install `easyeda-monkey[design,films]`. Export manifest path, Board UUID and check path as `MANIFEST`, `BOARD` and `CHECK`. The example selects the layer below the top as reference and uses `REFERENCE` as the reference net. Confirm this matches the intended return path first.
+Install `easyeda-powertoys[design,films]`. Export manifest path, Board UUID and check path as `MANIFEST`, `BOARD` and `CHECK`. The example selects the layer below the top as reference and uses `REFERENCE` as the reference net. Confirm this matches the intended return path first.
 
 ```python
 import json
 from os import environ
 from pathlib import Path
-from easyeda_monkey import Project
-from easyeda_monkey.copper import CopperBoard
-from easyeda_monkey.geometry import reference_coverage
-from easyeda_monkey.measurements import metal
+from easyeda_powertoys import Project
+from easyeda_powertoys.copper import CopperBoard
+from easyeda_powertoys.geometry import reference_coverage
+from easyeda_powertoys.measurements import metal
 
 project = Project.read(environ["MANIFEST"])
 proof = json.loads(Path(environ["CHECK"]).read_bytes())
@@ -37,7 +37,7 @@ print(reference_coverage(board, traces, net, reference_layers={top: ref}))
 Omit `evidence` when saved `LAYER_PHYS` and associated `POURED` are complete. To use only the dielectric thickness from Pro, continue the example with disk geometry.
 
 ```python
-from easyeda_monkey.design import Design
+from easyeda_powertoys.design import Design
 
 pcb = project.board(environ["BOARD"]).pcb
 if native["pcb"] != pcb.uuid:
@@ -54,7 +54,7 @@ This approach cannot confirm that tracks match the editor. Isolated fills remain
 Set `FILMS` to the raw export directory. Supply comma-separated references for `DNP` and `MECHANICAL` according to actual assembly decisions. Use empty strings for empty sets. Continue the previous example.
 
 ```python
-from easyeda_monkey.delivery import review
+from easyeda_powertoys.delivery import review
 
 def refs(key):
     return [v.strip() for v in environ[key].split(",") if v.strip()]
@@ -78,7 +78,7 @@ The `copper` feature exposes `Project::copper` and `Project::copper_from_report`
 Save the raw `native` object above as JSON and set `NATIVE_REPORT` to its path for the second argument of this single-board example. Run from the repository root.
 
 ```sh
-cargo run --locked --release -p easyeda-monkey-core --features copper --example copper -- "$MANIFEST" "$NATIVE_REPORT" --readback
+cargo run --locked --release -p easyeda-powertoys-core --features copper --example copper -- "$MANIFEST" "$NATIVE_REPORT" --readback
 ```
 
 Omit `--readback` to borrow only the stackup. If saved data is complete, also omit the report. The example checks GND on the next layer for top copper and on the preceding layer otherwise. Select actual references explicitly with `CopperBoard::reference_gap(signal, reference, net)`.

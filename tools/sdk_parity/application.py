@@ -1,6 +1,6 @@
 """Compatibility entry point for the installed inspection module."""
 
-from easyeda_monkey.inspection import encode, inspect_bundle, main, measure, parse
+from easyeda_powertoys.inspection import encode, inspect_bundle, main, measure, parse
 
 __all__ = ["encode", "inspect_bundle", "main", "measure", "parse"]
 

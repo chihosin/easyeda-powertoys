@@ -9,7 +9,7 @@ import pytest
 pytest.importorskip("gerbonara")
 pytest.importorskip("shapely")
 
-from easyeda_monkey.artwork import aperture_map, film_geometry
+from easyeda_powertoys.artwork import aperture_map, film_geometry
 from shapely import Polygon, box
 
 TOP_COPPER = ("top", "copper", "TopLayer", "GTL")
@@ -116,8 +116,8 @@ M02*
 
 
 def test_inner_films_bind_to_physical_stack_and_refuse_missing_or_ambiguous_inputs():
-    from easyeda_monkey import EasyEDAError
-    from easyeda_monkey.artwork import inner_copper
+    from easyeda_powertoys import EasyEDAError
+    from easyeda_powertoys.artwork import inner_copper
 
     stack = (1, 15, 16, 2)
     images = inner_copper(inner_archive(), stack)
@@ -137,7 +137,7 @@ def test_inner_films_bind_to_physical_stack_and_refuse_missing_or_ambiguous_inpu
 
 
 def test_legend_patches_even_when_the_total_overlap_is_tiny():
-    from easyeda_monkey.artwork import overlap_patches
+    from easyeda_powertoys.artwork import overlap_patches
 
     mask = box(0, 0, 2, 1)
     legend = box(1.9999, 0, 3, 1).union(box(-1, 0, 0.2, 1))
@@ -150,8 +150,8 @@ def test_legend_patches_even_when_the_total_overlap_is_tiny():
 
 
 def test_strict_review_locates_each_failing_side_without_issuing_artwork():
-    from easyeda_monkey.artwork import overlap_patches
-    from easyeda_monkey.delivery import ArtworkConflict, require_clean_layers
+    from easyeda_powertoys.artwork import overlap_patches
+    from easyeda_powertoys.delivery import ArtworkConflict, require_clean_layers
 
     clean = {
         "missing_traces": [],

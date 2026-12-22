@@ -13,7 +13,7 @@ supported-markers = [
 members = [
     "easyeda-cruncher",
     "easyeda-kitherm",
-    "easyeda-monkey",
+    "easyeda-powertoys",
 ]
 
 [[package]]
@@ -66,13 +66,13 @@ name = "easyeda-cruncher"
 version = "0.5.0.dev4"
 source = { editable = "packages/easyeda_cruncher" }
 dependencies = [
-    { name = "easyeda-monkey", extra = ["solid"] },
+    { name = "easyeda-powertoys", extra = ["solid"] },
     { name = "openpyxl" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "easyeda-monkey", extras = ["solid"], editable = "." },
+    { name = "easyeda-powertoys", extras = ["solid"], editable = "." },
     { name = "openpyxl", specifier = "==3.1.5" },
 ]
 
@@ -81,18 +81,18 @@ name = "easyeda-kitherm"
 version = "0.1.0"
 source = { editable = "packages/easyeda_kitherm" }
 dependencies = [
-    { name = "easyeda-monkey", extra = ["design"] },
+    { name = "easyeda-powertoys", extra = ["design"] },
     { name = "kitherm" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "easyeda-monkey", extras = ["design"], editable = "." },
+    { name = "easyeda-powertoys", extras = ["design"], editable = "." },
     { name = "kitherm", git = "https://github.com/samerps/KiTherm.git?rev=703e35d70eb451b2c277362a7f7b1965debdd50a" },
 ]
 
 [[package]]
-name = "easyeda-monkey"
+name = "easyeda-powertoys"
 source = { editable = "." }
 
 [package.optional-dependencies]

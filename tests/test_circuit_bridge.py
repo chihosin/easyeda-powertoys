@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 PACKAGE = Path(__file__).resolve().parents[1]
-BRIDGE = PACKAGE / "src" / "py" / "easyeda_monkey" / "bridge" / "circuit.js"
+BRIDGE = PACKAGE / "src" / "py" / "easyeda_powertoys" / "bridge" / "circuit.js"
 FIXTURE = PACKAGE / "examples" / "led.json"
 NODE = shutil.which("node")
 

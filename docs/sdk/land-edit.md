@@ -1,12 +1,12 @@
 # Batch editing connector pads and thermal reliefs
 
-Use `easyeda_monkey.land_edit` to edit embedded footprints in a single-board project. Install `easyeda-monkey[design]` first. Record a digest of the entire project directory and load the candidate from that revision. The example assumes J1 and J2 are the only users of a shared footprint.
+Use `easyeda_powertoys.land_edit` to edit embedded footprints in a single-board project. Install `easyeda-powertoys[design]` first. Record a digest of the entire project directory and load the candidate from that revision. The example assumes J1 and J2 are the only users of a shared footprint.
 
 ```python
-from easyeda_monkey import Project
-from easyeda_monkey.candidate import changes
-from easyeda_monkey.design import Design
-from easyeda_monkey.land_edit import LandEdit, edit_lands
+from easyeda_powertoys import Project
+from easyeda_powertoys.candidate import changes
+from easyeda_powertoys.design import Design
+from easyeda_powertoys.land_edit import LandEdit, edit_lands
 
 
 def prepare(manifest, expected_digest):

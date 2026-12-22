@@ -4,13 +4,13 @@ from pathlib import Path
 from runpy import run_path
 
 import pytest
-from easyeda_monkey import EasyEDAPcb
+from easyeda_powertoys import EasyEDAPcb
 
 _fixture = run_path(str(Path(__file__).parents[1] / "test_pcb.py"))
 
 
 def test_pad_constructor_and_bounds():
-    from easyeda_monkey import Pad, PadShape, PadType
+    from easyeda_powertoys import Pad, PadShape, PadType
 
     pad = Pad("A", PadType.SMD, PadShape.RECT, 4, -5, 90, 8, 2)
     assert pad.shape.value == "rect" and pad.pad_type.value == "smd"

@@ -5,7 +5,7 @@ mod texts;
 pub use texts::ResolvedTexts;
 mod wiring;
 use crate::{Error::Invalid, Project, Result};
-use easyeda_monkey_contracts::Source;
+use easyeda_powertoys_contracts::Source;
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};

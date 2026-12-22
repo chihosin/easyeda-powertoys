@@ -1,14 +1,14 @@
 """Batch edits use saved EPRJ3 records, including repeated footprint instances."""
 
 import pytest
-from easyeda_monkey import Project
-from easyeda_monkey.eprj3 import compact
+from easyeda_powertoys import Project
+from easyeda_powertoys.eprj3 import compact
 
 pytest.importorskip("shapely")
 
-from easyeda_monkey.candidate import changes
-from easyeda_monkey.design import MIL, Design, records
-from easyeda_monkey.land_edit import LandEdit, edit_lands
+from easyeda_powertoys.candidate import changes
+from easyeda_powertoys.design import MIL, Design, records
+from easyeda_powertoys.land_edit import LandEdit, edit_lands
 
 
 @pytest.fixture
@@ -159,8 +159,8 @@ def test_source_and_candidate_binding(saved):
 
 
 def test_serialized_copper_and_controls_survive_reparse(saved):
-    from easyeda_monkey.eprj3 import Stream
-    from easyeda_monkey.transaction import patch
+    from easyeda_powertoys.eprj3 import Stream
+    from easyeda_powertoys.transaction import patch
 
     project, board = saved
     target = edit_lands(project, board, [RESIZE], expected_digest=project.digest)

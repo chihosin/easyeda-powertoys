@@ -32,7 +32,7 @@ def test_page_diagnostic_multiset_retains_repeated_ids_and_terminals():
 
 def test_routing_reports_reference_gaps_clearance_and_pair_skew():
     pytest.importorskip("shapely")
-    from easyeda_monkey.copper import Trace, Via
+    from easyeda_powertoys.copper import Trace, Via
     from shapely import box
 
     inspect = runpy.run_path(str(TOOL))["route_metrics"]

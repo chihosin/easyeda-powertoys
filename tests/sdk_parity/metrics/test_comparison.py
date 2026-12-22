@@ -4,7 +4,7 @@ import pytest
 
 
 def test_group_offsets_pitch_and_rotation_preserve_identity():
-    from easyeda_monkey.quality import placement_group
+    from easyeda_powertoys.quality import placement_group
 
     result = placement_group(
         {"R3": (2.1, 1, -90), "R2": (1, 1.1, 270), "R1": (0, 1, 90)}, axis="x"
@@ -29,14 +29,14 @@ def test_group_offsets_pitch_and_rotation_preserve_identity():
     ],
 )
 def test_incomplete_groups_cannot_suggest_alignment(poses, axis):
-    from easyeda_monkey.quality import placement_group
+    from easyeda_powertoys.quality import placement_group
 
     with pytest.raises(ValueError):
         placement_group(poses, axis=axis)
 
 
 def test_tradeoffs_block_failures_missing_and_nonfinite_results_before_comparison():
-    from easyeda_monkey.quality import compare_candidates
+    from easyeda_powertoys.quality import compare_candidates
 
     def row(length, projection, failed=(), missing=()):
         return {
@@ -70,7 +70,7 @@ def test_tradeoffs_block_failures_missing_and_nonfinite_results_before_compariso
 
 
 def test_comparison_requires_explicit_gates_and_unambiguous_goals():
-    from easyeda_monkey.quality import compare_candidates
+    from easyeda_powertoys.quality import compare_candidates
 
     with pytest.raises(ValueError):
         compare_candidates({"a": {"metrics": {"mm": 1}}}, minimize=["mm"])

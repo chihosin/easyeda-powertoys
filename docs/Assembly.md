@@ -5,9 +5,9 @@ Find the Board UUID in the [project index](native.md). This example reads PCB co
 ```python
 from os import environ
 from pathlib import Path
-from easyeda_monkey import Project
-from easyeda_monkey.assembly import apply_variant, bom_rows, placement_rows, read_assembly
-from easyeda_monkey.eprj3 import decode
+from easyeda_powertoys import Project
+from easyeda_powertoys.assembly import apply_variant, bom_rows, placement_rows, read_assembly
+from easyeda_powertoys.eprj3 import decode
 
 project = Project.read(environ["MANIFEST"])
 parts = read_assembly(project, environ["BOARD"], source="pcb")
@@ -49,4 +49,4 @@ BIN=target/release/easyeda-cruncher-cli
 "$BIN" jlc "$MANIFEST" --board "$BOARD" --plan "$PLAN" --variant pilot --gerbers -o out/kit
 ```
 
-Rust exposes `easyeda_monkey_fab::assembly`. See [Python workflows](../packages/easyeda_cruncher/README.md) for spreadsheets, filename options and variant edits. `jlc --gerbers` adds independently generated films. For original Pro films follow [fabrication review](Fabrication.md). Legacy routing production ZIPs still require a valid LCSC code for every reference and verification of native assembly tables.
+Rust exposes `easyeda_powertoys_fab::assembly`. See [Python workflows](../packages/easyeda_cruncher/README.md) for spreadsheets, filename options and variant edits. `jlc --gerbers` adds independently generated films. For original Pro films follow [fabrication review](Fabrication.md). Legacy routing production ZIPs still require a valid LCSC code for every reference and verification of native assembly tables.

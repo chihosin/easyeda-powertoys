@@ -4,9 +4,9 @@
 
 ```python
 from os import environ
-from easyeda_monkey import Project
-from easyeda_monkey.fab import FabView
-from easyeda_monkey.fab.svg import write_svg_board
+from easyeda_powertoys import Project
+from easyeda_powertoys.fab import FabView
+from easyeda_powertoys.fab.svg import write_svg_board
 
 view = FabView.from_project(Project.read(environ["MANIFEST"]), environ["BOARD"])
 print(view.diagnostics)
@@ -14,7 +14,7 @@ image = write_svg_board(view, ["BOARD_SUBSTRATE", "BOTTOM", "SOLDERMASK_FILM_BOT
                                "BOT_SILK", "DRILLS", "SLOTS"], mirror=True)
 ```
 
-Rust uses `easyeda_monkey_fab::FabView::from_project(&project, board)` and `easyeda_monkey_svg::write_svg_board(&view, &layers, &options)`. Both implementations return SVG strings for the caller to save. Give the standalone CLI a fresh directory outside the project.
+Rust uses `easyeda_powertoys_fab::FabView::from_project(&project, board)` and `easyeda_powertoys_svg::write_svg_board(&view, &layers, &options)`. Both implementations return SVG strings for the caller to save. Give the standalone CLI a fresh directory outside the project.
 
 ```sh
 BIN=target/release/easyeda-cruncher-cli
@@ -43,8 +43,8 @@ Solid `POURED` contours use 10 mil units with edges stroked at the saved pour pr
 
 ## Fonts, virtual layers and evidence
 
-Built-in fonts include Newstroke and Newstroke Mono. The default mapping uses Newstroke, whose metrics and shapes differ from Pro defaults. Missing fonts, unknown code points, knockout text and unsupported images produce diagnostics. Never approve silk clearance from substitute glyphs. See the [font notice](../src/py/easyeda_monkey/fab/NOTICE.txt).
+Built-in fonts include Newstroke and Newstroke Mono. The default mapping uses Newstroke, whose metrics and shapes differ from Pro defaults. Missing fonts, unknown code points, knockout text and unsupported images produce diagnostics. Never approve silk clearance from substitute glyphs. See the [font notice](../src/py/easyeda_powertoys/fab/NOTICE.txt).
 
-`easyeda_monkey.fab.virtual.virtual_view` generates `CUTOUTS` and eight two-sided layer families named `PIN1`, `DIODES`, `CAPACITORS`, `INDUCTORS`, `RESISTORS`, `ASSEMBLY_OUTLINES`, `ASSEMBLY_DESIGNATORS` and `PAD_LABELS` with suffix `_TOP` or `_BOTTOM`. Use [fabrication export](Fabrication.md) to write Gerber or IPC documentation layers.
+`easyeda_powertoys.fab.virtual.virtual_view` generates `CUTOUTS` and eight two-sided layer families named `PIN1`, `DIODES`, `CAPACITORS`, `INDUCTORS`, `RESISTORS`, `ASSEMBLY_OUTLINES`, `ASSEMBLY_DESIGNATORS` and `PAD_LABELS` with suffix `_TOP` or `_BOTTOM`. Use [fabrication export](Fabrication.md) to write Gerber or IPC documentation layers.
 
-With the `films` extra, `easyeda_monkey.native_films.read_native_films(archive_bytes, side)` returns SVG and evidence including the native ZIP digest offline. Native checks reject empty required layers. Saved views can display boards with empty layers. Rendering a partial snapshot leaves evidence gaps. The legacy layout command requires complete capture and matching digests and returns 3 for incomplete drill evidence.
+With the `films` extra, `easyeda_powertoys.native_films.read_native_films(archive_bytes, side)` returns SVG and evidence including the native ZIP digest offline. Native checks reject empty required layers. Saved views can display boards with empty layers. Rendering a partial snapshot leaves evidence gaps. The legacy layout command requires complete capture and matching digests and returns 3 for incomplete drill evidence.

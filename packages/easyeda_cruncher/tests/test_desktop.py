@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from easyeda_cruncher._cli import main
-from easyeda_monkey import Client, EasyEDAError, Project
+from easyeda_powertoys import Client, EasyEDAError, Project
 
 
 class Desktop:
@@ -122,7 +122,8 @@ def desktop(monkeypatch, manifest, tmp_path, capsys):
     work = tmp_path / "work"
     work.mkdir()
     host = Desktop()
-    monkeypatch.setenv("EASYEDA_MONKEY_STATE_DIR", str(state))
+    monkeypatch.delenv("EASYEDA_MONKEY_STATE_DIR", raising=False)
+    monkeypatch.setenv("EASYEDA_POWERTOYS_STATE_DIR", str(state))
     monkeypatch.setattr(subprocess, "run", host.run)
 
     def call(status):

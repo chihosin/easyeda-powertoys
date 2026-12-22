@@ -2,10 +2,10 @@ import math
 from xml.etree import ElementTree
 
 import pytest
-from easyeda_monkey import Project
-from easyeda_monkey.drawing import draw_page, draw_symbol
-from easyeda_monkey.eprj3 import Document, Stream
-from easyeda_monkey.schematic import Schematic
+from easyeda_powertoys import Project
+from easyeda_powertoys.drawing import draw_page, draw_symbol
+from easyeda_powertoys.eprj3 import Document, Stream
+from easyeda_powertoys.schematic import Schematic
 from test_schematic import FIRST, SECOND, doc, fixture, line
 
 

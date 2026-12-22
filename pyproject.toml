@@ -1,5 +1,5 @@
 [project]
-name = "easyeda-monkey"
+name = "easyeda-powertoys"
 dynamic = ["version"]
 description = "Inspect, design and verify EasyEDA Pro desktop projects"
 requires-python = ">=3.11,<3.15"
@@ -17,28 +17,28 @@ films = ["gerbonara==1.6.3"]
 production = ["gerbonara==1.6.3"]
 
 [project.scripts]
-easyeda_monkey = "easyeda_monkey._cli:main"
+easyeda-powertoys = "easyeda_powertoys._cli:main"
 
 [build-system]
 requires = ["hatchling==1.31.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/py/easyeda_monkey"]
+packages = ["src/py/easyeda_powertoys"]
 
 [tool.hatch.version]
-path = "src/py/easyeda_monkey/_version.py"
+path = "src/py/easyeda_powertoys/_version.py"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src/py"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"examples/led.json" = "easyeda_monkey/examples/led.json"
-"examples/led-board.json" = "easyeda_monkey/examples/led-board.json"
+"examples/led.json" = "easyeda_powertoys/examples/led.json"
+"examples/led-board.json" = "easyeda_powertoys/examples/led-board.json"
 
 [tool.hatch.build.targets.sdist]
-include = ["/src/py/easyeda_monkey", "/examples", "/tests", "/README.md", "/LICENSE", "/NOTICE.md"]
+include = ["/src/py/easyeda_powertoys", "/examples", "/tests", "/README.md", "/LICENSE", "/NOTICE.md"]
 
 [tool.uv.workspace]
 members = ["packages/easyeda_cruncher", "packages/easyeda_kitherm"]

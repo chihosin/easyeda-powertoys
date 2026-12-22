@@ -7,7 +7,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from easyeda_monkey import EasyEDAPcb, Project
+from easyeda_powertoys import EasyEDAPcb, Project
 
 from tools.sdk_parity.replay import (
     ALIAS,

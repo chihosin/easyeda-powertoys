@@ -1,6 +1,6 @@
 """An in-memory symbol collection can carry caller-supplied provenance."""
 
-import easyeda_monkey as sdk
+import easyeda_powertoys as sdk
 import pytest
 
 

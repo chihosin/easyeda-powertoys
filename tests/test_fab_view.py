@@ -3,10 +3,10 @@
 from xml.etree.ElementTree import fromstring
 
 import pytest
-from easyeda_monkey.fab import FabView
-from easyeda_monkey.fab.paths import bounds
-from easyeda_monkey.fab.svg import write_svg_board
-from easyeda_monkey.fab.text import strokes
+from easyeda_powertoys.fab import FabView
+from easyeda_powertoys.fab.paths import bounds
+from easyeda_powertoys.fab.svg import write_svg_board
+from easyeda_powertoys.fab.text import strokes
 
 
 def artwork():

@@ -216,10 +216,10 @@ def main():
         "--snapshot",
         required=True,
         type=Path,
-        help="Installed easyeda_monkey snapshot JSON",
+        help="Installed easyeda-powertoys snapshot JSON",
     )
     parser.add_argument(
-        "--inspection", type=Path, help="Installed easyeda_monkey project inspect JSON"
+        "--inspection", type=Path, help="Installed easyeda-powertoys project inspect JSON"
     )
     parser.add_argument(
         "--native-json", type=Path, help="Write the raw native response to a new file"

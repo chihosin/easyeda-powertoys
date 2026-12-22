@@ -1,8 +1,8 @@
 from pathlib import Path
 
 import pytest
-from easyeda_monkey import EasyEDAPcb
-from easyeda_monkey.eprj3 import compact
+from easyeda_powertoys import EasyEDAPcb
+from easyeda_powertoys.eprj3 import compact
 
 
 def project(tmp_path: Path):

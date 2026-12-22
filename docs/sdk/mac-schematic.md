@@ -5,7 +5,7 @@
 Create an in-memory sheet with `EasyEDASchematic()`. Edit sheet lists, standalone symbols and wires directly. Graphics use millimeters. Placed symbols use `lib_name` to look up local definitions before searching by `lib_id`. Hierarchy traversal follows sheet order and skips unloaded children.
 
 ```python
-from easyeda_monkey import (
+from easyeda_powertoys import (
     EasyEDASchematic, LibSubSymbol, LibSymbol, SchSymbol, SchWire, SymRectangle,
 )
 
@@ -28,7 +28,7 @@ Standalone `SchSymbol.upsert_property` returns `SymProperty`. Standard property 
 ## Reading saved projects
 
 ```python
-from easyeda_monkey import EasyEDADesign
+from easyeda_powertoys import EasyEDADesign
 
 design = EasyEDADesign.from_file(manifest)
 for placement in design.schematic_instances():
@@ -39,7 +39,7 @@ for net in design.to_netlist().nets:
 ```
 
 - File-backed sheets subclass `EasyEDASchematic` and depend on native provenance and instance paths. Check types with `isinstance`. Bound sheet and symbol geometry, list replacement and library revisions are protected. Build a candidate with `design.fork()` and the target instance's property editors, then review changes with `updates()`. Native properties use record identities and reject KiCad property IDs.
-- Standalone netlists return the first matching net or component in order. When several logical objects share a project alias or reference, `AmbiguousLookupError.sources` preserves provenance. Netlist metadata names `easyeda_monkey` as the generator.
+- Standalone netlists return the first matching net or component in order. When several logical objects share a project alias or reference, `AmbiguousLookupError.sources` preserves provenance. Netlist metadata names `easyeda_powertoys` as the generator.
 - Unsaved native dimensions, field positions and port directions may be `None`. Library pin `native_type` and `native_shape` preserve raw tokens. Read `electrical_type` and `graphic_style` for determinable enum values. Power pins without declared directions remain unknown.
 - Batch library reads log and skip missing inputs. Parse errors in existing projects propagate. Same-named symbols from different projects retain separate provenance. Disambiguate with [Library](../Library.md) and revision when names alone are insufficient.
 - `split_to_directory` splits one complete saved library into native SYMBOL streams and an index with digests. It rejects standalone objects without revisions and overwrites of existing revisions. Standalone objects cannot emit KiCad S-expressions or write new topology into Pro projects.

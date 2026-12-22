@@ -1,5 +1,5 @@
 use super::{esc, string};
-use easyeda_monkey_core::{Error::Invalid, Result};
+use easyeda_powertoys_core::{Error::Invalid, Result};
 use serde_json::Value;
 use std::collections::BTreeMap;
 fn a(path: &str, title: &str) -> String {

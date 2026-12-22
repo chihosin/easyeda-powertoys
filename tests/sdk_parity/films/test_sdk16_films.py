@@ -5,8 +5,8 @@ from runpy import run_path
 from xml.etree import ElementTree as ET
 
 import pytest
-from easyeda_monkey import EasyEDAPcb
-from easyeda_monkey.artwork import gerber_geometry
+from easyeda_powertoys import EasyEDAPcb
+from easyeda_powertoys.artwork import gerber_geometry
 from gerbonara import ExcellonFile, GerberFile
 from gerbonara.utils import MM
 from shapely import Point

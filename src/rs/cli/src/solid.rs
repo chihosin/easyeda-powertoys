@@ -1,7 +1,7 @@
 use crate::artifacts::{publish, strip_comments};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use easyeda_monkey_core::{Error::Invalid, Project, Result, decode_json};
-use easyeda_monkey_fab::solid::{Options, export_model};
+use easyeda_powertoys_core::{Error::Invalid, Project, Result, decode_json};
+use easyeda_powertoys_fab::solid::{Options, export_model};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::{
@@ -358,7 +358,7 @@ fn render(kind: &str, common: &Common, assembly: Option<&Assembly>, cli: Value) 
     }
     let mut files = BTreeMap::new();
     if kind == "glb" && options.html_viewer {
-        let viewer = include_str!("../../../../src/py/easyeda_monkey/fab/solid/viewer.html")
+        let viewer = include_str!("../../../../src/py/easyeda_powertoys/fab/solid/viewer.html")
             .replace("__GLB__", &STANDARD.encode(&data));
         files.insert(format!("{base}.html"), viewer.into_bytes());
     }

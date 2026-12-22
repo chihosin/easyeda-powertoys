@@ -5,9 +5,9 @@ from pathlib import Path
 from runpy import run_path
 
 import pytest
-from easyeda_monkey.copper import CopperBoard, Trace
-from easyeda_monkey.design import Design, Pad
-from easyeda_monkey.stackup import Stackup, through_span
+from easyeda_powertoys.copper import CopperBoard, Trace
+from easyeda_powertoys.design import Design, Pad
+from easyeda_powertoys.stackup import Stackup, through_span
 from shapely import Point, Polygon, box
 
 
@@ -159,7 +159,7 @@ def test_edited_snapshot_must_not_claim_its_original_evidence(doc):
 def test_raw_native_fill_must_match_its_pcb_source(doc):
     import json
 
-    from easyeda_monkey.native import encode_documents
+    from easyeda_powertoys.native import encode_documents
 
     stack = [
         dict(
@@ -212,7 +212,7 @@ def test_raw_native_fill_must_match_its_pcb_source(doc):
 
 
 def test_evidence_error_classifies_missing_vs_stale(doc):
-    from easyeda_monkey.copper import CopperEvidenceError
+    from easyeda_powertoys.copper import CopperEvidenceError
 
     doc.append(
         (
@@ -237,8 +237,8 @@ def test_evidence_error_classifies_missing_vs_stale(doc):
 def test_reject_relocated_or_resized_standalone_hole(doc):
     import json
 
-    from easyeda_monkey.copper import CopperEvidenceError
-    from easyeda_monkey.native import encode_documents
+    from easyeda_powertoys.copper import CopperEvidenceError
+    from easyeda_powertoys.native import encode_documents
 
     stack = [
         dict(

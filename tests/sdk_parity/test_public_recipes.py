@@ -7,7 +7,7 @@ from pathlib import Path
 from runpy import run_path
 from typing import get_type_hints
 
-from easyeda_monkey import EasyEDADesign, EasyEDAPcb, skill_path
+from easyeda_powertoys import EasyEDADesign, EasyEDAPcb, skill_path
 
 
 def test_installed_recipes(tmp_path):

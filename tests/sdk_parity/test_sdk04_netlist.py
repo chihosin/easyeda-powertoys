@@ -4,7 +4,7 @@ import runpy
 from pathlib import Path
 
 import pytest
-from easyeda_monkey import AmbiguousLookupError, EasyEDADesign
+from easyeda_powertoys import AmbiguousLookupError, EasyEDADesign
 from test_sdk02_design import manifest
 
 _synthetic = runpy.run_path(str(Path(__file__).parents[1] / "test_schematic.py"))
@@ -13,7 +13,7 @@ FIRST, SECOND = _synthetic["FIRST"], _synthetic["SECOND"]
 
 
 def test_public_netlist_constructors_and_mutation():
-    from easyeda_monkey import (
+    from easyeda_powertoys import (
         EasyEDANet,
         EasyEDANetEndpoint,
         EasyEDANetlist,
@@ -85,7 +85,7 @@ def test_scoped_components_aliases_and_nc(tmp_path):
     ],
 )
 def test_bad_connections_report_source(tmp_path, fault, code):
-    from easyeda_monkey import NetlistError
+    from easyeda_powertoys import NetlistError
 
     d = EasyEDADesign.from_file(fixture(tmp_path, fault=fault))
     with pytest.raises(NetlistError) as failure:
@@ -103,7 +103,7 @@ def test_port_mismatch_reports_page(tmp_path):
 
 
 def test_hidden_power_pin_does_not_infer_global_net(tmp_path):
-    from easyeda_monkey import NetlistError
+    from easyeda_powertoys import NetlistError
 
     path = fixture(tmp_path)
     child = tmp_path / "child.esch2"
@@ -156,7 +156,7 @@ def test_multiunit_and_pinless_compilation(tmp_path):
 
 
 def test_unsupported_bus_range(tmp_path):
-    from easyeda_monkey import NetlistError
+    from easyeda_powertoys import NetlistError
 
     path = fixture(tmp_path)
     top = tmp_path / "root.esch2"

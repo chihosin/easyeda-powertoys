@@ -1,8 +1,8 @@
 """Saved project to assembly rows without an editor or routing job."""
 
 import pytest
-from easyeda_monkey import Project
-from easyeda_monkey.assembly import (
+from easyeda_powertoys import Project
+from easyeda_powertoys.assembly import (
     apply_variant,
     bom_rows,
     placement_rows,
@@ -63,7 +63,7 @@ def test_reject_duplicate_reference(tmp_path):
 
 
 def test_schematic_part_without_pins_retains_footprint_mount(tmp_path):
-    from easyeda_monkey.eprj3 import compact
+    from easyeda_powertoys.eprj3 import compact
     from test_schematic import component, doc, line, symbol
 
     path = tmp_path / "seed.eprj3"

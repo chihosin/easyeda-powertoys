@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import test from "node:test";
 
-const source = await readFile(new URL("../src/py/easyeda_monkey/bridge/route.js", import.meta.url), "utf8");
+const source = await readFile(new URL("../src/py/easyeda_powertoys/bridge/route.js", import.meta.url), "utf8");
 const run = new Function("eda", "__CLI__", `return (async () => { ${source} })()`);
 const target = {project: "project", board: "board", pcb: "pcb"};
 

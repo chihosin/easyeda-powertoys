@@ -4,8 +4,8 @@ from pathlib import Path
 from runpy import run_path
 
 import pytest
-from easyeda_monkey import EasyEDADesign
-from easyeda_monkey.eprj3 import compact
+from easyeda_powertoys import EasyEDADesign
+from easyeda_powertoys.eprj3 import compact
 
 
 def board(folder, *, end_y=200, led_start=50):

@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, ValidationError
-from easyeda_monkey.eprj3 import decode
+from easyeda_powertoys.eprj3 import decode
 
 MAJOR = 1
 SCHEMA = json.loads(Path(__file__).with_name("index-v1.json").read_bytes())

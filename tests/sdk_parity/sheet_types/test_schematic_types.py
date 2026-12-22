@@ -5,8 +5,8 @@ from runpy import run_path
 from xml.etree import ElementTree
 
 import pytest
-from easyeda_monkey import EasyEDADesign, EasyEDASchematic
-from easyeda_monkey.easyeda_schematic import (
+from easyeda_powertoys import EasyEDADesign, EasyEDASchematic
+from easyeda_powertoys.easyeda_schematic import (
     SchBusEntry,
     SchGlobalLabel,
     SchHierarchicalLabel,
@@ -18,7 +18,7 @@ from easyeda_monkey.easyeda_schematic import (
     SchSymbolInstance,
     SchWire,
 )
-from easyeda_monkey.schematic_types import (
+from easyeda_powertoys.schematic_types import (
     LabelShape,
     PinElectricalType,
     PinGraphicStyle,

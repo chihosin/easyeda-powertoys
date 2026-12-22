@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import pytest
-from easyeda_monkey import EasyEDAProject, Project
+from easyeda_powertoys import EasyEDAProject, Project
 
 
 def head(kind, uid):

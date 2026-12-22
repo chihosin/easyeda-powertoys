@@ -5,8 +5,8 @@ import sys
 from types import SimpleNamespace
 
 import pytest
-from easyeda_monkey import EasyEDAError, Project
-from easyeda_monkey.pcb import PCB
+from easyeda_powertoys import EasyEDAError, Project
+from easyeda_powertoys.pcb import PCB
 
 
 def test_four_commands_and_rejections(board, command):
@@ -56,7 +56,7 @@ for command in (["inspect"],["rules"],["props","--set","Notes=copy"],["place-sil
     if len(command)>1:
         command += ["--refs","R1","--digest",sys.argv[2]]
     assert main(["pcb", *command, "--path",sys.argv[1]])==0
-assert not {"easyeda_monkey.client","easyeda_monkey.routing"} & sys.modules.keys()
+assert not {"easyeda_powertoys.client","easyeda_powertoys.routing"} & sys.modules.keys()
 """
     result = subprocess.run(
         [sys.executable, "-IB", "-c", code, board.manifest, board.digest],
@@ -110,7 +110,7 @@ def test_no_publication_for_unsafe_copy(board, monkeypatch, failure, tmp_path):
 
     monkeypatch.setattr(display, "Client", lambda *_: client)
     monkeypatch.setattr(display, "examine", read)
-    monkeypatch.setattr("easyeda_monkey.native.validate_source", lambda *_: None)
+    monkeypatch.setattr("easyeda_powertoys.native.validate_source", lambda *_: None)
     edit = PCB(board).place_silk(["R1"], expected_digest=board.digest, angle=30)
     with pytest.raises(EasyEDAError, match="DRC|rule change|mirror"):
         display.apply_display(board, edit, destination, tmp_path / "stub")

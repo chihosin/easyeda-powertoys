@@ -1,8 +1,8 @@
 use crate::artifacts::{publish, strip_comments};
 use clap::builder::TypedValueParser;
-use easyeda_monkey_core::{Error::Invalid, Project, Result};
-use easyeda_monkey_fab::FabView;
-use easyeda_monkey_svg::{Options, write_svg_board};
+use easyeda_powertoys_core::{Error::Invalid, Project, Result};
+use easyeda_powertoys_fab::FabView;
+use easyeda_powertoys_svg::{Options, write_svg_board};
 use serde::{Deserialize, Serialize};
 #[path = "toon.rs"]
 mod toon;
@@ -86,9 +86,9 @@ fn config(file: &Path, path: Option<PathBuf>) -> Result<Config> {
     let Some(p) = path.or_else(|| fallback.into_iter().find(|f| f.exists())) else {
         return Ok(Config::default());
     };
-    let cfg: Config = serde_json::from_value(easyeda_monkey_core::decode_json(&strip_comments(
-        &fs::read_to_string(p)?,
-    )?)?)?;
+    let cfg: Config = serde_json::from_value(easyeda_powertoys_core::decode_json(
+        &strip_comments(&fs::read_to_string(p)?)?,
+    )?)?;
     if cfg
         .schema
         .as_deref()

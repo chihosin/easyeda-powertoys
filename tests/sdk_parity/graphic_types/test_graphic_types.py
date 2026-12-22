@@ -3,9 +3,9 @@
 from pathlib import Path
 from runpy import run_path
 
-import easyeda_monkey as sdk
+import easyeda_powertoys as sdk
 import pytest
-from easyeda_monkey.pcb_graphics import FillType, GrLine, GrPoly, GrText, Stroke
+from easyeda_powertoys.pcb_graphics import FillType, GrLine, GrPoly, GrText, Stroke
 
 design = run_path(str(Path(__file__).parents[1] / "pose/test_sdk10_pose.py"))["design"]
 

@@ -13,7 +13,7 @@ easyeda-cruncher version
 ecr --build-info
 ```
 
-`ecr`, `easyeda-cruncher` and `python -m easyeda_cruncher` share an entry point. `version`, `-V` and `--version` show workflow, SDK and Python versions and format support. `--build-info` returns JSON with `null` for missing optional library versions. When using wheels, install both workflow and SDK in one environment. The SDK command `easyeda_monkey` has its own help and version.
+`ecr`, `easyeda-cruncher` and `python -m easyeda_cruncher` share an entry point. `version`, `-V` and `--version` show workflow, SDK and Python versions and format support. `--build-info` returns JSON with `null` for missing optional library versions. When using wheels, install both workflow and SDK in one environment. The SDK command `easyeda-powertoys` has its own help and version.
 
 Set `PROJECT` to the saved `.eprj3` manifest path. Preserve adjacent PCB, configuration, sheet and resource files. Run examples outside the project and use fresh output names each time. Substitute real references and net names from the project.
 

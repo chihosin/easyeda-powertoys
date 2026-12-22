@@ -4,11 +4,11 @@ from dataclasses import dataclass
 from math import isfinite
 from pathlib import Path
 
-from easyeda_monkey import Project
-from easyeda_monkey.copper import CopperBoard
-from easyeda_monkey.design import MIL, Design, records
-from easyeda_monkey.eprj3 import inventory
-from easyeda_monkey.native import read_check
+from easyeda_powertoys import Project
+from easyeda_powertoys.copper import CopperBoard
+from easyeda_powertoys.design import MIL, Design, records
+from easyeda_powertoys.eprj3 import inventory
+from easyeda_powertoys.native import read_check
 from kitherm import kicad as K
 from shapely import Polygon, get_parts
 from shapely.affinity import rotate, translate

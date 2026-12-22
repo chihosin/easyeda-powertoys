@@ -3,9 +3,9 @@
 from pathlib import Path
 from runpy import run_path
 
-import easyeda_monkey as sdk
+import easyeda_powertoys as sdk
 import pytest
-from easyeda_monkey.eprj3 import inventory
+from easyeda_powertoys.eprj3 import inventory
 
 fixture = run_path(str(Path(__file__).parents[1] / "library/test_sdk15_library.py"))
 
@@ -58,7 +58,7 @@ def test_detached_fields_order_reassignment_and_bounds():
 
 
 def test_detached_auxiliary_object_order_is_library_order():
-    from easyeda_monkey.footprint_metadata import (
+    from easyeda_powertoys.footprint_metadata import (
         Constraint,
         ExtrudedModel,
         FpEllipse,
@@ -174,14 +174,14 @@ def test_bad_attachment_does_not_poison_saved_definition(tmp_path):
 
 
 def test_explicit_declarations_round_trip_outside_project(tmp_path):
-    from easyeda_monkey.footprint_metadata import (
+    from easyeda_powertoys.footprint_metadata import (
         Constraint,
         ExtrudedModel,
         FpEllipse,
         FpEllipseArc,
         PadNameGroup,
     )
-    from easyeda_monkey.pcb_graphics import FillType, Stroke
+    from easyeda_powertoys.pcb_graphics import FillType, Stroke
 
     path = saved(tmp_path / "src", numbered=True)
     before = inventory(path.parent)
@@ -255,7 +255,7 @@ def test_declarations_reject_bad_values_binding_drift_and_unknown_records(tmp_pa
 
 
 def test_layer_override_and_standalone_drill_metadata(tmp_path):
-    from easyeda_monkey.pad import (
+    from easyeda_powertoys.pad import (
         DrillLayerSpan,
         DrillProps,
         FrontBackOptBool,
@@ -297,8 +297,8 @@ def test_layer_override_and_standalone_drill_metadata(tmp_path):
 
 
 def test_footprint_shape_layer_and_identity():
-    from easyeda_monkey.footprint import FpArc, FpCircle, FpRect
-    from easyeda_monkey.pcb_graphics import FillType, Stroke
+    from easyeda_powertoys.footprint import FpArc, FpCircle, FpRect
+    from easyeda_powertoys.pcb_graphics import FillType, Stroke
 
     fp = sdk.EasyEDAFootprint()
     arc = fp.add_object(FpArc(0, 0, 1, 1, 2, 0))

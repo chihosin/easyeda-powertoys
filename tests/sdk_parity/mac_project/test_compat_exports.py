@@ -2,8 +2,8 @@
 
 import json
 
-from easyeda_monkey import EasyEDADesign, EasyEDANet, EasyEDAProject
-from easyeda_monkey.netlist import EasyEDANetClass
+from easyeda_powertoys import EasyEDADesign, EasyEDANet, EasyEDAProject
+from easyeda_powertoys.netlist import EasyEDANetClass
 
 
 def test_sheet_metadata_follows_frame_edits(tmp_path):

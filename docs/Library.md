@@ -5,8 +5,8 @@ Read symbols, footprints, devices and binary assets from the [project manifest](
 ```python
 from os import environ
 from pathlib import Path
-from easyeda_monkey import Project
-from easyeda_monkey.library import Library, load_bundle, relink
+from easyeda_powertoys import Project
+from easyeda_powertoys.library import Library, load_bundle, relink
 
 project = Project.read(environ["MANIFEST"])
 library = Library(project)
@@ -32,7 +32,7 @@ Choose a new directory outside the project for `LIBRARY_DIR`. `extract` publishe
 .venv/bin/ecr health --path "$MANIFEST" --require-embedded
 .venv/bin/ecr lib-extract --path "$MANIFEST" --include-models -o "$LIBRARY_DIR"
 .venv/bin/ecr project-lib --path "$MANIFEST" --library "$LIBRARY_DIR" --relink-dry-run
-cargo run --locked --release -p easyeda-monkey-core --example library -- "$MANIFEST"
+cargo run --locked --release -p easyeda-powertoys-core --example library -- "$MANIFEST"
 ```
 
 Rust `Project::library()` and `Project::library_object(uuid)` provide read-only queries. The example lists the revision index. Python handles relinking and publication.

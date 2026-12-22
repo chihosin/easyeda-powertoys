@@ -4,8 +4,8 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from easyeda_monkey import EasyEDADesign, StaleDesignError, native
-from easyeda_monkey.eprj3 import inventory
+from easyeda_powertoys import EasyEDADesign, StaleDesignError, native
+from easyeda_powertoys.eprj3 import inventory
 from test_pcb import board
 
 

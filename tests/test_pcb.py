@@ -4,9 +4,9 @@ import math
 from types import SimpleNamespace
 
 import pytest
-from easyeda_monkey import Project
-from easyeda_monkey.eprj3 import compact
-from easyeda_monkey.pcb import PCB
+from easyeda_powertoys import Project
+from easyeda_powertoys.eprj3 import compact
+from easyeda_powertoys.pcb import PCB
 
 
 def row(kind, uid, **body):
@@ -90,7 +90,7 @@ def board(root, *records):
 
 
 def test_source_and_transforms(tmp_path):
-    from easyeda_monkey.design import Design
+    from easyeda_powertoys.design import Design
 
     p = board(tmp_path / "src")
     view = PCB(p)
@@ -154,7 +154,7 @@ def test_edit_saved_bytes_and_stale_source(tmp_path, monkeypatch):
             "bridge": {"connected": True, "versionMatch": True},
         }
     )
-    monkeypatch.setattr("easyeda_monkey.native.validate_source", lambda *args: None)
+    monkeypatch.setattr("easyeda_powertoys.native.validate_source", lambda *args: None)
     path = edit.write_copy(tmp_path / "out", client=client)
     after = PCB(Project.read(path)).inspect()["footprints"][0]["properties"][
         "Designator"
@@ -311,8 +311,8 @@ def test_length_and_pair_checks(tmp_path):
 
 
 def test_tangent_and_same_net_dangling():
-    from easyeda_monkey.copper import CopperBoard, Trace
-    from easyeda_monkey.design import Pad
+    from easyeda_powertoys.copper import CopperBoard, Trace
+    from easyeda_powertoys.design import Pad
     from shapely import Point, Polygon, box
 
     land = Point(0, 0).buffer(0.25)
@@ -347,7 +347,7 @@ def test_unknown_rule_priority_and_time_are_not_length_passes(tmp_path):
 
 
 def test_preserve_locked_regions_and_wrong_scope(tmp_path):
-    from easyeda_monkey.design import Design
+    from easyeda_powertoys.design import Design
 
     project = board(
         tmp_path / "src",
@@ -365,7 +365,7 @@ def test_preserve_locked_regions_and_wrong_scope(tmp_path):
 
 
 def test_reject_unrelated_change_during_refill(tmp_path):
-    from easyeda_monkey.pcb import verify_refill
+    from easyeda_powertoys.pcb import verify_refill
 
     source = board(tmp_path / "src")
     changed = board(tmp_path / "changed", row("FUTURE", "other", note="unexpected"))
@@ -375,7 +375,7 @@ def test_reject_unrelated_change_during_refill(tmp_path):
 
 def test_reopen_requires_inner_raw_report(tmp_path):
     pytest.importorskip("shapely")
-    from easyeda_monkey.pcb import verify_reopen
+    from easyeda_powertoys.pcb import verify_reopen
 
     with pytest.raises(ValueError, match="report"):
         verify_reopen(
@@ -386,7 +386,7 @@ def test_reopen_requires_inner_raw_report(tmp_path):
 def test_native_check_reader_distinguishes_summary_and_receipt(tmp_path):
     import json
 
-    from easyeda_monkey.native import read_check, seal
+    from easyeda_powertoys.native import read_check, seal
 
     project = board(tmp_path / "src")
     pcb = project.board()

@@ -1,4 +1,4 @@
-use easyeda_monkey_core::Project;
+use easyeda_powertoys_core::Project;
 use serde_json::{Value, json};
 use std::{
     fs,

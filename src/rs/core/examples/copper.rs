@@ -1,5 +1,5 @@
 //! Inspect saved copper. Arguments are MANIFEST and optionally a native report.
-use easyeda_monkey_core::{Error, Project, Result};
+use easyeda_powertoys_core::{Error, Project, Result};
 use geos::Geom;
 use serde_json::{Value, json};
 fn main() -> Result<()> {

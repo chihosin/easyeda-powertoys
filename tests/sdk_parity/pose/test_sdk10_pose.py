@@ -1,9 +1,9 @@
 """Placed children remain live when native components move or flip."""
 
 import pytest
-from easyeda_monkey import EasyEDADesign, Footprint
-from easyeda_monkey.design import Design
-from easyeda_monkey.eprj3 import compact
+from easyeda_powertoys import EasyEDADesign, Footprint
+from easyeda_powertoys.design import Design
+from easyeda_powertoys.eprj3 import compact
 
 MIL = 0.0254
 

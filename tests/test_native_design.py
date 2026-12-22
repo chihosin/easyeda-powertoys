@@ -5,8 +5,8 @@ from copy import deepcopy
 from types import SimpleNamespace
 
 import pytest
-from easyeda_monkey import Client, EasyEDAError
-from easyeda_monkey.native import (
+from easyeda_powertoys import Client, EasyEDAError
+from easyeda_powertoys.native import (
     check_project,
     compare_connections,
     encode_documents,
@@ -28,7 +28,7 @@ def test_no_optional_program(monkeypatch):
         version="4",
     )
     monkeypatch.setattr(
-        "easyeda_monkey.client.freerouting_info", lambda *_: pytest.fail("probe")
+        "easyeda_powertoys.client.freerouting_info", lambda *_: pytest.fail("probe")
     )
     assert client.doctor(native_only=True)["freerouting"] == {"status": "skipped"}
 
@@ -109,7 +109,7 @@ def test_manifest_ownership_before_open(tmp_path):
 @pytest.fixture
 def design():
     pytest.importorskip("shapely")
-    from easyeda_monkey.design import MIL, Design
+    from easyeda_powertoys.design import MIL, Design
 
     pcb = [({"type": "DOCHEAD"}, {"docType": "PCB", "uuid": "p"})]
     lib = [({"type": "DOCHEAD"}, {"docType": "FOOTPRINT", "uuid": "f"})]
@@ -175,8 +175,8 @@ def test_allowlist_and_transform(design):
 
 
 def test_scoped_removal_and_stale_fill(design):
-    from easyeda_monkey.copper import CopperBoard
-    from easyeda_monkey.design import records
+    from easyeda_powertoys.copper import CopperBoard
+    from easyeda_powertoys.design import records
 
     design.trace("N", 1, 0.2, [(0, 0), (2, 2), (5, 2)])
     design.via("N", 5, 2, 0.5, 0.3)
@@ -194,7 +194,7 @@ def test_scoped_removal_and_stale_fill(design):
     assert design.keepouts()[0][3].area == pytest.approx(1)
     with pytest.raises(ValueError, match="repour"):
         CopperBoard.from_design(design, [])
-    from easyeda_monkey.design import Design
+    from easyeda_powertoys.design import Design
 
     reopened = Design(design.docs)
     reopened.doc.append(({"type": "POURED"}, {}))
@@ -210,7 +210,7 @@ def test_scoped_removal_and_stale_fill(design):
 
 def test_arcs_polygons_and_pour_holes():
     pytest.importorskip("shapely")
-    from easyeda_monkey.design import MIL, path_points, poured_shapes, shape
+    from easyeda_powertoys.design import MIL, path_points, poured_shapes, shape
 
     arc = path_points([0, 0, "ARC", 180, 100, 0])
     assert max(abs(y) for x, y in arc) == pytest.approx(50 * MIL, abs=0.005)
@@ -244,8 +244,8 @@ def test_arcs_polygons_and_pour_holes():
 def test_path_across_layers_and_audit(design):
     from dataclasses import replace
 
-    from easyeda_monkey.copper import CopperBoard, Trace, Via
-    from easyeda_monkey.measurements import manufacturing_gaps, trace_path
+    from easyeda_powertoys.copper import CopperBoard, Trace, Via
+    from easyeda_powertoys.measurements import manufacturing_gaps, trace_path
     from shapely import box
 
     (p,) = design.pads()
@@ -280,7 +280,7 @@ def test_path_across_layers_and_audit(design):
 
 
 def test_anchor_and_named_endpoints(design):
-    from easyeda_monkey.design import records
+    from easyeda_powertoys.design import records
 
     assert design.pose_for_pad("R1", "1", (8, 4), 90) == pytest.approx((8, 5, 90))
     design.place({"R1": (8, 5, 90)}, movable={"R1"})
@@ -296,7 +296,7 @@ def test_anchor_and_named_endpoints(design):
 
 
 def test_label_and_area_edits(design):
-    from easyeda_monkey.design import MIL
+    from easyeda_powertoys.design import MIL
 
     r = design.attrs["owner"]["Designator"]
     r.update(layerId=3, x=0, y=0, angle=0, locked=False, mirror=True, valueVisible=True)
@@ -318,8 +318,8 @@ def test_label_and_area_edits(design):
 
 
 def test_shared_fabrication_edits(design):
-    from easyeda_monkey.design import MIL, records
-    from easyeda_monkey.fabrication import edit_pad, paste_contours, silk_path
+    from easyeda_powertoys.design import MIL, records
+    from easyeda_powertoys.fabrication import edit_pad, paste_contours, silk_path
 
     lib = design.parts["R1"][2]
     pad = records(lib, "PAD")[0][1]
@@ -370,8 +370,8 @@ def test_shared_fabrication_edits(design):
 
 
 def test_process_scoping_and_locked_footprint(design):
-    from easyeda_monkey.candidate import changes
-    from easyeda_monkey.fabrication import process_value
+    from easyeda_powertoys.candidate import changes
+    from easyeda_powertoys.fabrication import process_value
 
     design.doc.append(({"id": "s", "type": "RULE"}, {"ruleContext": {"dims": [1.0]}}))
     seed = deepcopy(design)
@@ -386,9 +386,9 @@ def test_process_scoping_and_locked_footprint(design):
 
 
 def test_copy_and_verify_embedded_libraries(tmp_path, monkeypatch, design):
-    from easyeda_monkey.candidate import save_candidate
-    from easyeda_monkey.fabrication import edit_pad
-    from easyeda_monkey.native import read_documents
+    from easyeda_powertoys.candidate import save_candidate
+    from easyeda_powertoys.fabrication import edit_pad
+    from easyeda_powertoys.native import read_documents
 
     seed = tmp_path / "Seed"
     (seed / "pcb").mkdir(parents=True)
@@ -403,7 +403,7 @@ def test_copy_and_verify_embedded_libraries(tmp_path, monkeypatch, design):
     sch.write_text(encode_documents({"f": design.docs["f"]}))
     validated = []
     monkeypatch.setattr(
-        "easyeda_monkey.candidate.validate_source",
+        "easyeda_powertoys.candidate.validate_source",
         lambda c, p: validated.append(p.name),
     )
     dest = tmp_path / "new"
@@ -428,8 +428,8 @@ def test_copy_and_verify_embedded_libraries(tmp_path, monkeypatch, design):
 
 
 def test_report_binding_and_stale_export(tmp_path, design):
-    from easyeda_monkey.copper import CopperBoard, reopen_delta
-    from easyeda_monkey.native import export_native, project_digest
+    from easyeda_powertoys.copper import CopperBoard, reopen_delta
+    from easyeda_powertoys.native import export_native, project_digest
 
     with pytest.raises(ValueError, match="evidence"):
         CopperBoard.from_report(design, {"pcb": "p", "design_sha256": "x"})
@@ -452,8 +452,8 @@ def test_report_binding_and_stale_export(tmp_path, design):
 def test_partial_path_and_geometric_queries(design):
     from dataclasses import replace
 
-    from easyeda_monkey.copper import CopperBoard, Trace, Via
-    from easyeda_monkey.geometry import (
+    from easyeda_powertoys.copper import CopperBoard, Trace, Via
+    from easyeda_powertoys.geometry import (
         conflicts,
         envelope,
         features,
@@ -462,7 +462,7 @@ def test_partial_path_and_geometric_queries(design):
         reference_coverage,
         track_details,
     )
-    from easyeda_monkey.measurements import trace_path
+    from easyeda_powertoys.measurements import trace_path
     from shapely import box
 
     (p,) = design.pads()
@@ -511,7 +511,7 @@ def test_artwork_order_and_bridges(tmp_path):
     pytest.importorskip("shapely")
     from zipfile import ZipFile
 
-    from easyeda_monkey.artwork import aperture_map, film_geometry
+    from easyeda_powertoys.artwork import aperture_map, film_geometry
     from shapely import box
 
     def build(name, stroke):
@@ -551,7 +551,7 @@ X020000Y010000D03*
 
 
 def test_network_settings_scope(design):
-    from easyeda_monkey.candidate import changes
+    from easyeda_powertoys.candidate import changes
 
     key = json.dumps(["NET", "N"])
     design.doc.append(
@@ -571,8 +571,8 @@ def test_network_settings_scope(design):
 )
 def test_drill_cuts_conductor(offset):
     pytest.importorskip("shapely")
-    from easyeda_monkey.copper import CopperBoard, Trace
-    from easyeda_monkey.design import Pad
+    from easyeda_powertoys.copper import CopperBoard, Trace
+    from easyeda_powertoys.design import Pad
     from shapely import Point, Polygon, box
 
     pads = []
@@ -590,8 +590,8 @@ def test_drill_cuts_conductor(offset):
 def test_plated_slot_and_cutouts(design):
     from dataclasses import replace
 
-    from easyeda_monkey.copper import CopperBoard, Trace
-    from easyeda_monkey.measurements import metal
+    from easyeda_powertoys.copper import CopperBoard, Trace
+    from easyeda_powertoys.measurements import metal
     from shapely import box
 
     (p,) = design.pads()
@@ -624,7 +624,7 @@ def test_plated_slot_and_cutouts(design):
 def test_flip_arc_and_layers(design):
     import math
 
-    from easyeda_monkey.design import MIL, arc_length, records, route_points
+    from easyeda_powertoys.design import MIL, arc_length, records, route_points
 
     local = design.parts["R1"][2][-1][1]
     local["centerY"] = 0.4 / MIL
@@ -667,7 +667,7 @@ def test_move_after_disconnect(design):
 def test_protect_graphics_and_raw_pose(design):
     from copy import deepcopy
 
-    from easyeda_monkey.candidate import changes
+    from easyeda_powertoys.candidate import changes
 
     changed = deepcopy(design)
     changed.parts["R1"][1]["angle"] += 360
@@ -679,9 +679,9 @@ def test_protect_graphics_and_raw_pose(design):
 
 def test_standalone_npth_flash_is_not_a_conductor():
     pytest.importorskip("shapely")
-    from easyeda_monkey.copper import CopperBoard
-    from easyeda_monkey.design import Design
-    from easyeda_monkey.geometry import features
+    from easyeda_powertoys.copper import CopperBoard
+    from easyeda_powertoys.design import Design
+    from easyeda_powertoys.geometry import features
 
     pad = {
         "num": "mount",
@@ -722,7 +722,7 @@ def test_standalone_npth_flash_is_not_a_conductor():
 def test_round_land_is_circular_and_requires_equal_dimensions():
     import math
 
-    from easyeda_monkey.design import MIL, shape
+    from easyeda_powertoys.design import MIL, shape
 
     radius = 25 * MIL
     circle = shape({"padType": "ROUND", "width": 50, "height": 50})
@@ -733,7 +733,7 @@ def test_round_land_is_circular_and_requires_equal_dimensions():
 
 
 def test_new_silk_does_not_discard_poured_copper(design):
-    from easyeda_monkey.design import MIL, Design, records
+    from easyeda_powertoys.design import MIL, Design, records
 
     design.doc.extend(
         [({"type": "POUR", "id": "p1"}, {}), ({"type": "POURED", "id": "c1"}, {})]
@@ -782,7 +782,7 @@ def test_silk_rejects_invalid_operations_without_changes(design):
 
 
 def test_keepout_width_lock_and_pour_policy(design):
-    from easyeda_monkey.design import MIL, records
+    from easyeda_powertoys.design import MIL, records
 
     pts = [(0, 0), (2, 0), (2, 3)]
     before = design.fork()
@@ -805,7 +805,7 @@ def test_keepout_width_lock_and_pour_policy(design):
 
 
 def test_priority_to_native_order():
-    from easyeda_monkey.design import pour_orders
+    from easyeda_powertoys.design import pour_orders
 
     assert pour_orders(iter([0, 5, 0, 4])) == {5: 1, 4: 2, 0: 3}
     assert pour_orders([]) == {}
@@ -822,7 +822,7 @@ def test_silk_rejects_disabled_layer_with_spaced_id(design):
 
 @pytest.mark.parametrize("reverse", [True, False])
 def test_connected_move_keeps_anchor_width_identity_and_fork(design, reverse):
-    from easyeda_monkey.design import records, route_points
+    from easyeda_powertoys.design import records, route_points
 
     coords = ["R1.1", (5, 0)]
     (uid,) = design.trace("N", 1, 0.21, coords[::-1] if reverse else coords)
@@ -845,7 +845,7 @@ def test_connected_move_keeps_anchor_width_identity_and_fork(design, reverse):
 
 
 def test_connected_move_guard_and_recovery(design):
-    from easyeda_monkey.design import records
+    from easyeda_powertoys.design import records
 
     (uid,) = design.trace("N", 1, 0.2, [(1, 0), (5, 0)])
     plan = {"movable": {"R1"}, "allowed_nets": {"N"}, "primitives": {uid}}
@@ -878,7 +878,7 @@ def test_connected_move_guard_and_recovery(design):
 
 
 def test_via_keepout_physical_clearance_and_lost_host_rule(design):
-    from easyeda_monkey.design import records
+    from easyeda_powertoys.design import records
 
     pts = [(0, 0), (2, 0), (2, 2), (0, 2)]
     area = design.prohibit(12, pts, ["VIA"], locked=True)
@@ -906,7 +906,7 @@ def test_via_keepout_physical_clearance_and_lost_host_rule(design):
 
 
 def test_via_prohibition_rejected_before_creating_copy(design, tmp_path):
-    from easyeda_monkey.candidate import save_candidate
+    from easyeda_powertoys.candidate import save_candidate
 
     src = tmp_path / "base"
     (src / "pcb").mkdir(parents=True)
@@ -922,15 +922,15 @@ def test_via_prohibition_rejected_before_creating_copy(design, tmp_path):
 
 
 def test_unnamed_region_omits_name_like_existing_scripts(design):
-    from easyeda_monkey.design import records
+    from easyeda_powertoys.design import records
 
     design.prohibit(1, [(0, 0), (1, 0), (1, 1)], ["COPPER"])
     assert "name" not in records(design.doc, "REGION")[0][1]
 
 
 def test_delta_rejects_damaged_receipt_before_extracting_inner_report(design):
-    from easyeda_monkey.copper import reopen_delta
-    from easyeda_monkey.native import seal
+    from easyeda_powertoys.copper import reopen_delta
+    from easyeda_powertoys.native import seal
 
     envelope = seal({"schema": "native-check/2", "report": {"session": "a"}})
     envelope["report"]["session"] = "b"
@@ -939,8 +939,8 @@ def test_delta_rejects_damaged_receipt_before_extracting_inner_report(design):
 
 
 def test_courtyard_rotates_mirrors_and_rejects_incomplete_geometry(design):
-    from easyeda_monkey.design import MIL
-    from easyeda_monkey.geometry import courtyard
+    from easyeda_powertoys.design import MIL
+    from easyeda_powertoys.geometry import courtyard
 
     _, component, lib = design.parts["R1"]
     component.update(x=10 / MIL, y=-10 / MIL, angle=90)
@@ -968,7 +968,7 @@ def test_courtyard_rotates_mirrors_and_rejects_incomplete_geometry(design):
 
 
 def test_native_mirror_flag_explicit_without_resetting_other_labels(design):
-    from easyeda_monkey.design import records
+    from easyeda_powertoys.design import records
 
     a = design.add_silk_text("RF", (1, 2), layer=4, mirror=False)
     b = design.add_silk_text("RF", (1, 4), layer=4)

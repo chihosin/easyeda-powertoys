@@ -1,8 +1,12 @@
 import json
 
 import pytest
-from easyeda_monkey import EasyEDADesign, StaleDesignError
-from easyeda_monkey.candidate import check_board_layout, route_board, select_candidate
+from easyeda_powertoys import EasyEDADesign, StaleDesignError
+from easyeda_powertoys.candidate import (
+    check_board_layout,
+    route_board,
+    select_candidate,
+)
 
 
 @pytest.fixture
@@ -77,7 +81,7 @@ def test_failure_and_stale_last_trial(root):
 
 
 def test_route_input_reaches_existing_validation(root, tmp_path):
-    from easyeda_monkey import EasyEDAError
+    from easyeda_powertoys import EasyEDAError
 
     with pytest.raises(EasyEDAError) as caught:
         route_board(root.pcb, None, net=[], out=tmp_path / "job")

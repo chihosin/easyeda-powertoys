@@ -9,10 +9,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from easyeda_monkey.eprj3 import decode
-from easyeda_monkey.fab import illustration as art
-from easyeda_monkey.fab.svg import write_svg_board
-from easyeda_monkey.fab.virtual import KEYS
+from easyeda_powertoys.eprj3 import decode
+from easyeda_powertoys.fab import illustration as art
+from easyeda_powertoys.fab.svg import write_svg_board
+from easyeda_powertoys.fab.virtual import KEYS
 
 from .output import publish
 
@@ -359,7 +359,7 @@ def _render(args, project, config, plan, cache):
             footprint=args.footprint,
         )
     except ModuleNotFoundError as exc:
-        raise ValueError("Install easyeda-monkey[solid] for mesh projection") from exc
+        raise ValueError("Install easyeda-powertoys[solid] for mesh projection") from exc
     if models and _sha(models.read_bytes()) != model_hash:
         raise ValueError("Model bindings changed during rendering")
     _select(args, config, rows)

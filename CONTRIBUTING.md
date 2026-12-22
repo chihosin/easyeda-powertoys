@@ -6,7 +6,7 @@ Run the full offline suite from the repository root. CI uses the same entry poin
 
 ```sh
 bash tools/qualify.sh
-cargo test --locked --release -j 1 -p easyeda-monkey-core --features copper
+cargo test --locked --release -j 1 -p easyeda-powertoys-core --features copper
 ```
 
 Append one or more real project manifest paths to the first command for read-only cross-language regression checks. The default suite uses bundled cases. Cover each new feature with a positive case and a verifiable rejection. Check installed command exit codes, stdout, stderr, artifacts, repeat runs and files left after failure. Verify UI changes on copies with the [native checklist](tests/desktop/DELIVERY_ACCEPTANCE.md) and the actual host. Mocks alone are insufficient.

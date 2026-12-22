@@ -1,4 +1,4 @@
-use easyeda_monkey_core::Project;
+use easyeda_powertoys_core::Project;
 use serde_json::{Value, json};
 use std::fs;
 
@@ -80,7 +80,7 @@ fn ordered_copper_and_dielectrics() {
 #[cfg(feature = "copper")]
 #[test]
 fn plated_span_npth_and_reference_split() {
-    use easyeda_monkey_core::copper::{CopperBoard, Feature, Kind};
+    use easyeda_powertoys_core::copper::{CopperBoard, Feature, Kind};
     use geos::{Geom, Geometry};
     let project = board("");
     let b = project.copper(None, None).unwrap();

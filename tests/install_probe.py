@@ -29,13 +29,13 @@ def inspect_wheel(name, directory, roots):
     package = Path(util.find_spec(name).origin).resolve().parent
     print(name, dist.version, package)
     assert package.is_relative_to(Path(sys.prefix).resolve())
-    forbidden = {"kicad_monkey", "kicad_cruncher", "pcbnew"}
-    if name == "easyeda_monkey":
+    forbidden = {"kicad_monkey", "kicad_cruncher", "pcbnew", "easyeda_monkey"}
+    if name == "easyeda_powertoys":
         forbidden.add("easyeda_cruncher")
     if name == "easyeda_cruncher":
         assert "openpyxl==3.1.5" in dist.requires
-        (sdk,) = [s for s in dist.requires if s.startswith("easyeda-monkey")]
-        assert sdk.startswith("easyeda-monkey[solid]") and ";" not in sdk, sdk
+        (sdk,) = [s for s in dist.requires if s.startswith("easyeda-powertoys")]
+        assert sdk.startswith("easyeda-powertoys[solid]") and ";" not in sdk, sdk
     for requirement in dist.requires or ():
         assert "@" not in requirement, requirement
         normalized = requirement.lower().replace("-", "_").replace(".", "_")
@@ -88,7 +88,8 @@ def check_data(sdk, package):
         assert json.loads((package / resource).read_bytes()), resource
     assert (package / "fab/solid/viewer.html").read_bytes()
     skill = sdk.skill_path()
-    assert skill == package / "skills/easyeda-monkey/SKILL.md" and skill.read_bytes()
+    assert skill == package / "skills/easyeda-powertoys/SKILL.md"
+    assert skill.read_text().startswith("---\nname: easyeda-powertoys\n")
     for topic in (
         "external-routing",
         "native-design",
@@ -103,7 +104,7 @@ def check_data(sdk, package):
 
 
 def check_missing_extras(sdk, manifest):
-    from easyeda_monkey import native, native_films
+    from easyeda_powertoys import native, native_films
 
     for module in (
         "shapely",
@@ -151,12 +152,19 @@ def probe(mode, directory, *roots):
         for p in sys.path
     )
     assert not any(
-        util.find_spec(m) for m in ("kicad_monkey", "kicad_cruncher", "pcbnew")
+        util.find_spec(m)
+        for m in ("easyeda_monkey", "kicad_monkey", "kicad_cruncher", "pcbnew")
     )
     sys.addaudithook(offline)
-    import easyeda_monkey as sdk
+    import easyeda_powertoys as sdk
 
-    package = inspect_wheel("easyeda_monkey", directory, roots)
+    package = inspect_wheel("easyeda_powertoys", directory, roots)
+    dist = metadata.distribution("easyeda-powertoys")
+    assert dist.name == "easyeda-powertoys" and dist.version == sdk.__version__
+    assert Path(sdk.__file__).resolve() == package / "__init__.py"
+    assert dist.locate_file("easyeda_powertoys").resolve() == package
+    (cli,) = dist.entry_points.select(group="console_scripts")
+    assert (cli.name, cli.value) == ("easyeda-powertoys", "easyeda_powertoys._cli:main")
     with TemporaryDirectory(dir=Path.cwd()) as tmp:
         project = Path(tmp) / "seed"
         project.mkdir()
@@ -175,20 +183,21 @@ def probe(mode, directory, *roots):
             {"uuid": "b", "title": "Demo", "pcbs": ["p"], "sheets": []}
         ]
         design = sdk.EasyEDADesign.from_file(manifest)
+        assert isinstance(design.project, sdk.EasyEDAProject)
+        assert isinstance(design.pcb, sdk.EasyEDAPcb)
         assert design.pcb.uuid == "p" and design.version == summary["sha256"]
-        assert "easyeda_monkey.client" not in sys.modules
+        assert "easyeda_powertoys.client" not in sys.modules
         if mode == "base":
             check_missing_extras(sdk, manifest)
         else:
             inspect_wheel("easyeda_cruncher", directory, roots)
             check_index("easyeda_cruncher", "ecr", manifest, summary)
-        check_index("easyeda_monkey", "easyeda_monkey", manifest, summary)
+        check_index("easyeda_powertoys", "easyeda-powertoys", manifest, summary)
         assert sdk.Project.read(manifest).summary() == summary
     check_data(sdk, package)
     for name in sdk.__all__:
         getattr(sdk, name)
     print(mode, len(sdk.__all__), "public exports and offline package checks")
-    assert sdk.__version__ == metadata.version("easyeda-monkey")
 
 
 if __name__ == "__main__":

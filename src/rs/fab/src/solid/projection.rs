@@ -95,7 +95,7 @@ impl Assembly {
                     continue;
                 };
                 let draw = |size: f64| -> Result<Vec<paths::Path>> {
-                    Ok(easyeda_monkey_text::strokes(
+                    Ok(easyeda_powertoys_text::strokes(
                         &item.label,
                         "CENTER_MIDDLE",
                         size / MIL,

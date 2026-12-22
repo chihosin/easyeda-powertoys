@@ -6,7 +6,7 @@ from html import escape
 from io import StringIO
 from math import dist
 
-from easyeda_monkey.assembly import (
+from easyeda_powertoys.assembly import (
     BOM_FIELDS,
     PNP_FIELDS,
     apply_variant,
@@ -14,13 +14,13 @@ from easyeda_monkey.assembly import (
     placement_rows,
     read_assembly,
 )
-from easyeda_monkey.drawing import draw_footprint, draw_page, draw_symbol
-from easyeda_monkey.eprj3 import compact, decode
-from easyeda_monkey.fab import FabView
-from easyeda_monkey.fab.paths import bounds
-from easyeda_monkey.fab.svg import write_svg_board
-from easyeda_monkey.library import Library
-from easyeda_monkey.schematic import Schematic
+from easyeda_powertoys.drawing import draw_footprint, draw_page, draw_symbol
+from easyeda_powertoys.eprj3 import compact, decode
+from easyeda_powertoys.fab import FabView
+from easyeda_powertoys.fab.paths import bounds
+from easyeda_powertoys.fab.svg import write_svg_board
+from easyeda_powertoys.library import Library
+from easyeda_powertoys.schematic import Schematic
 
 
 def table(fields, rows):

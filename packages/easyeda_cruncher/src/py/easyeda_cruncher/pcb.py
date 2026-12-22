@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 
-from easyeda_monkey.pcb import PCB
+from easyeda_powertoys.pcb import PCB
 
 from .workstation import bind_parser, bound_board
 
@@ -189,7 +189,7 @@ def dispatch(args, project):
             raise ValueError("Choose --run-drc or --refill-zones for a managed copy")
         return result
     if args.pcb_action == "props" and args.selection:
-        from easyeda_monkey import EasyEDAError
+        from easyeda_powertoys import EasyEDAError
 
         refs = [
             part["reference"]
@@ -203,7 +203,7 @@ def dispatch(args, project):
             "Specify --refs or select matching components with --live --selection"
         )
     if args.pcb_action == "props" and args.sync_schematic:
-        from easyeda_monkey import EasyEDADesign, EasyEDAProject
+        from easyeda_powertoys import EasyEDADesign, EasyEDAProject
 
         if args.hide or args.show:
             raise ValueError("Visibility changes are local to one document")
@@ -241,7 +241,7 @@ def dispatch(args, project):
             and getattr(args, "selection", False)
             and set(bound_board(args, project)["selection"]) != set(live["selection"])
         ):
-            from easyeda_monkey import EasyEDAError
+            from easyeda_powertoys import EasyEDAError
 
             raise EasyEDAError(
                 "SELECTION_CHANGED", "The selection changed before publication."

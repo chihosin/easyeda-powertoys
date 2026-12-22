@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 
 import pytest
-from easyeda_monkey import Project
-from easyeda_monkey.transaction import patch, publish_copy
+from easyeda_powertoys import Project
+from easyeda_powertoys.transaction import patch, publish_copy
 
 MANIFEST = (
     b'\xef\xbb\xbf{\r\n  "name" : "seed", "number":1.2300e+01, "profile":{'
@@ -41,7 +41,7 @@ def toggle(p, old=True):
 
 
 def test_single_token_forward_reverse_and_no_op(seed, tmp_path, monkeypatch):
-    monkeypatch.setattr("easyeda_monkey.native.validate_source", lambda *_: None)
+    monkeypatch.setattr("easyeda_powertoys.native.validate_source", lambda *_: None)
     p = Project.read(seed)
     net = p.board().pcb.net("N||1")
     empty = p.edit(expected_digest=p.digest)
@@ -181,10 +181,10 @@ def test_validation_must_leave_both_trees_unchanged(seed, tmp_path, fault):
 @pytest.fixture
 def board(seed, monkeypatch):
     pytest.importorskip("shapely")
-    from easyeda_monkey.design import Design
-    from easyeda_monkey.native import encode_documents
+    from easyeda_powertoys.design import Design
+    from easyeda_powertoys.native import encode_documents
 
-    monkeypatch.setattr("easyeda_monkey.candidate.validate_source", lambda *_: None)
+    monkeypatch.setattr("easyeda_powertoys.candidate.validate_source", lambda *_: None)
     pcb = [({"type": "DOCHEAD"}, {"uuid": "p", "docType": "PCB"})]
     for name in ("R1", "R2"):
         part = {"x": 0, "y": 0, "angle": 0, "layerId": 1, "locked": False}
@@ -240,7 +240,7 @@ def board(seed, monkeypatch):
 
 
 def test_candidate_digest_and_all_footprint_users(seed, tmp_path, board):
-    from easyeda_monkey.candidate import save_candidate
+    from easyeda_powertoys.candidate import save_candidate
 
     digest = Project.read(seed).digest
     dest = tmp_path / "new"
@@ -267,8 +267,8 @@ def test_candidate_digest_and_all_footprint_users(seed, tmp_path, board):
 
 
 def test_only_declared_silk_may_change(seed, tmp_path, board):
-    from easyeda_monkey.candidate import save_candidate
-    from easyeda_monkey.fabrication import silk_path
+    from easyeda_powertoys.candidate import save_candidate
+    from easyeda_powertoys.fabrication import silk_path
 
     dest = tmp_path / "new"
     kwargs = {"expected_digest": Project.read(seed).digest, "movable": {"R1"}}
@@ -288,8 +288,8 @@ def test_only_declared_silk_may_change(seed, tmp_path, board):
 
 
 def test_unlisted_schematic_user_blocks_shared_change(seed, tmp_path, board):
-    from easyeda_monkey.candidate import save_candidate
-    from easyeda_monkey.native import encode_documents
+    from easyeda_powertoys.candidate import save_candidate
+    from easyeda_powertoys.native import encode_documents
 
     obj = json.loads(seed.read_bytes())
     obj["profile"]["schematics"] = {"s": {"uuid": "s", "board": "b"}}
@@ -333,8 +333,8 @@ def test_unlisted_schematic_user_blocks_shared_change(seed, tmp_path, board):
 def test_network_changes_require_consent_even_if_pin_map_is_unchanged(
     seed, tmp_path, board
 ):
-    from easyeda_monkey.candidate import save_candidate
-    from easyeda_monkey.native import encode_documents
+    from easyeda_powertoys.candidate import save_candidate
+    from easyeda_powertoys.native import encode_documents
 
     key = json.dumps(["NET", "N"])
     board.doc.append(
@@ -395,8 +395,8 @@ def test_independent_document_edits_preserve_source_and_siblings(seed):
 
 
 def test_reused_documents_never_bind_distinct_candidates(board):
-    from easyeda_monkey.candidate import changes
-    from easyeda_monkey.design import Design
+    from easyeda_powertoys.candidate import changes
+    from easyeda_powertoys.design import Design
 
     left = Design(board.docs)
     right = Design(board.docs)
@@ -426,7 +426,7 @@ def test_fork_from_edited_state_is_independent(board):
 
 
 def test_foreign_record_and_tampered_pad_net_are_rejected(seed, board):
-    from easyeda_monkey.candidate import changes
+    from easyeda_powertoys.candidate import changes
 
     base = Project.read(seed)
     sibling = Project.read(seed)

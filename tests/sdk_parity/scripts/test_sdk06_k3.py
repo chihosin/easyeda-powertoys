@@ -13,7 +13,7 @@ def check_entry(source: str, candidate: str, *, native: bool) -> None:
     assert lines[14] == "from kicad_monkey import KiCadPcb, KiCadSchematic\n"
     if native:
         lines[14] = (
-            "from easyeda_monkey import EasyEDAPcb as KiCadPcb, "
+            "from easyeda_powertoys import EasyEDAPcb as KiCadPcb, "
             "EasyEDASchematic as KiCadSchematic\n"
         )
     expected = "".join(lines)
@@ -56,7 +56,7 @@ def test_collect_drift_and_alias_target():
     )
     candidate = (
         "\n" * 14
-        + "from easyeda_monkey import EasyEDAPcb as KiCadPcb, EasyEDASchematic as KiCadSchematic\nrequire(ok, 'gate')\n"
+        + "from easyeda_powertoys import EasyEDAPcb as KiCadPcb, EasyEDASchematic as KiCadSchematic\nrequire(ok, 'gate')\n"
     )
     check_entry(original, candidate, native=True)
     for bad in (

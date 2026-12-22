@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 import test_schematic_cli
-from easyeda_monkey import Project
+from easyeda_powertoys import Project
 
 project = test_schematic_cli.project
 run = test_schematic_cli.run

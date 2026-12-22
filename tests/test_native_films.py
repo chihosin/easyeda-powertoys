@@ -10,9 +10,9 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 import pytest
-from easyeda_monkey._desktop import EasyEDAError
-from easyeda_monkey.layout_cli import dispatch, register
-from easyeda_monkey.native_films import _read_archive
+from easyeda_powertoys._desktop import EasyEDAError
+from easyeda_powertoys.layout_cli import dispatch, register
+from easyeda_powertoys.native_films import _read_archive
 
 pytest.importorskip("gerbonara")
 
@@ -159,7 +159,7 @@ def test_via_file_must_be_a_verified_subset(films):
 
 
 def test_offline_native_film_archive(films):
-    from easyeda_monkey.native_films import read_native_films
+    from easyeda_powertoys.native_films import read_native_films
 
     data = archive(films)
     svg, evidence = read_native_films(data, "top")

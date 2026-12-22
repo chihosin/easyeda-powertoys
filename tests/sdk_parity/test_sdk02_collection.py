@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 import pytest
-from easyeda_monkey.object_collection import EasyEDAObjectCollection
+from easyeda_powertoys.object_collection import EasyEDAObjectCollection
 
 
 @dataclass

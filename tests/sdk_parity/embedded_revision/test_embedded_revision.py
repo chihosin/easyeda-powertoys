@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from easyeda_monkey import Project
+from easyeda_powertoys import Project
 
 
 def replica(kind="FOOTPRINT", start=10):

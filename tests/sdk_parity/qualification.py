@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from easyeda_monkey import __version__
+from easyeda_powertoys import __version__
 
 REQUIRED = {"inputs", "tests", "real", "failure", "performance", "report"}
 

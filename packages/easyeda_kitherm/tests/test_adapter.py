@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 from easyeda_kitherm import export_project, load_board
-from easyeda_monkey.copper import CopperBoard
-from easyeda_monkey.eprj3 import Project, inventory
-from easyeda_monkey.native import seal
+from easyeda_powertoys.copper import CopperBoard
+from easyeda_powertoys.eprj3 import Project, inventory
+from easyeda_powertoys.native import seal
 from kitherm import kicad as K
 from kitherm import project as P
 from kitherm.mask import openings

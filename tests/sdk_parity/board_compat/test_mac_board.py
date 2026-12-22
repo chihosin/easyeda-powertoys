@@ -1,5 +1,5 @@
 import pytest
-from easyeda_monkey import EasyEDAPcb, Keepout, Zone, ZonePolygon
+from easyeda_powertoys import EasyEDAPcb, Keepout, Zone, ZonePolygon
 from test_metadata import board, row
 
 
@@ -203,7 +203,7 @@ def test_partial_bezier_fails_before_exposing_any_segments(tmp_path, tail):
 
 
 def test_bottom_footprint_curve_is_mirrored(tmp_path):
-    from easyeda_monkey import FpCurve
+    from easyeda_powertoys import FpCurve
 
     (tmp_path / "lib.epcb2").write_text(
         row("DOCHEAD", "lib", docType="FOOTPRINT", uuid="lib")
@@ -222,7 +222,7 @@ def test_bottom_footprint_curve_is_mirrored(tmp_path):
 
 
 def test_detached_curve_does_not_change_upstream_footprint_bounds():
-    from easyeda_monkey import Footprint, FpCurve
+    from easyeda_powertoys import Footprint, FpCurve
 
     fp = Footprint("detached")
     fp.add_object(FpCurve([(0, 0), (0, 2), (1, 2), (1, 0)]))

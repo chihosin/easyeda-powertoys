@@ -1,7 +1,7 @@
 import math
 
 import pytest
-from easyeda_monkey.fab.illustration import (
+from easyeda_powertoys.fab.illustration import (
     Style,
     _clip,
     contour,

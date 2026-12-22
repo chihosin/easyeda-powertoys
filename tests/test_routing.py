@@ -10,10 +10,10 @@ import threading
 from pathlib import Path
 
 import pytest
-from easyeda_monkey import EasyEDAError
-from easyeda_monkey._cli import main
-from easyeda_monkey.route_checks import verify_route
-from easyeda_monkey.routing import route_status, verify_route_delivery
+from easyeda_powertoys import EasyEDAError
+from easyeda_powertoys._cli import main
+from easyeda_powertoys.route_checks import verify_route
+from easyeda_powertoys.routing import route_status, verify_route_delivery
 
 TARGET = {"project": "copy-uuid", "board": "Board 1", "pcb": "target-pcb"}
 DSN = b"""(PCB native
@@ -222,7 +222,7 @@ def job(tmp_path, monkeypatch):
     source = tmp_path / "Input Fixture.eprj2"
     source.write_bytes(b"closed project")
     native = NativeCopy(source)
-    monkeypatch.setattr("easyeda_monkey.routing_cli.Client", lambda path: native)
+    monkeypatch.setattr("easyeda_powertoys.routing_cli.Client", lambda path: native)
     executable = tmp_path / "freerouting test"
     executable.write_text(ENGINE)
     executable.chmod(0o700)
@@ -287,7 +287,7 @@ def test_public_route_saves_only_selected_copper_and_reopens(job, monkeypatch, c
     def no_client(path):
         pytest.fail("Reading a completed job contacted the desktop.")
 
-    monkeypatch.setattr("easyeda_monkey.routing_cli.Client", no_client)
+    monkeypatch.setattr("easyeda_powertoys.routing_cli.Client", no_client)
     assert main(["pcb", "route-status", "--out", str(out)]) == 0
     assert json.loads(capsys.readouterr().out) == receipt
     assert main(["pcb", "route-log", "--out", str(out)]) == 0
@@ -442,7 +442,7 @@ def test_folder_candidate_publication_and_zero_launch_replay(
     def no_client(path):
         pytest.fail("Candidate publication contacted the desktop.")
 
-    monkeypatch.setattr("easyeda_monkey.routing_cli.Client", no_client)
+    monkeypatch.setattr("easyeda_powertoys.routing_cli.Client", no_client)
     delivery = tmp_path / "delivery"
     command = ["pcb", "route-apply", "--candidate", str(out), "--out", str(delivery)]
     assert main(command) == 0

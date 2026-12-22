@@ -5,7 +5,7 @@ use crate::{
     films::{artwork_layers, drill},
     paths::{Path, Vertex, aperture, bounds},
 };
-use easyeda_monkey_core::{Error::Invalid, Result, stackup::Stackup};
+use easyeda_powertoys_core::{Error::Invalid, Result, stackup::Stackup};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write,
@@ -368,8 +368,8 @@ pub fn write_ipc2581(
         out.push_str(r#"<BomRef name="BOM"/><AvlRef name="Parts"/>"#)
     }
     let when = date(updated_ms)?;
-    write!(out,r#"</Content><LogisticHeader><Role id="Owner" roleFunction="DESIGNER"/><Enterprise id="SDK" code="EDA"/><Person name="easyeda-monkey" enterpriseRef="SDK" roleRef="Owner"/></LogisticHeader>
-<HistoryRecord number="1" origination="{when}" lastChange="{when}" software="easyeda-monkey"><FileRevision fileRevisionId="1" comment="Saved board revision"><SoftwarePackage name="easyeda-monkey" vendor="SDK" revision="1"><Certification certificationStatus="BETA"/></SoftwarePackage></FileRevision></HistoryRecord>"#).unwrap();
+    write!(out,r#"</Content><LogisticHeader><Role id="Owner" roleFunction="DESIGNER"/><Enterprise id="SDK" code="EDA"/><Person name="easyeda-powertoys" enterpriseRef="SDK" roleRef="Owner"/></LogisticHeader>
+<HistoryRecord number="1" origination="{when}" lastChange="{when}" software="easyeda-powertoys"><FileRevision fileRevisionId="1" comment="Saved board revision"><SoftwarePackage name="easyeda-powertoys" vendor="SDK" revision="1"><Certification certificationStatus="BETA"/></SoftwarePackage></FileRevision></HistoryRecord>"#).unwrap();
     if !bom.is_empty() {
         out.push_str(r#"<Bom name="BOM"><BomHeader assembly="Board" revision="1"/>"#);
         for p in &bom {
@@ -411,7 +411,7 @@ pub fn write_ipc2581(
     }
     out.push_str("</Step></CadData></Ecad>");
     if !bom.is_empty() {
-        write!(out,r#"<Avl name="Parts"><AvlHeader title="Part identities" source="PCB" author="easyeda-monkey" datetime="{when}" version="1"/>"#).unwrap();
+        write!(out,r#"<Avl name="Parts"><AvlHeader title="Part identities" source="PCB" author="easyeda-powertoys" datetime="{when}" version="1"/>"#).unwrap();
         for p in bom {
             write!(out, r#"<AvlItem OEMDesignNumber="{}"/>"#, id(&p.reference)).unwrap()
         }

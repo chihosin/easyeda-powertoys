@@ -46,7 +46,7 @@ BIN=target/release/easyeda-cruncher-cli
 
 For incomplete saved stackups, `--readback` accepts a native report for the same target with `pcb`, `board` and `stackup`. `--diagnostic` allows flagged partial graphics. Compare geometry with Pro before use, especially silk fonts and clipping.
 
-Python exposes `easyeda_monkey.fab.films` and `easyeda_monkey.fab.ipc2581`. Rust exposes `easyeda_monkey_fab::films` and `easyeda_monkey_fab::ipc2581`. Supply the fabrication view, layers or stackup and board coordinate reference. Files use mm with Y up. Gerbers use a 4.6 grid, arc interpolation and dark and clear regions. Mask regions represent openings. X2 net and pin attributes use escaping. Inner layer names follow physical order. Through holes and G85 slots group by plating, omitting empty groups. Revision time comes from the saved PCB update.
+Python exposes `easyeda_powertoys.fab.films` and `easyeda_powertoys.fab.ipc2581`. Rust exposes `easyeda_powertoys_fab::films` and `easyeda_powertoys_fab::ipc2581`. Supply the fabrication view, layers or stackup and board coordinate reference. Files use mm with Y up. Gerbers use a 4.6 grid, arc interpolation and dark and clear regions. Mask regions represent openings. X2 net and pin attributes use escaping. Inner layer names follow physical order. Through holes and G85 slots group by plating, omitting empty groups. Revision time comes from the saved PCB update.
 
 IPC-2581B includes outlines, stackup, layers, holes, slots, placements, footprint pins, logical nets and assembly data. Pad envelopes define footprint outlines. The `Z_` prefix reserves hexadecimal UTF-8 IDs. Python `read_ipc2581` checks revision, namespace, mm units and layer references. Run full XSD validation separately.
 

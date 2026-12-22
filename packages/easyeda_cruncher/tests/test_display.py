@@ -2,7 +2,7 @@ import json
 import os
 import subprocess
 
-from easyeda_monkey import Project
+from easyeda_powertoys import Project
 
 
 def test_preview_refuses_stale_source_and_existing_target(command, manifest, tmp_path):
@@ -37,7 +37,7 @@ def test_preview_refuses_stale_source_and_existing_target(command, manifest, tmp
 def test_failed_desktop_verification_does_not_publish(manifest, tmp_path, monkeypatch):
     import pytest
     from easyeda_cruncher import display
-    from easyeda_monkey import EasyEDAError
+    from easyeda_powertoys import EasyEDAError
 
     project = Project.read(manifest)
     edit = project.edit(expected_digest=project.digest)
@@ -51,7 +51,7 @@ def test_failed_desktop_verification_does_not_publish(manifest, tmp_path, monkey
 
     monkeypatch.setattr(display, "Client", lambda _: object())
     monkeypatch.setattr(display, "require_local", lambda _: {})
-    monkeypatch.setattr("easyeda_monkey.native.validate_source", lambda *_: None)
+    monkeypatch.setattr("easyeda_powertoys.native.validate_source", lambda *_: None)
     monkeypatch.setattr(display, "verify_display", interrupted)
     with pytest.raises(EasyEDAError, match="Workspace retained"):
         display.apply_display(project, edit, output, tmp_path / "unused")
@@ -61,9 +61,9 @@ def test_failed_desktop_verification_does_not_publish(manifest, tmp_path, monkey
 
 def test_display_board_delta_requires_independent_raw_or_verified_readings(manifest):
     import pytest
-    from easyeda_monkey.copper import reopen_delta
-    from easyeda_monkey.design import Design
-    from easyeda_monkey.native import seal
+    from easyeda_powertoys.copper import reopen_delta
+    from easyeda_powertoys.design import Design
+    from easyeda_powertoys.native import seal
 
     candidate = Project.read(manifest)
     pcb = candidate.board().pcb

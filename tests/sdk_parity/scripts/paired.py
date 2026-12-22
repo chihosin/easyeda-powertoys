@@ -7,7 +7,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from easyeda_monkey import Project
+from easyeda_powertoys import Project
 
 from tools.sdk_parity.replay import ALIAS, IMPORT, audit, checked, probe, run_case, save
 
@@ -26,7 +26,7 @@ def run(manifest: Path, project: Path, out: Path):
     environment = Path(sys.prefix)
     results = {
         "project": before.digest,
-        "runtime": probe(environment, ["easyeda_monkey", "shapely"]),
+        "runtime": probe(environment, ["easyeda_powertoys", "shapely"]),
     }
     for name in ("K1", "K2"):
         spec = frozen["scripts"][name]

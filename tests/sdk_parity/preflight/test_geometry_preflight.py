@@ -5,9 +5,9 @@ from pathlib import Path
 from runpy import run_path
 
 import pytest
-from easyeda_monkey import Project
-from easyeda_monkey.candidate import preflight_geometry
-from easyeda_monkey.eprj3 import compact, inventory
+from easyeda_powertoys import Project
+from easyeda_powertoys.candidate import preflight_geometry
+from easyeda_powertoys.eprj3 import compact, inventory
 
 source = run_path(str(Path(__file__).parents[2] / "test_stackup.py"))["source"]
 

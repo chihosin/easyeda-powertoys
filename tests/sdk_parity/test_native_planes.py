@@ -24,7 +24,7 @@ def records():
 
 
 def test_plane_geometry_and_authored_hole():
-    from easyeda_monkey.plane import plane_shape, planes
+    from easyeda_powertoys.plane import plane_shape, planes
     from shapely import Point
 
     (plane,) = planes(records())
@@ -39,7 +39,7 @@ def test_plane_geometry_and_authored_hole():
     "fault", ["layer", "duplicate", "shape", "style", "angle", "missing", "empty_net"]
 )
 def test_unsupported_plane_evidence_is_refused(fault):
-    from easyeda_monkey.plane import plane_shape, planes
+    from easyeda_powertoys.plane import plane_shape, planes
 
     doc = records()
     first = next(v["fill"] for k, v in doc.items() if k[0] == "LAYER_FILL")
@@ -63,7 +63,7 @@ def test_unsupported_plane_evidence_is_refused(fault):
 
 
 def test_round_end_slot_has_no_square_corners():
-    from easyeda_monkey.design import path_points
+    from easyeda_powertoys.design import path_points
     from shapely import Polygon
 
     slot = Polygon(path_points(["R", 20, -10, 40, 100, 0, 20]))
@@ -74,8 +74,8 @@ def test_round_end_slot_has_no_square_corners():
 
 
 def test_real_layer_fill_in_fabrication_view_and_native_binding():
-    from easyeda_monkey.fab import FabView
-    from easyeda_monkey.plane import document_planes
+    from easyeda_powertoys.fab import FabView
+    from easyeda_powertoys.plane import document_planes
 
     data = records()
     for n, kind in [(1, "TOP"), (2, "BOTTOM"), (11, "BOARD_OUTLINE"), (16, "SIGNAL")]:

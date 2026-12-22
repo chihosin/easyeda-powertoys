@@ -5,7 +5,7 @@ from pathlib import Path
 from runpy import run_path
 
 import pytest
-from easyeda_monkey import (
+from easyeda_powertoys import (
     AmbiguousLookupError,
     EasyEDADesign,
     EasyEDAProject,
@@ -92,9 +92,13 @@ def test_graph_json_and_diagnostics(tmp_path):
         "BUS_MEMBERS_UNRESOLVED"
     ]
     raw = d.to_netlist_json()
+    assert raw["schema"] == "easyeda_monkey.netlist.a0"
+    assert raw["generator"] == raw["design"]["tool"] == "easyeda_powertoys"
     assert [c["designator"] for c in raw["components"]] == ["R1", "R1"]
     assert {n["name"] for n in raw["nets"]} == {n.name for n in netlist.nets}
     doc = d.to_json(include_pcb=False)
+    assert doc["schema"] == "easyeda_monkey.design.a0"
+    assert doc["schematic_hierarchy"]["schema"] == "easyeda_monkey.schematic_hierarchy.a0"
     assert "pnp" not in doc
     assert len(doc["sheets"]) == 3
     hierarchy = doc["schematic_hierarchy"]

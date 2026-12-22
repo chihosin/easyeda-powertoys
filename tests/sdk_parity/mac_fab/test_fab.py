@@ -7,8 +7,8 @@ from runpy import run_path
 from xml.etree import ElementTree as ET
 
 import pytest
-from easyeda_monkey import EasyEDAPcb
-from easyeda_monkey.fab.ipc2581 import read_ipc2581
+from easyeda_powertoys import EasyEDAPcb
+from easyeda_powertoys.fab.ipc2581 import read_ipc2581
 from gerbonara import ExcellonFile, GerberFile
 
 
@@ -163,7 +163,12 @@ def test_micro_step(pcb, tmp_path):
 
 
 def test_output_diagnostics_and_partition(tmp_path):
-    from easyeda_monkey.fab.output import FabDiagnostic, FabFile, FabOmitted, FabOutput
+    from easyeda_powertoys.fab.output import (
+        FabDiagnostic,
+        FabFile,
+        FabOmitted,
+        FabOutput,
+    )
 
     d = FabDiagnostic(
         role="board", severity="error", code="missing", message="Missing layer"
@@ -187,7 +192,7 @@ def test_output_diagnostics_and_partition(tmp_path):
 
 
 def test_pending_artwork_rejected_then_recovers(pcb, tmp_path):
-    from easyeda_monkey import NetRef, Segment
+    from easyeda_powertoys import NetRef, Segment
 
     fab = pcb.fab()
     pcb.add_object(Segment(10, 10, 11, 11, 0.2, "F.Cu", NetRef(name="D+")))
@@ -253,7 +258,7 @@ def test_invalid_input_does_not_omit_drills_or_corrupt_outputs(pcb, tmp_path):
 def test_registered_assembly_plan(pcb, tmp_path):
     import shutil
 
-    from easyeda_monkey.fab import (
+    from easyeda_powertoys.fab import (
         BakeVirtualLayersOptions,
         Fab,
         FabFile,

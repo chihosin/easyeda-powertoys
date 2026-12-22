@@ -6,9 +6,9 @@ import struct
 from pathlib import Path
 
 import pytest
-from easyeda_monkey import Project
-from easyeda_monkey.fab.solid import Options, export_model
-from easyeda_monkey.fab.solid.models import parse_obj
+from easyeda_powertoys import Project
+from easyeda_powertoys.fab.solid import Options, export_model
+from easyeda_powertoys.fab.solid.models import parse_obj
 from test_pcb import board, row
 
 OBJ = b"v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n"
@@ -167,9 +167,9 @@ def test_fail_closed(opts):
 
 
 def test_cutout_uses_path_diameter_not_graphic_stroke():
-    from easyeda_monkey.fab import FabView, Item
-    from easyeda_monkey.fab.paths import aperture
-    from easyeda_monkey.fab.solid import Layout
+    from easyeda_powertoys.fab import FabView, Item
+    from easyeda_powertoys.fab.paths import aperture
+    from easyeda_powertoys.fab.solid import Layout
 
     outline = Item("profile", "outline", (aperture(0, 0, 10, 10, 0, "RECT"),))
     hole = Item(
@@ -188,7 +188,7 @@ def test_glb_rounded_wall_does_not_split_cap():
     from collections import Counter
     from types import SimpleNamespace
 
-    from easyeda_monkey.fab.solid.glb import _triangles
+    from easyeda_powertoys.fab.solid.glb import _triangles
     from shapely import Polygon
 
     outline = [(0, 0), (80, 0), (80.0000001, 0), (80, 10), (0, 10)]

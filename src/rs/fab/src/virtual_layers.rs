@@ -4,7 +4,7 @@ use crate::{
     assembly::{Fit, Plan, read_assembly},
     paths::{Path, Vertex, aperture, bounds},
 };
-use easyeda_monkey_core::{
+use easyeda_powertoys_core::{
     Error::Invalid,
     Project, Result,
     pcb::{Footprint, MIL},
@@ -163,15 +163,22 @@ fn passive(
 
 fn label(text: &str, [x, y]: [f64; 2], size: f64, mirror: bool) -> Result<Vec<Path>> {
     Ok(
-        easyeda_monkey_text::strokes(text, "CENTER_MIDDLE", size / MIL, mirror, false, "default")
-            .map_err(Invalid)?
-            .into_iter()
-            .map(|path| {
-                path.into_iter()
-                    .map(|[dx, dy]| Vertex::new([x + dx * MIL, y - dy * MIL], 0.))
-                    .collect()
-            })
-            .collect(),
+        easyeda_powertoys_text::strokes(
+            text,
+            "CENTER_MIDDLE",
+            size / MIL,
+            mirror,
+            false,
+            "default",
+        )
+        .map_err(Invalid)?
+        .into_iter()
+        .map(|path| {
+            path.into_iter()
+                .map(|[dx, dy]| Vertex::new([x + dx * MIL, y - dy * MIL], 0.))
+                .collect()
+        })
+        .collect(),
     )
 }
 

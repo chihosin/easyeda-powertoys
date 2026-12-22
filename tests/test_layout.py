@@ -9,8 +9,8 @@ from pathlib import Path
 from unittest.mock import patch
 from xml.etree import ElementTree
 
-from easyeda_monkey import EasyEDAError
-from easyeda_monkey.layout import (
+from easyeda_powertoys import EasyEDAError
+from easyeda_powertoys.layout import (
     _copy_saved,
     _layout_digest,
     _moved,
@@ -19,7 +19,7 @@ from easyeda_monkey.layout import (
     _verify,
     place,
 )
-from easyeda_monkey.layout_render import hole_coverage, render_snapshot
+from easyeda_powertoys.layout_render import hole_coverage, render_snapshot
 
 
 def section(value):
@@ -179,7 +179,7 @@ class PlacementTests(unittest.TestCase):
             baseline["source"] = {"path": str(source)}
             source_bytes = source.read_bytes()
             client = Client()
-            with patch("easyeda_monkey.layout.layout_snapshot", side_effect=read_saved):
+            with patch("easyeda_powertoys.layout.layout_snapshot", side_effect=read_saved):
                 first = place(
                     client, baseline=baseline, task=task, changes=plan, output=output
                 )
@@ -352,7 +352,7 @@ if __name__ == "__main__":
 def test_render_saved_snapshot_without_desktop_and_reject_changed_geometry(
     tmp_path, capsys
 ):
-    from easyeda_monkey._cli import main
+    from easyeda_powertoys._cli import main
 
     snapshot, _, _ = board()
     source, output = tmp_path / "before.json", tmp_path / "image.svg"

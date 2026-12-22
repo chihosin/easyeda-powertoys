@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from easyeda_monkey import EasyEDADesign, EasyEDAPcb, NetRef, Segment, Via
+from easyeda_powertoys import EasyEDADesign, EasyEDAPcb, NetRef, Segment, Via
 
 
 @pytest.fixture

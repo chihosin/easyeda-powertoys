@@ -6,7 +6,7 @@ from pathlib import Path
 from runpy import run_path
 
 import pytest
-from easyeda_monkey import __version__
+from easyeda_powertoys import __version__
 
 gate = run_path(str(Path(__file__).with_name("qualification.py")))
 

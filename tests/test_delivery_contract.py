@@ -4,8 +4,8 @@ import re
 import shlex
 
 import pytest
-from easyeda_monkey import skill_path
-from easyeda_monkey._cli import main
+from easyeda_powertoys import skill_path
+from easyeda_powertoys._cli import main
 
 
 def _skill_documents():
@@ -35,17 +35,17 @@ def test_skill_commands_and_flags_match_cli_help(capsys):
         line
         for block in re.findall(r"```sh\n(.*?)\n```", skill, re.DOTALL)
         for line in block.replace("\\\n", " ").splitlines()
-        if line.startswith("easyeda_monkey ")
+        if line.startswith("easyeda-powertoys ")
     ]
     paragraphs = re.sub(r"```.*?```", "", skill, flags=re.DOTALL)
     groups = {"project", "layout", "lib", "circuit", "pcb", "skill"}
     for snippet in re.findall(r"`([^`\n]+)`", paragraphs):
-        if snippet.startswith("easyeda_monkey ") or snippet.split(" ")[0] in groups:
+        if snippet.startswith("easyeda-powertoys ") or snippet.split(" ")[0] in groups:
             commands.append(snippet)
 
     checked = set()
     for command in commands:
-        words = shlex.split(command.removeprefix("easyeda_monkey "))
+        words = shlex.split(command.removeprefix("easyeda-powertoys "))
         path = words[:2] if words[0] in groups else words[:1]
         with pytest.raises(SystemExit) as result:
             main([*path, "--help"])
@@ -86,8 +86,8 @@ def test_native_skill_recipe_contract(tmp_path):
     script.write_text("\n".join(samples), encoding="utf-8")
     definitions = runpy.run_path(str(script))
     assert {"place_from_anchor", "evaluate", "inspect_path"} <= definitions.keys()
-    from easyeda_monkey.copper import CopperBoard, Trace
-    from easyeda_monkey.design import Pad
+    from easyeda_powertoys.copper import CopperBoard, Trace
+    from easyeda_powertoys.design import Pad
     from shapely import Point, Polygon, box
 
     def contact(ref, x):

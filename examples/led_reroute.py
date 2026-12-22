@@ -9,7 +9,7 @@ import json
 from math import dist
 from pathlib import Path
 
-from easyeda_monkey import EasyEDADesign
+from easyeda_powertoys import EasyEDADesign
 
 
 def modify(d: EasyEDADesign) -> tuple[set[str], set[tuple[str, str]]]:

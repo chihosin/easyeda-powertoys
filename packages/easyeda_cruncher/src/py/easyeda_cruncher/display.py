@@ -4,13 +4,13 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from easyeda_monkey import Client, EasyEDAError, Project
-from easyeda_monkey.eprj3 import Document, Stream
-from easyeda_monkey.library import Relink
-from easyeda_monkey.linked import LinkedProperties
-from easyeda_monkey.native import compare_connections, examine
-from easyeda_monkey.pcb import AttributeEdit
-from easyeda_monkey.transaction import Edit, publish_copy
+from easyeda_powertoys import Client, EasyEDAError, Project
+from easyeda_powertoys.eprj3 import Document, Stream
+from easyeda_powertoys.library import Relink
+from easyeda_powertoys.linked import LinkedProperties
+from easyeda_powertoys.native import compare_connections, examine
+from easyeda_powertoys.pcb import AttributeEdit
+from easyeda_powertoys.transaction import Edit, publish_copy
 
 from .desktop import require_local
 from .output import outside_project
@@ -63,10 +63,10 @@ def verify_display(
 ) -> dict:
     """Read the same closed local copy in two independently owned sessions."""
     try:
-        from easyeda_monkey.copper import reopen_delta
-        from easyeda_monkey.design import Design
+        from easyeda_powertoys.copper import reopen_delta
+        from easyeda_powertoys.design import Design
     except ModuleNotFoundError as exc:
-        raise EasyEDAError("MISSING_EXTRA", "Install easyeda-monkey[design].") from exc
+        raise EasyEDAError("MISSING_EXTRA", "Install easyeda-powertoys[design].") from exc
 
     pcb = candidate.board().pcb
     design = Design(candidate.streams[pcb.atoms[0].path].documents())

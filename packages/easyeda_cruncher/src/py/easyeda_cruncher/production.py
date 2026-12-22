@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from easyeda_monkey.transaction import publish_directory
+from easyeda_powertoys.transaction import publish_directory
 
 
 def register(commands):
@@ -37,8 +37,8 @@ def register(commands):
 def dispatch(args):
     if args.command == "export":
         return package(args)
-    from easyeda_monkey import Client
-    from easyeda_monkey.native import export_native
+    from easyeda_powertoys import Client
+    from easyeda_powertoys.native import export_native
 
     path = args.path.resolve(strict=True)
     if (
@@ -62,7 +62,7 @@ def _package_files(project, check, films, plan, variant):
     from io import BytesIO
     from zipfile import BadZipFile, ZipFile, ZipInfo
 
-    from easyeda_monkey.assembly import (
+    from easyeda_powertoys.assembly import (
         CPL_FIELDS,
         JLC_FIELDS,
         apply_variant,
@@ -70,10 +70,10 @@ def _package_files(project, check, films, plan, variant):
         placement_rows,
         read_assembly,
     )
-    from easyeda_monkey.assembly_tables import distance_mm
-    from easyeda_monkey.delivery import checked_artwork
-    from easyeda_monkey.eprj3 import decode
-    from easyeda_monkey.native import seal
+    from easyeda_powertoys.assembly_tables import distance_mm
+    from easyeda_powertoys.delivery import checked_artwork
+    from easyeda_powertoys.eprj3 import decode
+    from easyeda_powertoys.native import seal
 
     from .assembly import _encode, _json
 
@@ -137,9 +137,9 @@ def _package_files(project, check, films, plan, variant):
 
 
 def package(args):
-    from easyeda_monkey import Project
-    from easyeda_monkey.eprj3 import decode
-    from easyeda_monkey.native import project_digest, verified
+    from easyeda_powertoys import Project
+    from easyeda_powertoys.eprj3 import decode
+    from easyeda_powertoys.native import project_digest, verified
 
     from .assembly import _publish
 

@@ -1,5 +1,5 @@
 import pytest
-from easyeda_monkey.electrical import pour_rules
+from easyeda_powertoys.electrical import pour_rules
 
 
 @pytest.fixture
@@ -104,7 +104,7 @@ def test_native_outline_omits_diagonal_but_hole_includes_outline(settings):
 
 
 def test_spacing_table_exposes_different_hole_and_pad_distances(settings):
-    from easyeda_monkey.electrical import spacing_table
+    from easyeda_powertoys.electrical import spacing_table
 
     result = spacing_table(settings, "GND")
     assert result["rule"] == "base"
