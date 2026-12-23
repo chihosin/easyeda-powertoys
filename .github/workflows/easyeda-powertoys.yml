@@ -11,15 +11,7 @@ permissions:
 
 jobs:
   qualify:
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: ubuntu-latest
-            target: linux-x86_64
-          - runner: macos-15
-            target: macos-arm64
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,54 +26,43 @@ jobs:
           package-manager-cache: false
       - run: rustup component add clippy rustfmt
       - name: Install the Gmsh OpenGL runtime
-        if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libglu1-mesa
       - name: Verify distributions and synthetic fixtures
         id: checks
         run: bash tools/qualify.sh
-      - if: runner.os == 'Linux'
-        run: cargo test --locked --release -j 1 --features copper -p easyeda-powertoys-core
+      - run: cargo test --locked --release -j 1 --features copper -p easyeda-powertoys-core
       - name: Package the verified archives and native executable
         env:
           QUALIFIED: ${{ steps.checks.outputs.qualified }}
-          TARGET: ${{ matrix.target }}
+          TARGET: linux-x86_64
         run: |
-          case "$(uname -s)-$(uname -m)" in
-            Darwin-arm64) test "$TARGET" = macos-arm64 ;;
-            Linux-x86_64) test "$TARGET" = linux-x86_64 ;;
-            *) exit 1 ;;
-          esac
+          test "$(uname -s)-$(uname -m)" = Linux-x86_64
           bash tools/package.sh "$RUNNER_TEMP/packages" "$QUALIFIED"
           PATH="" "$RUNNER_TEMP/packages/easyeda-cruncher-cli" --build-info
           uv run --no-project --python 3.12 python -IB tools/release.py stage "$RUNNER_TEMP/packages" "$RUNNER_TEMP/upload" "$TARGET"
       - name: Check the Python uploads
-        if: runner.os == 'Linux'
         run: uvx --python 3.12 --from twine==7.0.0 twine check --strict "$RUNNER_TEMP"/upload/easyeda-*/dist/*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: native-${{ matrix.target }}
-          path: ${{ runner.temp }}/upload/native-${{ matrix.target }}
+          name: native-linux-x86_64
+          path: ${{ runner.temp }}/upload/native-linux-x86_64
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: runner.os == 'Linux'
         with:
           name: easyeda-powertoys
           path: ${{ runner.temp }}/upload/easyeda-powertoys
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: runner.os == 'Linux'
         with:
           name: easyeda-cruncher
           path: ${{ runner.temp }}/upload/easyeda-cruncher
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: runner.os == 'Linux'
         with:
           name: easyeda-kitherm
           path: ${{ runner.temp }}/upload/easyeda-kitherm
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: runner.os == 'Linux'
         with:
           name: easyeda-openems
           path: ${{ runner.temp }}/upload/easyeda-openems

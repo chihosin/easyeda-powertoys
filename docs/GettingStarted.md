@@ -23,7 +23,7 @@ Choose a starting point.
 
 **Until a release with all four wheels is published, use the [local installation](#local-installation).** The v0.5.0rc2 checkout pairs SDK and Cruncher `0.5.0rc2` with KiTherm `0.1.0rc2` and openEMS `0.1.0rc1`. The earlier TestPyPI candidate lacks the openEMS adapter. New uploads to both Python indexes are paused.
 
-Choose one version from [GitHub Releases](https://github.com/chihosin/easyeda-powertoys/releases). Its notes include commands with exact filenames. For a manual download, save all ten attached files and `SHA256SUMS` in an empty directory. GitHub's automatic source archives are separate. Open Bash there and stop if any checksum fails.
+Choose one version from [GitHub Releases](https://github.com/chihosin/easyeda-powertoys/releases). Its notes include commands with exact filenames. For a manual download, save the four wheels, four source distributions, Linux CLI archive and `SHA256SUMS` in an empty directory. GitHub's automatic source archives are separate. Open Bash there and stop if any checksum fails.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
@@ -146,6 +146,8 @@ after setting MANIFEST.
 > before placement. Keep this review read-only.
 
 ## Standalone executable
+
+GitHub Releases include the Linux x86_64 CLI. On Apple silicon, build from source or download the `native-macos-arm64` artifact from a [manual macOS build](../RELEASING.md#optional-macos-build) for the desired commit. The Python tools work independently of this executable.
 
 Build from the repository root with a Rust 2024 toolchain, version 1.95 or later. Six crates form one standalone executable. The first build fetches locked dependencies. The release binary runs without Python, Node or the editor.
 

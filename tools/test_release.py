@@ -51,24 +51,46 @@ class DistributionTests(unittest.TestCase):
             for f in R.filenames(name, version):
                 (base / f).write_text(f)
         R.stage(bundle, self.downloads, "linux-x86_64")
-        R.stage(bundle, self.downloads, "macos-arm64")
+        self.bundle = bundle
 
     def test_exact_contents(self):
         R.assemble(self.downloads, self.assets)
-        self.assertEqual(len(list(self.assets.iterdir())), 11)
+        native = R.native_archive("linux-x86_64")
+        expected = {"SHA256SUMS", native}
         for name, version in R.versions().items():
-            files = (self.downloads / name / "dist").iterdir()
-            self.assertEqual({p.name for p in files}, set(R.filenames(name, version)))
-        for p in self.assets.glob("easyeda-cruncher-cli-*.tar.gz"):
-            with tarfile.open(p) as tar:
-                self.assertEqual(set(tar.getnames()), set(R.NATIVE_FILES))
-                for info in tar:
-                    self.assertEqual(
-                        (info.uid, info.gid, info.uname, info.gname), (0, 0, "", "")
-                    )
-                    self.assertEqual(
-                        bool(info.mode & 0o111), info.name == R.NATIVE_FILES[0]
-                    )
+            expected.update(R.filenames(name, version))
+        self.assertEqual({p.name for p in self.assets.iterdir()}, expected)
+        self.assertEqual(
+            (self.assets / "SHA256SUMS").read_text(), R.checksums(self.assets)
+        )
+        self.check_native(self.assets / native)
+
+    def test_manual_macos_build_is_separate(self):
+        output = self.root / "manual"
+        R.stage(self.bundle, output, "macos-arm64")
+        archive = R.native_archive("macos-arm64")
+        folder = output / "native-macos-arm64"
+        self.assertEqual(list(output.iterdir()), [folder])
+        self.assertEqual({p.name for p in folder.iterdir()}, {archive, "SHA256SUMS"})
+        self.assertEqual((folder / "SHA256SUMS").read_text(), R.checksums(folder))
+        self.check_native(folder / archive)
+        folder.rename(self.downloads / folder.name)
+        R.assemble(self.downloads, self.assets)
+        self.assertFalse((self.assets / archive).exists())
+        (self.downloads / "native-linux-x86_64").rename(self.root / "missing")
+        with self.assertRaisesRegex(ValueError, "native-linux-x86_64"):
+            R.assemble(self.downloads, self.root / "retry")
+
+    def check_native(self, path):
+        with tarfile.open(path) as tar:
+            self.assertEqual(set(tar.getnames()), set(R.NATIVE_FILES))
+            for info in tar:
+                self.assertEqual(
+                    (info.uid, info.gid, info.uname, info.gname), (0, 0, "", "")
+                )
+                self.assertEqual(
+                    bool(info.mode & 0o111), info.name == R.NATIVE_FILES[0]
+                )
 
     def test_corruption_or_extra_file(self):
         folder = self.downloads / R.SDK

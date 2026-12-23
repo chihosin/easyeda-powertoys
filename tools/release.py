@@ -21,6 +21,7 @@ THERMAL = "easyeda-kitherm"
 EM = "easyeda-openems"
 ADDONS = {THERMAL: "thermal", EM: "openems"}
 INDEXES = {"testpypi": "test.pypi.org", "pypi": "pypi.org"}
+RELEASE_TARGET = "linux-x86_64"
 NATIVE_FILES = (
     "easyeda-cruncher-cli",
     "LICENSE",
@@ -105,7 +106,7 @@ def stage(bundle, output, target):
             with (bundle / name).open("rb") as source:
                 tar.addfile(info, source)
     (dest / "SHA256SUMS").write_text(checksums(dest))
-    if target == "linux-x86_64":
+    if target == RELEASE_TARGET:
         for name, version in packages.items():
             dest = output / name
             (dest / "dist").mkdir(parents=True)
@@ -118,8 +119,7 @@ def stage(bundle, output, target):
 def assemble(downloads, output):
     packages = versions()
     expected = {k: [f"dist/{f}" for f in filenames(k, v)] for k, v in packages.items()}
-    for target in ("linux-x86_64", "macos-arm64"):
-        expected["native-" + target] = [native_archive(target)]
+    expected["native-" + RELEASE_TARGET] = [native_archive(RELEASE_TARGET)]
     output.mkdir()
     for name, files in expected.items():
         folder = downloads / name
@@ -195,7 +195,7 @@ def main():
     prepare = commands.add_parser("stage")
     prepare.add_argument("bundle", type=Path)
     prepare.add_argument("output", type=Path)
-    prepare.add_argument("target", choices=["linux-x86_64", "macos-arm64"])
+    prepare.add_argument("target", choices=[RELEASE_TARGET, "macos-arm64"])
     collect = commands.add_parser("assemble")
     collect.add_argument("downloads", type=Path)
     collect.add_argument("output", type=Path)

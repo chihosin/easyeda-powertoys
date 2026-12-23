@@ -14,7 +14,13 @@ The first release feature set is frozen. The [openEMS review](../../completed/ea
 - Rehearse [v0.5.0rc2](../../../../CHANGELOG.md) on the reviewed main commit with SDK and Cruncher `0.5.0rc2`, KiTherm `0.1.0rc2` and openEMS `0.1.0rc1`. All three add-ons now require at least SDK `0.5.0rc2` so a previous candidate cannot satisfy the tested combination. Manual runs stop at the verified Actions artifact. An approved version tag creates an unpublished GitHub Release draft. Verify the assets and installation notes before separately approving publication. The candidate and stable tags must be distinct.
 - Keep independent project evidence and native desktop acceptance separate from CI. The local regression suite does not include the pinned external inventory unless explicitly supplied.
 
-## GitHub draft rehearsal
+## Linux release rehearsal
+
+[Branch CI](https://github.com/chihosin/easyeda-powertoys/actions/runs/51277713139) passed on both platforms at `14e75e9`. The [first](https://github.com/chihosin/easyeda-powertoys/actions/runs/51277715523) and [second](https://github.com/chihosin/easyeda-powertoys/actions/runs/51285999186) RC2 rehearsals completed Linux qualification. The hosted macOS jobs could not acquire a runner in four attempts, so candidate assembly was skipped.
+
+CI and Release now run on Linux. Keep [macOS qualification](../../../../RELEASING.md#optional-macos-build) manual and separate. For the next rehearsal, record the commit and run URL, download all ten files in `release-assets`, check the nine digests and repeat a clean installation. Verification of a real draft requires separate tag approval.
+
+## Earlier two-platform draft rehearsal
 
 A local rehearsal used the four rebuilt wheels, an existing Linux executable
 as a fixture and a fresh macOS package. Qualification, strict Twine checks
@@ -26,7 +32,7 @@ With a local substitute for the GitHub CLI, manual requests selected rehearsal,
 version and commit mismatches failed, and both candidate and stable tag paths
 required an existing tag and a draft with eleven attachments. The candidate
 also set the prerelease flag. A damaged attachment stopped the draft step.
-No tag or remote draft was created. For the hosted rehearsal, record the commit and run URL, check the eleven downloaded files and repeat a clean installation. Verification of a real draft requires separate tag approval.
+No tag or remote draft was created.
 
 ## Three-package baseline
 

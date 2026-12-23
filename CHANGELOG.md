@@ -7,7 +7,7 @@ This candidate pairs the SDK and Cruncher `0.5.0rc2` with KiTherm
 require SDK `>=0.5.0rc2,<0.6`. The native CLI remains at `0.5.0-dev.1`.
 Use the [source checkout](docs/GettingStarted.md#local-installation) until the release is public.
 
-- Build four wheels, four source distributions, two native archives and a checksum file in GitHub Actions. Manual rehearsals stop at the verified artifact. A matching version tag creates an unpublished GitHub Release draft. TestPyPI and PyPI uploads are paused.
+- Run CI and Release on Linux. Bundle four wheels, four source distributions, the Linux x86_64 CLI and a checksum file. Run the [macOS arm64 build](RELEASING.md#optional-macos-build) separately on demand. Manual rehearsals stop at the verified artifact. A matching version tag creates an unpublished GitHub Release draft. TestPyPI and PyPI uploads are paused.
 - Add the experimental [easyeda-openems adapter](packages/easyeda_openems/README.md) for board extraction, explicit solver runs, S-parameters, field inspection and comparison. The native solver remains a separate install. This package was absent from the first TestPyPI candidate.
 - Check RF mesh sensitivity with `easyeda-openems convergence`. The command compares raw runs across at least three grids and reports complex S-parameter differences, including the coarsest and finest pair.
 - Add a [Chinese README](README.zh-CN.md), the [Orbit walkthrough](docs/Orbit.md) and a [Simcom A7680C Shield case study](docs/Simcom-A7680C-Shield.md) with routing, electric field maps, four-port USB results and thermal analysis.

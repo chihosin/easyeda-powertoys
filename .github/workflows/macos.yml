@@ -1,0 +1,40 @@
+name: macOS Build
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.5'
+          enable-cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - run: rustup component add clippy rustfmt
+      - name: Verify distributions and synthetic fixtures
+        id: checks
+        run: bash tools/qualify.sh
+      - name: Package the verified archives and native executable
+        env:
+          QUALIFIED: ${{ steps.checks.outputs.qualified }}
+          TARGET: macos-arm64
+        run: |
+          test "$(uname -s)-$(uname -m)" = Darwin-arm64
+          bash tools/package.sh "$RUNNER_TEMP/packages" "$QUALIFIED"
+          PATH="" "$RUNNER_TEMP/packages/easyeda-cruncher-cli" --build-info
+          uv run --no-project --python 3.12 python -IB tools/release.py stage "$RUNNER_TEMP/packages" "$RUNNER_TEMP/upload" "$TARGET"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-macos-arm64
+          path: ${{ runner.temp }}/upload/native-macos-arm64
+          if-no-files-found: error

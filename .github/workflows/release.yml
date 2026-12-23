@@ -212,8 +212,8 @@ jobs:
 
               uv pip install './${em[0]}'
 
-          The standalone Linux x86_64 and macOS arm64 archives include license notices.
-          Executables are unsigned or ad hoc signed. Check downloads against SHA256SUMS.
+          The unsigned standalone CLI archive targets Linux x86_64 and includes license notices.
+          For macOS arm64, see the [standalone build instructions](https://github.com/$GH_REPO/blob/$COMMIT/docs/GettingStarted.md#standalone-executable).
           EOF
           gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes \
             --title "EasyEDA PowerToys $GITHUB_REF_NAME" "${flags[@]}" \

@@ -39,7 +39,7 @@ For a defect, capture the smallest synthetic case that reproduces it. Run the af
 
 ## Regression checks
 
-Run the full offline suite from the repository root. CI uses the same entry point on macOS and Linux. The script prints its private temporary directory and keeps logs and artifacts. Initial dependency installation requires network access. Tests do not access online projects automatically.
+Run the full offline suite from the repository root. Linux CI and the [manual macOS build](RELEASING.md#optional-macos-build) use the same entry point. Only Linux runs automatically. The script prints its private temporary directory and keeps logs and artifacts. Initial dependency installation requires network access. Tests do not access online projects automatically.
 
 ```sh
 bash tools/qualify.sh

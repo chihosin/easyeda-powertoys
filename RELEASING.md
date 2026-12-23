@@ -1,12 +1,12 @@
 # Releasing EasyEDA PowerToys
 
 The [CI workflow](.github/workflows/easyeda-powertoys.yml) runs on branch
-pushes, pull requests and manual requests. It qualifies the packages on Linux
-x86_64 and macOS arm64. Each runner uploads a native archive with notices.
-Linux also provides the four Python distributions, each with one wheel, one
-source archive and a checksum file.
+pushes, pull requests and manual requests. CI and Release use Linux x86_64
+only. The runner uploads the Linux CLI archive with notices and four Python
+distributions, each with one wheel and one source archive. Every upload
+includes checksums. The [macOS build](#optional-macos-build) runs separately.
 
-The [Release workflow](.github/workflows/release.yml) runs the same CI jobs
+The [Release workflow](.github/workflows/release.yml) runs the same CI checks
 and collects their artifacts. **Run workflow** in
 [Actions](https://github.com/chihosin/easyeda-powertoys/actions/workflows/release.yml)
 is a rehearsal, including when a tag is selected. It stops after verifying
@@ -20,6 +20,21 @@ or `github-draft`. Neither selects the `pypi` upload jobs or requests their
 OIDC tokens. The build still fetches third-party dependencies as needed.
 The [installation guide](docs/GettingStarted.md#install-from-github-releases)
 uses the attached wheels directly.
+
+## Optional macOS build
+
+Open [macOS Build](https://github.com/chihosin/easyeda-powertoys/actions/workflows/macos.yml),
+select **Run workflow** and choose the branch or tag to check. Confirm the
+commit SHA on the run page. The [manual workflow](.github/workflows/macos.yml)
+runs the full offline qualification suite on Apple silicon. Its only Actions
+artifact is `native-macos-arm64`. Extract it into an empty directory and run
+`shasum -a 256 -c SHA256SUMS` there before unpacking the CLI archive.
+Keep the bundled license notices with the executable.
+
+This job never publishes packages or attaches files to a release. CI and
+Release can finish while it is queued or unavailable. To check macOS locally,
+follow [Build a candidate locally](#build-a-candidate-locally) on an Apple
+silicon Mac.
 
 ## Configure the publishers
 
@@ -75,7 +90,7 @@ the diff of every script used by the tag before authorizing a release.
    with `python3 -IB tools/release.py check --tag "$TAG"`, setting `TAG` to the
    selected version including its leading `v`. This only compares strings against source metadata.
 4. After review and integration, run **Release** manually on main. Check
-   both operating systems, the installation log and the downloaded
+   Linux qualification, the installation log and the downloaded
    `release-assets` checksums. Review the four package descriptions,
    version pins, release notes and [independent acceptance records](#review-independent-acceptance-records).
    Record the commit and run URL. A manual run cannot test publisher credentials.
@@ -87,10 +102,10 @@ the diff of every script used by the tag before authorizing a release.
 
 ## Follow a tag run
 
-1. CI runs [qualification](tools/qualify.sh) on both platforms and additional
-   Linux copper tests. [Packaging](tools/package.sh) reuses each runner's
-   qualified archives. Twine checks all eight Python files. The candidate job
-   verifies the complete file lists and SHA-256 digests, assembles ten
+1. CI runs [qualification](tools/qualify.sh) and the additional Rust copper
+   tests on Linux. [Packaging](tools/package.sh) reuses the qualified
+   archives. Twine checks all eight Python files. The candidate job
+   verifies the complete file lists and SHA-256 digests, assembles nine
    assets plus `SHA256SUMS` and [tests installation](tools/verify-install.sh)
    outside the checkout.
 2. The draft job downloads `release-assets`, verifies the checksums again
@@ -98,10 +113,10 @@ the diff of every script used by the tag before authorizing a release.
    It uses [gh release create](https://cli.github.com/manual/gh_release_create)
    with `--verify-tag --draft`. Candidate tags also set `--prerelease`.
 3. Open the draft in [Releases](https://github.com/chihosin/easyeda-powertoys/releases).
-   Compare all eleven attachments against the candidate, including both
-   native archives and the matching thermal source archive. Check that the
-   generated install commands use the attached wheels. Native binaries are
-   unsigned or ad hoc signed. No external solver binaries are included.
+   Compare all ten attachments against the candidate, including the Linux
+   CLI archive and the matching thermal source archive. Check that the
+   generated install commands use the attached wheels. The Linux CLI is
+   unsigned. No external solver binaries are included.
 4. Leave the draft unpublished until approval. After publication, download
    the assets into a fresh directory. Verify `SHA256SUMS` and test the
    installation notes, installed versions and Skill.
