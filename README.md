@@ -2,11 +2,7 @@
 
 **Automate PCB design and review for EasyEDA Pro.** Use Python, the command line or a coding agent to trace signals, plan layouts, check routing and generate Gerbers from `.eprj3` projects.
 
-[简体中文](https://github.com/chihosin/easyeda-powertoys/blob/main/README.zh-CN.md) · [Quick start](#quick-start) · [Install](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md) · [Agents](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#use-with-a-coding-agent) · [Docs](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/README.md)
-
-![Simcom A7680C Shield, a four-layer LTE shield with an A7680C modem, USB-C, SIM socket, antenna and Arduino stacking headers](https://raw.githubusercontent.com/chihosin/easyeda-powertoys/main/docs/images/a7680c-shield-hero.png)
-
-[**Simcom A7680C Shield**](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Simcom-A7680C-Shield.md) · [Routing](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Simcom-A7680C-Shield.md#routing-around-the-antenna) · [RF and USB](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Simcom-A7680C-Shield.md#rf-feed-and-usb) · [Thermals](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Simcom-A7680C-Shield.md#where-does-the-heat-go)
+[简体中文](https://github.com/chihosin/easyeda-powertoys/blob/main/README.zh-CN.md) · [Install](#install-on-linux-or-macos) · [Quick start](#quick-start) · [Agents](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#use-with-a-coding-agent) · [Docs](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/README.md)
 
 ## Install on Linux or macOS
 
@@ -16,27 +12,28 @@ Install the [latest stable release](https://github.com/chihosin/easyeda-powertoy
 curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 easyeda-powertoys doctor --install
-easyeda-powertoys skill install
 ```
 
-The last command enables the bundled Skill for Codex. [Manage versions, set PATH or remove the tools](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#managed-installation).
+For Codex, run `easyeda-powertoys skill install` and start a new session. [Manage versions, set PATH or remove the tools](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#managed-installation).
 
 ## Quick start
 
-Build **Orbit**, a small synthetic board you can inspect without EasyEDA Pro. The example generates its own project files. Run these commands in Bash with [uv](https://docs.astral.sh/uv/) installed.
+Download one example script and run it with the Python runtime you just installed. It builds **Orbit**, a two-layer test board you can inspect without EasyEDA Pro.
 
 ```sh
-git clone https://github.com/chihosin/easyeda-powertoys.git
-cd easyeda-powertoys
 OUT="$(mktemp -d)"
-uv run --locked --python 3.12 --extra design \
-    python examples/orbit.py "$OUT/orbit"
+curl -fsSL https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.0/examples/orbit.py -o "$OUT/orbit.py"
+easyeda-powertoys python "$OUT/orbit.py" "$OUT/orbit"
 echo "$OUT/orbit"
 ```
 
 Open **board.svg** and **copper.svg** in the printed directory. The script checks 73 pads, 152 track segments and 33 vias. Expect zero shorts, disconnected nets and open track ends. Continue with [the 3D viewer, fabrication files and thermal simulation](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Orbit.md).
 
-Already have a project? [Install from source or GitHub Releases](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#install-from-github-releases) and [inspect a saved board](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#inspect-a-board-without-opening-the-editor).
+Already have a project? [Inspect a saved board](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#inspect-a-board-without-opening-the-editor).
+
+![Simcom A7680C Shield, a four-layer LTE shield with an A7680C modem, USB-C, SIM socket, antenna and Arduino stacking headers](https://raw.githubusercontent.com/chihosin/easyeda-powertoys/main/docs/images/a7680c-shield-hero.png)
+
+[**Simcom A7680C Shield**](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Simcom-A7680C-Shield.md) · [Routing](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Simcom-A7680C-Shield.md#routing-around-the-antenna) · [RF and USB](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Simcom-A7680C-Shield.md#rf-feed-and-usb) · [Thermals](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Simcom-A7680C-Shield.md#where-does-the-heat-go)
 
 ## What can I do with my board?
 

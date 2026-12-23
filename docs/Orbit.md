@@ -15,7 +15,7 @@ Run the [quick start](../README.md#quick-start) first. Keep the same Bash sessio
 
 The script reads the saved records through the SDK, renders the layers and checks copper connectivity. It should report 73 pads, 152 track segments, 33 vias, zero shorts, zero disconnected nets and zero open ends. These checks cover the saved geometry. They cannot establish that a schematic matches or that a factory can build the design.
 
-For the remaining steps install the [full workspace](GettingStarted.md#local-installation) from the repository root, including the optional solver. Run each export once with a fresh destination.
+The [managed installation](GettingStarted.md#managed-installation) includes Cruncher and the thermal solver dependencies used below. Run each export once with a fresh destination.
 
 ```sh
 MANIFEST="$OUT/orbit/source/orbit.eprj3"

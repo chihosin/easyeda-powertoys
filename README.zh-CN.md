@@ -2,11 +2,7 @@
 
 **让嘉立创 EDA 专业版（EasyEDA Pro）的 PCB 设计与检查自动化。** 你可以用 Python、命令行或 AI 编程助手追踪信号、规划布局、检查布线，还可以直接从 `.eprj3` 工程导出 Gerber 文件。
 
-[English](README.md) · [快速上手](#快速上手) · [安装](docs/GettingStarted.md) · [配置助手](docs/GettingStarted.md#use-with-a-coding-agent) · [文档](docs/README.md)
-
-![Simcom A7680C Shield 四层 LTE 扩展板，板上有 A7680C 模组、USB-C 接口、SIM 卡座、天线和 Arduino 加长排母](docs/images/a7680c-shield-hero.png)
-
-[**Simcom A7680C Shield**](docs/Simcom-A7680C-Shield.md) · [布线与铺铜](#布线与铺铜) · [射频与 USB](#射频与-usb) · [热分析](#热分析)
+[English](README.md) · [一键安装](#在-linux-或-macos-上安装) · [快速上手](#快速上手) · [配置助手](docs/GettingStarted.md#use-with-a-coding-agent) · [文档](docs/README.md)
 
 ## 在 Linux 或 macOS 上安装
 
@@ -16,27 +12,28 @@
 curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
 easyeda-powertoys doctor --install
-easyeda-powertoys skill install
 ```
 
-最后一条命令为 Codex 启用 Skill。[查看 PATH 设置、升级、回滚和卸载说明](docs/GettingStarted.md#managed-installation)。
+使用 Codex 时，运行 `easyeda-powertoys skill install`，然后新开一个会话。[查看 PATH 设置、升级、回滚和卸载说明](docs/GettingStarted.md#managed-installation)。
 
 ## 快速上手
 
-先用 **Orbit** 试试。这个示例会自动生成一块小型测试板的工程文件，无需安装嘉立创 EDA 专业版，也不用自备工程。安装 [uv](https://docs.astral.sh/uv/) 后，在 Bash 中运行以下命令。
+用刚安装的工具生成 **Orbit** 双层测试板。只需下载一个示例脚本，无需安装嘉立创 EDA 专业版。
 
 ```sh
-git clone https://github.com/chihosin/easyeda-powertoys.git
-cd easyeda-powertoys
 OUT="$(mktemp -d)"
-uv run --locked --python 3.12 --extra design \
-    python examples/orbit.py "$OUT/orbit"
+curl -fsSL https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.0/examples/orbit.py -o "$OUT/orbit.py"
+easyeda-powertoys python "$OUT/orbit.py" "$OUT/orbit"
 echo "$OUT/orbit"
 ```
 
 打开终端最后输出的目录，用浏览器查看 **board.svg**（板面）和 **copper.svg**（铜层）。脚本会检查 73 个焊盘、152 段走线和 33 个过孔。正常情况下，短路、网络断开和悬空线端的数量都应为 0。
 
-接下来可以[生成交互式 3D 预览、导出生产文件并运行热仿真](docs/Orbit.md)。如果已有自己的工程，可以[从源码或 GitHub Releases 安装](docs/GettingStarted.md#install-from-github-releases)，然后[离线检查已保存的 PCB](docs/GettingStarted.md#inspect-a-board-without-opening-the-editor)。
+接下来可以[生成交互式 3D 预览、导出生产文件并运行热仿真](docs/Orbit.md)。已有自己的工程？可以直接[离线检查已保存的 PCB](docs/GettingStarted.md#inspect-a-board-without-opening-the-editor)。
+
+![Simcom A7680C Shield 四层 LTE 扩展板，板上有 A7680C 模组、USB-C 接口、SIM 卡座、天线和 Arduino 加长排母](docs/images/a7680c-shield-hero.png)
+
+[**Simcom A7680C Shield**](docs/Simcom-A7680C-Shield.md) · [布线与铺铜](#布线与铺铜) · [射频与 USB](#射频与-usb) · [热分析](#热分析)
 
 ## 如何用在自己的工程上？
 

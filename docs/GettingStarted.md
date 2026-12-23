@@ -5,7 +5,7 @@
 Choose a starting point.
 
 - **Explore a finished layout.** Follow the [Simcom A7680C Shield case study](Simcom-A7680C-Shield.md) from schematic to RF, USB and thermal analysis.
-- **Try a project without an editor.** Run [Orbit](../README.md#quick-start) with a source checkout.
+- **Try a project without an editor.** Run [Orbit](../README.md#quick-start) with the managed installation and one example script.
 - **Use your own board.** Install the [managed Python tools](#managed-installation) and [read a saved project](#inspect-a-board-without-opening-the-editor).
 - **Contribute or run all examples.** Set up the [local workspace](#local-installation).
 - **Use a coding agent.** Install the SDK first, then [link the Skill](#use-with-a-coding-agent).
