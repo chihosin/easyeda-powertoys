@@ -11,9 +11,9 @@ Describe whether the behavior involved a saved project, the desktop bridge,
 an external integration or a published artifact. For a suspect download,
 include its filename, source URL and SHA-256 digest.
 
-Before the first release, report issues against the current main branch.
-After publication, include whether the latest release is affected. Please
-coordinate disclosure with the maintainer while a fix is being prepared.
+If known, indicate whether the [latest release](https://github.com/chihosin/easyeda-powertoys/releases/latest)
+or the current main branch is affected. Please coordinate disclosure with
+the maintainer while a fix is being prepared.
 
 For routine defects, use the [issue tracker](https://github.com/chihosin/easyeda-powertoys/issues).
 For unexpected edits, stop the session and preserve the input and output

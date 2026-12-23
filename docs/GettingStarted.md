@@ -21,13 +21,13 @@ Choose a starting point.
 
 ## Managed installation
 
-**Until v0.5.0 is public**, use the [local workspace](#local-installation) or a [verified local build](#updates-and-removal). After publication, run the following command from a regular user account on Linux or macOS.
+Run this command as a regular user on Linux or macOS to install the [latest stable release](https://github.com/chihosin/easyeda-powertoys/releases/latest).
 
 ```sh
-curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.0/install.sh | sh
+curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.sh | sh
 ```
 
-The release-specific script selects its own version. Once a stable release is public, the stable URL is `https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.sh`. Review the script before running it if required. You need a POSIX shell, curl, tar, gzip and either sha256sum or shasum. No system Python, Rust, Git or administrator access is needed for the Python tools.
+Each installer selects its own version. To pin v0.5.0, download [its installer](https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.0/install.sh), review it and run `sh install.sh`. You need a POSIX shell, curl, tar, gzip and either sha256sum or shasum. No system Python, Rust, Git or administrator access is needed for the Python tools.
 
 The script verifies the pinned uv archive, downloads Python 3.12, checks the four wheels and dependency constraints against that release's SHA256SUMS and installs third-party packages with uv. The suite includes the MIT SDK, Cruncher and openEMS adapter plus [KiTherm under GPL-3.0-or-later](../packages/easyeda_kitherm/NOTICE.md) with its solver dependencies. EasyEDA Pro, the native openEMS solver and the [standalone CLI](#standalone-executable) are separate. On minimal Ubuntu 24.04 systems, Gmsh also needs graphics libraries and OpenMP. If `doctor --install` reports missing system libraries, ask the administrator to install `libglu1-mesa libgl1 libxcursor1 libxft2 libxinerama1 libgomp1`. The installer never runs sudo.
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.5.0 (in preparation)
+## [v0.5.0](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.0) — 2026-12-23
 
 This first stable release brings board design, inspection and simulation
 tools together for EasyEDA Pro folder projects. Try the [Orbit example](docs/Orbit.md)
@@ -19,7 +19,7 @@ from schematic to routed board.
   manages Python 3.12, the four packages and thermal solver dependencies
   under `~/.local`. Use the CLI to enable the bundled Skill, upgrade,
   roll back or uninstall. [Individual wheels](docs/GettingStarted.md#install-from-github-releases)
-  are available through GitHub Releases once published. Python index uploads remain paused.
+  are available through GitHub Releases. Python index uploads remain paused.
 
 The SDK and Cruncher use `0.5.0`. KiTherm and the openEMS adapter use
 `0.1.0`. All three add-ons require SDK `>=0.5.0,<0.6`. The standalone Linux
@@ -36,7 +36,6 @@ x86_64 CLI keeps its independent version `0.5.0-dev.1`.
 This candidate pairs the SDK and Cruncher `0.5.0rc2` with KiTherm
 `0.1.0rc2` and the first openEMS candidate, `0.1.0rc1`. All three add-ons
 require SDK `>=0.5.0rc2,<0.6`. The native CLI remains at `0.5.0-dev.1`.
-Use the [source checkout](docs/GettingStarted.md#local-installation) until the release is public.
 
 - Run CI and Release on Linux. Bundle four wheels, four source distributions, the Linux x86_64 CLI and a checksum file. Run the [macOS arm64 build](RELEASING.md#optional-macos-build) separately on demand. Manual rehearsals stop at the verified artifact. A matching version tag creates an unpublished GitHub Release draft. TestPyPI and PyPI uploads are paused.
 - Add the experimental [easyeda-openems adapter](packages/easyeda_openems/README.md) for board extraction, explicit solver runs, S-parameters, field inspection and comparison. The native solver remains a separate install. This package was absent from the first TestPyPI candidate.

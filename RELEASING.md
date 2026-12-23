@@ -29,12 +29,12 @@ platform digest. Review both when changing uv. The release script selects its
 own SDK version. Verify that the four wheels, Linux archive, four source
 archives, installer and constraints match the eleven digests. Check the
 [installation guide](docs/GettingStarted.md#managed-installation) on Linux
-and macOS with isolated home directories before release. Test the public
-download URL only after publication. Keep the versioned URL and availability
-notice in both READMEs and the installation guide while the release is private.
-After the first stable release, verify that `releases/latest/download/install.sh`
-matches the published script before switching the quick starts to that URL.
-Keep the versioned command in each release's notes.
+and macOS with isolated home directories before release. Keep the quick starts on
+`releases/latest/download/install.sh` and pin the installer in each release's notes.
+After publishing a stable release, download both URLs without credentials.
+Compare the scripts with the verified draft and test the quick start in a
+fresh home directory. For a prerelease, verify that the latest URL still
+serves the previous stable installer.
 
 ## Optional macOS build
 
