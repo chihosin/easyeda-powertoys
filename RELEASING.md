@@ -19,7 +19,19 @@ never creates a tag. Obtain separate authorization for commits, tags and publica
 or `github-draft`. Neither selects the `pypi` upload jobs or requests their
 OIDC tokens. The build still fetches third-party dependencies as needed.
 The [installation guide](docs/GettingStarted.md#install-from-github-releases)
-uses the attached wheels directly.
+covers the managed installer and the individual wheels.
+
+## Installer checks
+
+Assembly embeds the SDK [manager](src/py/easyeda_powertoys/_manage.py) in the
+[shell bootstrap](tools/bootstrap.sh). The bootstrap pins uv by version and
+platform digest. Review both when changing uv. The release script selects its
+own SDK version. Verify that the four wheels, Linux archive, four source
+archives, installer and constraints match the eleven digests. Check the
+[installation guide](docs/GettingStarted.md#managed-installation) on Linux
+and macOS with isolated home directories before release. Test the public
+download URL only after publication. Keep the candidate link in both READMEs
+until the stable URL is available.
 
 ## Optional macOS build
 
@@ -105,15 +117,16 @@ the diff of every script used by the tag before authorizing a release.
 1. CI runs [qualification](tools/qualify.sh) and the additional Rust copper
    tests on Linux. [Packaging](tools/package.sh) reuses the qualified
    archives. Twine checks all eight Python files. The candidate job
-   verifies the complete file lists and SHA-256 digests, assembles nine
-   assets plus `SHA256SUMS` and [tests installation](tools/verify-install.sh)
-   outside the checkout.
+   verifies the complete file lists and SHA-256 digests, adds the self-contained `install.sh` and
+   `constraints.txt` to the nine distributions and writes `SHA256SUMS`.
+   It tests [manual installation](tools/verify-install.sh) and the
+   [managed installation](tools/verify-managed.sh) with an isolated HOME.
 2. The draft job downloads `release-assets`, verifies the checksums again
    and checks that the existing tag still resolves to the reviewed commit.
    It uses [gh release create](https://cli.github.com/manual/gh_release_create)
    with `--verify-tag --draft`. Candidate tags also set `--prerelease`.
 3. Open the draft in [Releases](https://github.com/chihosin/easyeda-powertoys/releases).
-   Compare all ten attachments against the candidate, including the Linux
+   Compare all twelve attachments against the candidate, including the Linux
    CLI archive and the matching thermal source archive. Check that the
    generated install commands use the attached wheels. The Linux CLI is
    unsigned. No external solver binaries are included.
@@ -174,7 +187,7 @@ Qualification installs the [openEMS adapter](packages/easyeda_openems/README.md)
 
 Qualification tests the [thermal adapter](packages/easyeda_kitherm/README.md)
 in a clean environment before adding the optional solver and running a mesh
-solve. On Linux install libGLU for Gmsh. Test Metal voxel cases separately.
+solve. On Linux check the [Gmsh runtime libraries](docs/GettingStarted.md#managed-installation). Test Metal voxel cases separately.
 When refreshing KiTherm, compare the vendored modules with the pinned Git
 revision. Update the version, revision, [notices](packages/easyeda_kitherm/NOTICE.md),
 tests and adapter README together. Check conversion against the source

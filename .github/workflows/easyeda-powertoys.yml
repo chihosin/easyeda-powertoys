@@ -26,7 +26,7 @@ jobs:
           package-manager-cache: false
       - run: rustup component add clippy rustfmt
       - name: Install the Gmsh OpenGL runtime
-        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa
+        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libgl1 libxcursor1 libxft2 libxinerama1 libgomp1
       - name: Verify distributions and synthetic fixtures
         id: checks
         run: bash tools/qualify.sh

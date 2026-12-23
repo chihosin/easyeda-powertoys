@@ -56,7 +56,7 @@ class DistributionTests(unittest.TestCase):
     def test_exact_contents(self):
         R.assemble(self.downloads, self.assets)
         native = R.native_archive("linux-x86_64")
-        expected = {"SHA256SUMS", native}
+        expected = {"SHA256SUMS", native, "install.sh", "constraints.txt"}
         for name, version in R.versions().items():
             expected.update(R.filenames(name, version))
         self.assertEqual({p.name for p in self.assets.iterdir()}, expected)

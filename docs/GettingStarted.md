@@ -6,7 +6,7 @@ Choose a starting point.
 
 - **Explore a finished layout.** Follow the [Simcom A7680C Shield case study](Simcom-A7680C-Shield.md) from schematic to RF, USB and thermal analysis.
 - **Try a project without an editor.** Run [Orbit](../README.md#quick-start) with a source checkout.
-- **Use your own board.** Install the [Python tools from source or GitHub Releases](#install-from-github-releases) and [read a saved project](#inspect-a-board-without-opening-the-editor).
+- **Use your own board.** Install the [managed Python tools](#managed-installation) and [read a saved project](#inspect-a-board-without-opening-the-editor).
 - **Contribute or run all examples.** Set up the [local workspace](#local-installation).
 - **Use a coding agent.** Install the SDK first, then [link the Skill](#use-with-a-coding-agent).
 - **Work without Python.** Build the [standalone executable](#standalone-executable).
@@ -19,9 +19,49 @@ Choose a starting point.
 | `easyeda-kitherm` | Convert saved copper into a thermal model. Add `[solver]` to solve it | [GPL-3.0-or-later](../packages/easyeda_kitherm/NOTICE.md) |
 | `easyeda-cruncher-cli` | Standalone Rust executable for offline inspection and export | [MIT](../LICENSE) |
 
+## Managed installation
+
+The first managed build is v0.5.0rc3. **Until it is public**, use the [local workspace](#local-installation) or a trusted candidate directory. After publication, run the following command from a regular user account on Linux or macOS.
+
+```sh
+curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.0rc3/install.sh | sh
+```
+
+The release-specific script selects its own version. Once a stable release is public, the stable URL is `https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.sh`. Review the script before running it if required. You need a POSIX shell, curl, tar, gzip and either sha256sum or shasum. No system Python, Rust, Git or administrator access is needed for the Python tools.
+
+The script verifies the pinned uv archive, downloads Python 3.12, checks the four wheels and dependency constraints against that release's SHA256SUMS and installs third-party packages with uv. The suite includes the MIT SDK, Cruncher and openEMS adapter plus [KiTherm under GPL-3.0-or-later](../packages/easyeda_kitherm/NOTICE.md) with its solver dependencies. EasyEDA Pro, the native openEMS solver and the [standalone CLI](#standalone-executable) are separate. On minimal Ubuntu 24.04 systems, Gmsh also needs graphics libraries and OpenMP. If `doctor --install` reports missing system libraries, ask the administrator to install `libglu1-mesa libgl1 libxcursor1 libxft2 libxinerama1 libgomp1`. The installer never runs sudo.
+
+Commands live in `~/.local/bin`. If needed, add the first line below to your shell profile and run it in the current shell. The installer leaves shell profiles unchanged. Review any existing command with the same name before removing it through the original installation method.
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+easyeda-powertoys status
+easyeda-powertoys doctor --install
+easyeda-powertoys python design.py
+```
+
+Replace `design.py` with your own script. Use [Skill management](#use-with-a-coding-agent) to enable an agent. The original `doctor` command still checks the desktop client.
+
+### Updates and removal
+
+Run these commands individually. Upgrades select public stable releases by default. Use `--pre` to include public candidates or `--version v0.5.0rc3` to select a particular managed release. Drafts are unavailable through the public installer.
+
+```sh
+easyeda-powertoys upgrade --check
+easyeda-powertoys upgrade
+easyeda-powertoys upgrade --pre
+easyeda-powertoys rollback
+```
+
+Each version has an isolated environment under `~/.local/share/easyeda-powertoys/managed/versions`. The installer verifies a new environment before switching the `current` link. Rollback swaps the active installation with the previous one. Earlier environments remain on disk until uninstall. Restart agent sessions after switching.
+
+For a trusted local candidate, verify all release files in an empty download directory with `shasum -a 256 -c SHA256SUMS`. Run `sh install.sh --from-dir "$PWD"` there or use `easyeda-powertoys upgrade --from-dir "$PWD"` from an existing managed installation. This still needs network access for the runtime and uncached dependencies.
+
+To remove the managed runtime, cached files, version directories and owned command and Skill links, run `easyeda-powertoys uninstall --yes`. Keep projects outside the managed directory. Desktop receipts and unrelated links are preserved. Manual wheel installations use their original package manager for updates and removal.
+
 ## Install from GitHub Releases
 
-**Until a release with all four wheels is published, use the [local installation](#local-installation).** The v0.5.0rc2 checkout pairs SDK and Cruncher `0.5.0rc2` with KiTherm `0.1.0rc2` and openEMS `0.1.0rc1`. The earlier TestPyPI candidate lacks the openEMS adapter. New uploads to both Python indexes are paused.
+The following manual alternative allows selecting individual packages. Python index uploads are paused.
 
 Choose one version from [GitHub Releases](https://github.com/chihosin/easyeda-powertoys/releases). Its notes include commands with exact filenames. For a manual download, save the four wheels, four source distributions, Linux CLI archive and `SHA256SUMS` in an empty directory. GitHub's automatic source archives are separate. Open Bash there and stop if any checksum fails.
 
@@ -119,23 +159,16 @@ For multiple boards, find the Board UUID in the summary and pass `--board` where
 
 ## Use with a coding agent
 
-```sh
-easyeda-powertoys skill path
-```
-
-The command prints JSON containing the path to the installed SKILL.md. Link its **parent directory**
-into the agent's skills directory so the references stay together. For
-Codex, keep the environment in a stable location and run the following
-once. Inspect any existing link before changing it.
+Install the Skill once and start a new agent session.
 
 ```sh
-skill_dir="$(python -c 'from easyeda_powertoys import skill_path; print(skill_path().parent)')"
-mkdir -p "$HOME/.codex/skills"
-target="$HOME/.codex/skills/easyeda-powertoys"
-if [ ! -e "$target" ] && [ ! -L "$target" ]; then
-    ln -s "$skill_dir" "$target"
-fi
+easyeda-powertoys skill install
+easyeda-powertoys skill status
 ```
+
+The default Codex target is `~/.agents/skills/easyeda-powertoys`. Use `--agent claude` for `~/.claude/skills` or `--dir /path/to/skills` for another parent directory. The same options work with `skill status` and `skill uninstall`. Existing files, other links and legacy Codex installations under `~/.codex/skills` are protected. Inspect a conflict and move the old Skill aside before retrying.
+
+The directory link keeps references together and follows managed upgrades and rollbacks. For a manual installation it points directly to the installed SDK. Run `easyeda-powertoys skill path` to locate the current SKILL.md.
 
 Use the same Python environment for the SDK and CLI. Start a new agent session with the environment available. Try this request
 after setting MANIFEST.

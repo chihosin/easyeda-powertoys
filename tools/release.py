@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
 import tarfile
 import time
 import tomllib
@@ -116,6 +117,41 @@ def stage(bundle, output, target):
             (dest / "SHA256SUMS").write_text(checksums(dest))
 
 
+def installer(output):
+    """Build a self-contained installer and export the tested dependency constraints."""
+    bootstrap = (ROOT / "tools/bootstrap.sh").read_text()
+    manager = (ROOT / "src/py/easyeda_powertoys/_manage.py").read_text()
+    label = versions()[SDK]
+    if not re.fullmatch(r"[0-9a-z.]+", label):
+        raise ValueError("Invalid installer version")
+    (output / "install.sh").write_text(
+        bootstrap
+        + "\nwrite_manager() {\ncat <<'END_MANAGER'\n"
+        + manager
+        + "\nEND_MANAGER\n}\n\n"
+        + f'if [ "$#" -eq 0 ]; then set -- --version {label}; fi\n'
+        + 'main "$@"\n'
+    )
+    constraints = subprocess.check_output(
+        [
+            "uv",
+            "export",
+            "--locked",
+            "--python",
+            "3.12",
+            "--all-packages",
+            "--all-extras",
+            "--no-dev",
+            "--no-emit-workspace",
+            "--no-hashes",
+            "--no-header",
+            "--no-annotate",
+        ],
+        cwd=ROOT,
+    )
+    (output / "constraints.txt").write_bytes(constraints)
+
+
 def assemble(downloads, output):
     packages = versions()
     expected = {k: [f"dist/{f}" for f in filenames(k, v)] for k, v in packages.items()}
@@ -133,6 +169,7 @@ def assemble(downloads, output):
             raise ValueError(f"Invalid files or digests for {name}")
         for file in files:
             shutil.copyfile(folder / file, output / Path(file).name)
+    installer(output)
     (output / "SHA256SUMS").write_text(checksums(output))
 
 

@@ -58,13 +58,14 @@ jobs:
           version: '0.13.5'
           enable-cache: false
       - &runtime
-        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa
+        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libgl1 libxcursor1 libxft2 libxinerama1 libgomp1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: packages
       - run: |
           python3 -IB tools/release.py assemble packages assets
           bash tools/verify-install.sh assets
+          bash tools/verify-managed.sh assets
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-assets
@@ -192,7 +193,15 @@ jobs:
           cat > "$RUNNER_TEMP/notes.md" <<EOF
           [Installation and examples](https://github.com/$GH_REPO/blob/$COMMIT/docs/GettingStarted.md#install-from-github-releases) · [Changelog](https://github.com/$GH_REPO/blob/$COMMIT/CHANGELOG.md)
 
-          Download this release into a fresh directory and check the files (Bash, GitHub CLI and uv).
+          Install all four Python tools on Linux or macOS in your home directory, including the optional GPL-3.0-or-later thermal package and its solver dependencies.
+
+              curl -fsSL https://github.com/$GH_REPO/releases/download/$GITHUB_REF_NAME/install.sh | sh
+              easyeda-powertoys doctor --install
+              easyeda-powertoys skill install
+
+          See [managed installation](https://github.com/$GH_REPO/blob/$COMMIT/docs/GettingStarted.md#managed-installation) for PATH, upgrades and removal. EasyEDA Pro and the native openEMS solver are separate.
+
+          For a manual installation, download this release into a fresh directory and check the files (Bash, GitHub CLI and uv).
 
               gh release download "$GITHUB_REF_NAME" --repo "$GH_REPO" --dir "$GITHUB_REF_NAME"
               cd "$GITHUB_REF_NAME"
@@ -218,4 +227,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes \
             --title "EasyEDA PowerToys $GITHUB_REF_NAME" "${flags[@]}" \
             --notes-file "$RUNNER_TEMP/notes.md" \
-            ./*.whl ./*.tar.gz SHA256SUMS
+            ./*.whl ./*.tar.gz install.sh constraints.txt SHA256SUMS

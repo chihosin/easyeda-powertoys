@@ -1,6 +1,12 @@
 # Changelog
 
-## v0.5.0rc2 (in preparation)
+## v0.5.0rc3 (in preparation)
+
+- Install the SDK and Cruncher `0.5.0rc3`, KiTherm `0.1.0rc3` and openEMS adapter `0.1.0rc2` together with a private Python 3.12 runtime. The add-ons require SDK `>=0.5.0rc3,<0.6`.
+- Add [managed installation](docs/GettingStarted.md#managed-installation), upgrade checks, rollback, uninstall and Skill links for coding agents. The existing desktop doctor and manual wheel installation remain available.
+- Include the installer and dependency constraints in Release assets. Keep the independent Linux CLI at `0.5.0-dev.1`.
+
+## v0.5.0rc2 (tagged candidate)
 
 This candidate pairs the SDK and Cruncher `0.5.0rc2` with KiTherm
 `0.1.0rc2` and the first openEMS candidate, `0.1.0rc1`. All three add-ons

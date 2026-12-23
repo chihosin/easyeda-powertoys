@@ -11,14 +11,21 @@ The first release feature set is frozen. The [openEMS review](../../completed/ea
 
 - The [RC1 tag run](https://github.com/chihosin/easyeda-powertoys/actions/runs/51214456122) passed both targets, uploaded three distributions to TestPyPI and passed `verify-test`. It was cancelled while awaiting SDK production approval. No production upload or GitHub Release ran. Keep the existing tag and TestPyPI files unchanged.
 - GitHub now has all eight [release environments](../../../../RELEASING.md#configure-the-publishers). The two openEMS environments match KiTherm's deployment policies. Keep these environments in place. Index uploads and new Trusted Publisher registrations are paused. They do not block the GitHub draft workflow.
-- Rehearse [v0.5.0rc2](../../../../CHANGELOG.md) on the reviewed main commit with SDK and Cruncher `0.5.0rc2`, KiTherm `0.1.0rc2` and openEMS `0.1.0rc1`. All three add-ons now require at least SDK `0.5.0rc2` so a previous candidate cannot satisfy the tested combination. Manual runs stop at the verified Actions artifact. An approved version tag creates an unpublished GitHub Release draft. Verify the assets and installation notes before separately approving publication. The candidate and stable tags must be distinct.
+- The [Linux rehearsal](https://github.com/chihosin/easyeda-powertoys/actions/runs/51323441183) and [RC2 tag run](https://github.com/chihosin/easyeda-powertoys/actions/runs/51326755354) passed at `a72264f`. All ten draft attachments matched the tag run. Keep the RC2 draft unpublished.
+- [RC3](../../../../CHANGELOG.md) adds a managed installer and dependency constraints. The [release guide](../../../../RELEASING.md#installer-checks) covers the twelve attachments and candidate checks. Keep the current version untagged until separately approved.
 - Keep independent project evidence and native desktop acceptance separate from CI. The local regression suite does not include the pinned external inventory unless explicitly supplied.
+
+## RC3 installer acceptance
+
+Isolated home directories on macOS arm64 and Ubuntu 24.04 x86_64 (Docker on Apple silicon) used the generated installer with local release files and online uv, Python and third-party downloads. Both passed activation, package and runtime checks, Codex, Claude and custom Skill link management, upgrade to a disposable higher-version build, rollback and uninstall. A corrupted wheel left the current environment intact. User-created command and Skill conflicts survived removal. The Ubuntu base image needed the [additional Gmsh libraries](../../../../docs/GettingStarted.md#managed-installation).
+
+The local fixture only exercised version switching. No additional version was tagged. The public download path and a hosted RC3 run remain unverified. Run the Linux rehearsal on the reviewed commit before tagging.
 
 ## Linux release rehearsal
 
 [Branch CI](https://github.com/chihosin/easyeda-powertoys/actions/runs/51277713139) passed on both platforms at `14e75e9`. The [first](https://github.com/chihosin/easyeda-powertoys/actions/runs/51277715523) and [second](https://github.com/chihosin/easyeda-powertoys/actions/runs/51285999186) RC2 rehearsals completed Linux qualification. The hosted macOS jobs could not acquire a runner in four attempts, so candidate assembly was skipped.
 
-CI and Release now run on Linux. Keep [macOS qualification](../../../../RELEASING.md#optional-macos-build) manual and separate. For the next rehearsal, record the commit and run URL, download all ten files in `release-assets`, check the nine digests and repeat a clean installation. Verification of a real draft requires separate tag approval.
+CI and Release now run on Linux. Keep [macOS qualification](../../../../RELEASING.md#optional-macos-build) manual and separate. The Linux rehearsal and draft verification results are recorded above.
 
 ## Earlier two-platform draft rehearsal
 

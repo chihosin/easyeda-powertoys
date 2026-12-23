@@ -8,6 +8,18 @@
 
 [**Simcom A7680C Shield**](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Simcom-A7680C-Shield.md) · [Routing](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Simcom-A7680C-Shield.md#routing-around-the-antenna) · [RF and USB](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Simcom-A7680C-Shield.md#rf-feed-and-usb) · [Thermals](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Simcom-A7680C-Shield.md#where-does-the-heat-go)
 
+## Install on Linux or macOS
+
+The following command will work **after the RC3 release is public**. Until then, try [Orbit from source](#quick-start). The installer adds the SDK, Cruncher, KiTherm with solver dependencies and the openEMS adapter under `~/.local`. It manages its own Python. EasyEDA Pro and the native openEMS solver are separate.
+
+```sh
+curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.0rc3/install.sh | sh
+easyeda-powertoys doctor --install
+easyeda-powertoys skill install
+```
+
+The last command enables the bundled Skill for Codex. [Manage versions, set PATH or remove the tools](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#managed-installation).
+
 ## Quick start
 
 Build **Orbit**, a small synthetic board you can inspect without EasyEDA Pro. The example generates its own project files. Run these commands in Bash with [uv](https://docs.astral.sh/uv/) installed.

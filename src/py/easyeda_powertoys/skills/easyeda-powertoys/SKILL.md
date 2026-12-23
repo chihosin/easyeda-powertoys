@@ -9,6 +9,8 @@ Determine whether the user wants inspection, review, changes or delivery. For re
 
 **Before PCB placement**, follow [confirm and import layout rules](references/layout-rules.md). Look for a profile the user selected for this job. Otherwise offer to reuse their usual rules or confirm a short proposal. Show differences, stackup, process limits and special nets together. Resolve open choices before generating placements, reserving channels or moving parts. Reuse an explicit decision within its scope. Base the search on the verified project rules.
 
+For managed installations, run scripts with `easyeda-powertoys python script.py` so the interpreter matches the SDK and Skill. Use `easyeda-powertoys status` to check the environment.
+
 Before writing Python scripts, read [public objects and four recipes](references/sdk.md). Within the authorized scope, inspect connectivity, move candidate components, reconnect branches with native verification or measure across layers. Use the installed package without needing its implementation.
 
 For the two design object types, reconnection preserving trace identity, differential and return path measurements or variant exports, read [candidate and manufacturing checks](references/production.md). Pro 4.1.128 drops VIA flags from keepouts. Check Design.via_keepouts() before saving and retain region IDs, geometry and intended prohibitions.

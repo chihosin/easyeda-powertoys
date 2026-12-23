@@ -8,6 +8,18 @@
 
 [**Simcom A7680C Shield**](docs/Simcom-A7680C-Shield.md) · [布线与铺铜](#布线与铺铜) · [射频与 USB](#射频与-usb) · [热分析](#热分析)
 
+## 在 Linux 或 macOS 上安装
+
+**RC3 公开后**可使用以下命令。当前可先[从源码体验 Orbit](#快速上手)。安装器将独立的 Python 环境、SDK、Cruncher、KiTherm 及其求解依赖、openEMS 适配器安装到 `~/.local`。嘉立创 EDA 专业版和 openEMS 原生求解器需另行安装。
+
+```sh
+curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.0rc3/install.sh | sh
+easyeda-powertoys doctor --install
+easyeda-powertoys skill install
+```
+
+最后一条命令为 Codex 启用 Skill。[查看 PATH 设置、升级、回滚和卸载说明](docs/GettingStarted.md#managed-installation)。
+
 ## 快速上手
 
 先用 **Orbit** 试试。这个示例会自动生成一块小型测试板的工程文件，无需安装嘉立创 EDA 专业版，也不用自备工程。安装 [uv](https://docs.astral.sh/uv/) 后，在 Bash 中运行以下命令。

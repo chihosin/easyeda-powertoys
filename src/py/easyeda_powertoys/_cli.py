@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -13,11 +14,11 @@ from typing import Any
 from . import (
     Client,
     EasyEDAError,
+    _manage,
     board_setup_cli,
     circuit_cli,
     export_cli,
     layout_cli,
-    skill_path,
 )
 from ._version import __version__
 from .routing_cli import add_pcb_commands, dispatch_pcb
@@ -109,10 +110,7 @@ def _parser() -> argparse.ArgumentParser:
         "--out", type=Path, metavar="JSON_FILE", help="Write the snapshot to a file."
     )
 
-    skill = commands.add_parser("skill", help="Find the bundled skill.")
-    skill.add_subparsers(dest="action", required=True).add_parser(
-        "path", help="Report the installed SKILL.md path."
-    )
+    _manage.register(commands, probes)
     export_cli.register(commands)
     layout_cli.register(commands)
     board_setup_cli.register(add_pcb_commands(commands))
@@ -162,8 +160,13 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             return native_index(project, board=args.board, net=args.net), 0
         except (TypeError, KeyError, ValueError) as exc:
             raise EasyEDAError("INVALID_PROJECT", str(exc)) from exc
-    if args.command == "skill":
-        return {"path": str(skill_path())}, 0
+    if args.command in {"status", "skill", "upgrade", "rollback", "uninstall"} or (
+        args.command == "doctor" and args.install
+    ):
+        try:
+            return _manage.dispatch(args)
+        except (ValueError, subprocess.CalledProcessError) as exc:
+            raise EasyEDAError("INSTALLATION_ERROR", str(exc)) from exc
 
     if args.command == "export":
         return export_cli.dispatch(None if args.verify else Client(args.client), args)
@@ -212,6 +215,9 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
 
 def main(argv: list[str] | None = None) -> int:
     """Run the public console command and return its exit status."""
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["python"] and argv[1:] not in (["--help"], ["-h"]):
+        return subprocess.call([sys.executable, *argv[1:]])
     args = _parser().parse_args(argv)
     try:
         result, status = _dispatch(args)
