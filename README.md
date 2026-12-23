@@ -21,22 +21,38 @@ This independent project does not ship the editor or customer designs.
 
 ## Quick start
 
-Use Python 3.12 and [uv](https://docs.astral.sh/uv/). The shell examples use
-Bash. Before the first index release, use the [source installation](#local-installation)
-or install the three matching wheels from the same [Actions run](https://github.com/chihosin/easyeda-powertoys/actions).
-For a published release, install the tools you need in one environment.
+The first release candidate pairs the SDK and Cruncher `0.5.0rc1` with
+optional KiTherm `0.1.0rc1`. Use Python 3.12, [uv](https://docs.astral.sh/uv/)
+and Bash in a fresh directory. For a checkout, see [local installation](#local-installation).
+
+### Test the candidate from TestPyPI
+
+Download the two matching wheels without dependencies. Install them together
+so third-party packages come from your normal package index. The commands
+below use the test index only for the named candidates.
 
 ```sh
-uv venv --python 3.12 .venv
+uv venv --python 3.12 --seed .venv
 . .venv/bin/activate
-uv pip install 'easyeda-powertoys[design,solid,films,typeface]' easyeda-cruncher
+python -m pip download --no-deps --only-binary=:all: --dest wheels \
+    --index-url https://test.pypi.org/simple/ \
+    'easyeda-powertoys==0.5.0rc1' 'easyeda-cruncher==0.5.0rc1'
+uv pip install 'wheels/easyeda_powertoys-0.5.0rc1-py3-none-any.whl[design,solid,films,typeface]' \
+    wheels/easyeda_cruncher-0.5.0rc1-py3-none-any.whl
 easyeda-powertoys --version
 ecr version
 ```
 
-For a release candidate, append the exact versions shown in the release
-to both requirements, for example `easyeda-powertoys[design]==0.5.0rc1`
-and `easyeda-cruncher==0.5.0rc1`. Thermal analysis is independent.
+For thermal conversion, run the following in the same environment. Append
+`[solver]` to the quoted wheel path to include the optional solver.
+
+```sh
+python -m pip download --no-deps --only-binary=:all: --dest wheels \
+    --index-url https://test.pypi.org/simple/ 'easyeda-kitherm==0.1.0rc1'
+uv pip install 'wheels/easyeda_kitherm-0.1.0rc1-py3-none-any.whl'
+easyeda-kitherm --help
+```
+
 See the [thermal guide](https://github.com/chihosin/easyeda-powertoys/blob/main/packages/easyeda_kitherm/README.md) for the
 conversion-only install, optional solver libraries and platform limits.
 

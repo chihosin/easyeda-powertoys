@@ -11,16 +11,17 @@ preserves the independent Python distributions and native CLI.
   projects. The GitHub environments restrict deployments to version tags.
   Production environments require review. Validate the actual OIDC exchanges
   on the first authorized tag run.
-- The proposed first set is SDK and Cruncher `0.5.0rc1` with KiTherm
-  `0.1.0rc1`. Review the minimum SDK versions, lockfile, changelog, unsigned
-  native build status and acceptance records before choosing final versions.
-- After integration, rehearse **Release** on main, inspect the Actions
-  artifacts and test installation outside the checkout. Confirm base SDK
-  operation on Python 3.11–3.14 and the design extras on 3.12–3.14.
-  Check the target machines, upgrades, Skill links and uninstall. Keep
-  desktop checks on controlled copies separate from CI.
-- The release owner decides when to tag. Record run URLs, candidate
-  digests, index verification and public links after publication.
+- The first candidate uses SDK and Cruncher `0.5.0rc1` with KiTherm
+  `0.1.0rc1`. Both add-ons require at least SDK `0.5.0rc1`. The native
+  CLI remains at `0.5.0-dev.1`.
+- The [hosted rehearsal](https://github.com/chihosin/easyeda-powertoys/actions/runs/51151860749)
+  on `a3233b4` passed both targets and clean installation. The downloaded
+  eight files matched their checksums. Both native executables and the SDK
+  produced matching indexes on a synthetic project.
+- Verify both files for each project on TestPyPI against the tagged
+  candidate, then install the downloaded wheels in a fresh environment.
+  Production approval is a separate decision. Keep desktop checks on
+  controlled copies separate from CI.
 
 ## Workflow rehearsal
 

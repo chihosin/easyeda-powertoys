@@ -63,7 +63,7 @@ wheels = [
 
 [[package]]
 name = "easyeda-cruncher"
-version = "0.5.0.dev7"
+version = "0.5.0rc1"
 source = { editable = "packages/easyeda_cruncher" }
 dependencies = [
     { name = "easyeda-powertoys", extra = ["solid"] },
@@ -78,7 +78,7 @@ requires-dist = [
 
 [[package]]
 name = "easyeda-kitherm"
-version = "0.1.0"
+version = "0.1.0rc1"
 source = { editable = "packages/easyeda_kitherm" }
 dependencies = [
     { name = "easyeda-powertoys", extra = ["design"] },

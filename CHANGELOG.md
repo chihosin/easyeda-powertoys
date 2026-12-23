@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## v0.5.0rc1 — 2026-12-23
+
+The first candidate pairs EasyEDA PowerToys and Cruncher `0.5.0rc1` with
+the optional KiTherm adapter `0.1.0rc1`. Both add-ons require SDK
+`>=0.5.0rc1,<0.6`. The native CLI keeps its own version, `0.5.0-dev.1`.
+Use this candidate for evaluation on project copies.
 
 This is the first distribution under the EasyEDA PowerToys name. See the
 [installation guide](README.md#quick-start) and [migration notes](README.md#migrating-existing-scripts).

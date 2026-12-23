@@ -10,13 +10,11 @@ and NumPy for conversion. No Git client or separate KiTherm installation is
 required. Existing installations of upstream KiTherm keep their commands
 and top-level Python modules.
 
-For an index release, install one of the following in a Python 3.11–3.14
-environment. Python 3.12 is the reference version.
-
-```sh
-uv pip install easyeda-kitherm
-uv pip install 'easyeda-kitherm[solver]'
-```
+KiTherm adapter `0.1.0rc1` pairs with EasyEDA PowerToys `0.5.0rc1`.
+Follow the [TestPyPI installation instructions](https://github.com/chihosin/easyeda-powertoys/blob/v0.5.0rc1/README.md#test-the-candidate-from-testpypi)
+to download the candidate wheels. For conversion, install the SDK and
+adapter wheels together. Cruncher is optional. Use the adapter's `[solver]`
+extra for steady-state analysis. Python 3.12 is the reference version.
 
 For local development use the repository root. Omit `--extra solver` for
 conversion only.

@@ -4,18 +4,17 @@ Use the Python CLI to read folder projects saved by EasyEDA Pro and generate ass
 
 ## Installation and first query
 
-Use Python 3.12. For published packages install Cruncher and the matching SDK
-from the same release. To enable manufacturing film readback include the
-SDK films extra. Offline commands work without Rust or an open editor.
+Cruncher `0.5.0rc1` pairs with EasyEDA PowerToys `0.5.0rc1`. Follow the
+[TestPyPI installation instructions](https://github.com/chihosin/easyeda-powertoys/blob/v0.5.0rc1/README.md#test-the-candidate-from-testpypi)
+to install both wheels in a Python 3.12 environment. The SDK films extra
+enables manufacturing film readback. Offline commands work without Rust
+or an open editor.
 
 ```sh
-uv venv --python 3.12 .venv
-. .venv/bin/activate
-uv pip install easyeda-cruncher 'easyeda-powertoys[films]'
 ecr version
 ```
 
-Before the first release, or when contributing, run the following at the
+For a source installation, run the following at the
 [repository root](https://github.com/chihosin/easyeda-powertoys/blob/main/README.md). See [contributing](https://github.com/chihosin/easyeda-powertoys/blob/main/CONTRIBUTING.md)
 for the development tools. Later examples assume an activated environment.
 
