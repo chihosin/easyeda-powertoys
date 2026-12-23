@@ -47,7 +47,7 @@ pythonpath = ["src/py"]
 include = ["/src/py/easyeda_powertoys", "/examples", "/tests", "/README.md", "/LICENSE", "/NOTICE.md"]
 
 [tool.uv.workspace]
-members = ["packages/easyeda_cruncher", "packages/easyeda_kitherm"]
+members = ["packages/easyeda_cruncher", "packages/easyeda_kitherm", "packages/easyeda_openems"]
 
 [dependency-groups]
 dev = ["pytest>=9,<10", "ruff==0.17.7", "jsonschema==4.26.0"]

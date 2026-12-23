@@ -2,6 +2,14 @@
 
 Use a saved EasyEDA Pro folder project as input to [KiTherm](https://github.com/samerps/KiTherm). Conversion is read-only. No KiCad installation, EasyEDA desktop session or CAD round trip is required. Keep the manifest, PCB and embedded definitions together. Unsaved edits are invisible.
 
+## What does a simulation show?
+
+![Simcom A7680C Shield steady-state temperature maps for 5 V header and USB-C power at equal heat load](https://raw.githubusercontent.com/chihosin/easyeda-powertoys/main/docs/images/a7680c-shield-thermal.png)
+
+In the [Simcom A7680C Shield study](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Simcom-A7680C-Shield.md#where-does-the-heat-go), the simulated hotspot moves from regulator U1 to diode D10 when the supply changes from the header to USB-C. Both cases dissipate 3 W. The study used a custom voxel model with explicit component losses and package geometry.
+
+To run your own comparison, follow the [Orbit mesh example](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Orbit.md#which-part-gets-hottest). The [second run](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Orbit.md#what-if-the-hot-channels-are-farther-apart) switches the active channels on the same synthetic board.
+
 ## Install and inspect
 
 The distribution includes a private copy of the KiTherm 0.4.0 board reader,
@@ -10,9 +18,8 @@ and NumPy for conversion. No Git client or separate KiTherm installation is
 required. Existing installations of upstream KiTherm keep their commands
 and top-level Python modules.
 
-KiTherm adapter `0.1.0rc1` pairs with EasyEDA PowerToys `0.5.0rc1`.
-Follow the [TestPyPI installation instructions](https://github.com/chihosin/easyeda-powertoys/blob/v0.5.0rc1/README.md#test-the-candidate-from-testpypi)
-to download the candidate wheels. For conversion, install the SDK and
+Use the SDK and KiTherm wheels from a single
+[GitHub Release](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#install-from-github-releases) or install from source below. For conversion, install the SDK and
 adapter wheels together. Cruncher is optional. Use the adapter's `[solver]`
 extra for steady-state analysis. Python 3.12 is the reference version.
 

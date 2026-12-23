@@ -2,11 +2,15 @@
 
 Use the Python CLI to read folder projects saved by EasyEDA Pro and generate assembly tables, drawings and review packages. The workflow connects to a managed copy in Pro for editor status checks and edit verification.
 
+![The Simcom A7680C Shield bare board and the same board with 54 component models](https://raw.githubusercontent.com/chihosin/easyeda-powertoys/main/docs/images/a7680c-shield-assembly.png)
+
+The [Simcom A7680C Shield case study](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Simcom-A7680C-Shield.md#from-schematic-to-placement) combines Cruncher's board export and placement data with separate STEP models in Blender. [Try the Orbit example](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Orbit.md#rotate-the-board) to export a bare board as an interactive 3D model and check its Gerber and drill files.
+
 ## Installation and first query
 
-Cruncher `0.5.0rc1` pairs with EasyEDA PowerToys `0.5.0rc1`. Follow the
-[TestPyPI installation instructions](https://github.com/chihosin/easyeda-powertoys/blob/v0.5.0rc1/README.md#test-the-candidate-from-testpypi)
-to install both wheels in a Python 3.12 environment. The SDK films extra
+Use the matching SDK and Cruncher wheels from a single
+[GitHub Release](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#install-from-github-releases) or install from source below.
+Use a Python 3.12 environment. The SDK films extra
 enables manufacturing film readback. Offline commands work without Rust
 or an open editor.
 

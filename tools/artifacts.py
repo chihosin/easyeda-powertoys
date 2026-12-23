@@ -16,6 +16,7 @@ SCRIPTS = {
     "easyeda_powertoys": {"easyeda-powertoys"},
     "easyeda_cruncher": {"easyeda-cruncher", "ecr"},
     "easyeda_kitherm": {"easyeda-kitherm"},
+    "easyeda_openems": {"easyeda-openems"},
 }
 
 
@@ -65,7 +66,14 @@ def check_python(data, package):
                 "kitherm",
             }
             if package == "easyeda_powertoys":
-                assert top not in {"easyeda_cruncher", "easyeda_kitherm", "kitherm"}
+                assert top not in {
+                    "easyeda_cruncher",
+                    "easyeda_kitherm",
+                    "easyeda_openems",
+                    "openEMS",
+                    "CSXCAD",
+                    "kitherm",
+                }
 
 
 def inspect(dist, package):
@@ -108,7 +116,7 @@ def inspect(dist, package):
             )
         eps = configparser.ConfigParser()
         eps.read_string(archive.read(prefix + "entry_points.txt").decode())
-        cli = "cli" if package == "easyeda_kitherm" else "_cli"
+        cli = "cli" if package in ("easyeda_openems", "easyeda_kitherm") else "_cli"
         assert dict(eps["console_scripts"]) == {
             key: f"{package}.{cli}:main" for key in SCRIPTS[package]
         }
@@ -135,6 +143,18 @@ def inspect(dist, package):
                     for f in (project / "examples").glob("*.json")
                 }
             )
+        elif package == "easyeda_openems":
+            assert len(req) == 4 and {r.split(">")[0].split("<")[0] for r in req} == {
+                "easyeda-powertoys[design]",
+                "numpy",
+                "pillow",
+                "shapely",
+            }
+            assert {
+                "easyeda_openems/worker.py",
+                "easyeda_openems/fields.html",
+            } <= members
+            assert all("src/py/" + item in paths for item in members)
         elif thermal:
             assert info.get_all("Provides-Extra") == ["solver"]
             base = [r for r in req if ";" not in r]
@@ -169,7 +189,7 @@ def inspect(dist, package):
         print(info["Name"], info["Version"], len(members), "verified files", flush=True)
 
 
-def main(dist, thermal=None):
+def main(dist, thermal=None, electromagnetic=None):
     for package in ("easyeda_powertoys", "easyeda_cruncher"):
         inspect(dist, package)
     if thermal is not None:
@@ -200,6 +220,16 @@ def main(dist, thermal=None):
             }
         )
         assert len(entries) == 6
+    if electromagnetic is not None:
+        inspect(electromagnetic, "easyeda_openems")
+        entries.update(
+            {
+                "openems/" + f.name: hashlib.sha256(f.read_bytes()).hexdigest()
+                for f in electromagnetic.iterdir()
+                if f.name.endswith((".tar.gz", ".whl"))
+            }
+        )
+        assert len(entries) == 8
     print(json.dumps(entries, indent=2))
 
 

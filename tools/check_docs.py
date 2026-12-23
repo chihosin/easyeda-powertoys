@@ -8,16 +8,20 @@ import shlex
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from xml.etree import ElementTree
 
 from easyeda_cruncher._cli import parser
 from easyeda_powertoys import skill_path
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO_BLOB = "https://github.com/chihosin/easyeda-powertoys/blob/main/"
+REPO_RAW = "https://raw.githubusercontent.com/chihosin/easyeda-powertoys/main/"
 INDEX_PAGES = {
     ROOT / "README.md",
     ROOT / "packages/easyeda_cruncher/README.md",
     ROOT / "packages/easyeda_kitherm/README.md",
+    ROOT / "packages/easyeda_openems/README.md",
 }
 
 
@@ -35,6 +39,7 @@ def main():
         "tests/desktop",
         "packages/easyeda_cruncher",
         "packages/easyeda_kitherm",
+        "packages/easyeda_openems",
     ):
         pages.update((ROOT / folder).glob("*.md"))
     pages.update((ROOT / "docs/sdk").glob("*.md"))
@@ -52,7 +57,9 @@ def main():
         ), path
         assert doc.count("```") % 2 == 0, path
         for link in re.findall(r"\]\(([^)]+)\)", doc):
-            if link.startswith(REPO_BLOB):
+            if link.startswith(REPO_RAW):
+                dest = (ROOT / link.removeprefix(REPO_RAW)).resolve()
+            elif link.startswith(REPO_BLOB):
                 dest = (ROOT / link.removeprefix(REPO_BLOB).split("#")[0]).resolve()
             elif "://" in link or link.startswith("#"):
                 continue
@@ -77,6 +84,7 @@ def main():
                         "easyeda-cruncher ",
                         "easyeda-powertoys ",
                         "easyeda-kitherm ",
+                        "easyeda-openems ",
                         "target/release/easyeda-cruncher-cli ",
                         '"$BIN" ',
                         "easyeda-cruncher-cli ",
@@ -96,9 +104,9 @@ def main():
                             raise AssertionError((path, line)) from exc
                     continue
                 program = str(sdk) if exe == "easyeda-powertoys" else native
-                if exe == "easyeda-kitherm":
+                if exe in ("easyeda-kitherm", "easyeda-openems"):
                     program = os.environ.get(
-                        "EASYEDA_KITHERM_BIN", str(sdk.with_name(exe))
+                        exe.upper().replace("-", "_") + "_BIN", str(sdk.with_name(exe))
                     )
                 elif args[0] == "--client":
                     args = args[2:]
@@ -123,6 +131,22 @@ def main():
                     if arg.startswith("--"):
                         assert arg.split("=")[0] in flags, (path, line, arg)
     print(f"{len(pages)} documents, {links} links, {total} CLI examples checked")
+    with TemporaryDirectory() as tmp:
+        orbit = Path(tmp) / "orbit"
+        summary = subprocess.check_output(
+            [sys.executable, "-IB", ROOT / "examples/orbit.py", orbit]
+        )
+        assert json.loads(summary) == {
+            "pads": 73,
+            "tracks": 152,
+            "vias": 33,
+            "shorts": 0,
+            "disconnected_nets": 0,
+            "open_ends": 0,
+        }
+        for name, layer in [("board", "TOP_SILK"), ("copper", "BOTTOM")]:
+            image = ElementTree.parse(orbit / f"{name}.svg")
+            assert image.findall(f".//*[@data-key='{layer}']/*")
     sample = subprocess.check_output(
         [sys.executable, "-IB", ROOT / "examples/check_led.py"]
     )

@@ -26,7 +26,7 @@ Keep the existing design classes, method signatures and downstream commands `ecr
 
 **Decision** · Keep the Python SDK as the maintenance priority for designing, inspecting and verifying changes to existing EasyEDA Pro boards. Use Pro for native execution. Adopt external tools at the points where their inputs and outputs match a real project need. Keep the default saved-project path usable without Node, a running client, network access or a parts account.
 
-**Scope** · The [four-project review and controlled experiments](evidence.md) describe the pre-migration baseline. Formal distribution, release automation and [openEMS](../../active/easyeda-openems/README.md) remain on hold. Preserve local wheel qualification, existing tests and KiTherm support. No new blind trials are planned.
+**Scope** · The [four-project review and controlled experiments](evidence.md) describe the pre-migration baseline. The migration deferred formal distribution, release automation and [openEMS](../easyeda-openems/README.md) to separate work. Preserve local wheel qualification, existing tests and KiTherm support. No new blind trials are planned.
 
 ## Choose the tool by task
 
@@ -69,11 +69,11 @@ Each phase has a separate commit. The records below describe the checks and limi
 
 #### Phase 1 verification
 
-The repository was renamed in place from `e2380ff`. Its GitHub ID, public visibility, default branch and refs matched across the rename. The [migration guide](../../../../README.md#migrating-existing-scripts) covers imports and session storage. The old default state directory was left untouched.
+The repository was renamed in place from `e2380ff`. Its GitHub ID, public visibility, default branch and refs matched across the rename. The [migration guide](../../../../docs/GettingStarted.md#migrating-existing-scripts) covers imports and session storage. The old default state directory was left untouched.
 
-- The locked workspace, clean wheels and global SDK ran the LED check and resolved the same FoBE1101 RF terminals. The installed SDK matched all 127 packaged files, including nine Skill files. Codex discovered the enabled Skill inside and outside the checkout.
+- The locked workspace, clean wheels and global SDK ran the LED check and resolved the same Simcom A7680C Shield RF terminals. The installed SDK matched all 127 packaged files, including nine Skill files. Codex discovered the enabled Skill inside and outside the checkout.
 - Compared with the previous installation, all 129 exports and 1,934 API records matched after accounting for the module rename and source locations. The pinned Wavenumber parser worked alone and alongside PowerToys in disposable environments. Its cached C21190 result was identical in both.
-- Full qualification passed with a digest-checked FoBE1101 copy, including Python and Rust index comparisons, installed downstream packages, generated contracts and documentation. The separate Rust copper run passed 13 tests.
+- Full qualification passed with a digest-checked copy of the Simcom A7680C Shield project, including Python and Rust index comparisons, installed downstream packages, generated contracts and documentation. The separate Rust copper run passed 13 tests.
 - A script migrated by changing imports alone reproduced the archived P8 native and delivery results byte for byte. The KiTherm conversion matched after updating the SDK version field name. The four archived ERC warnings and the drill reader's G90 warnings remain. Pro was online, so this run used saved evidence only. Fresh desktop checks remain part of phase 2.
 
 ### 2. Consolidate verification without changing acceptance
@@ -88,12 +88,12 @@ The repository was renamed in place from `e2380ff`. Its GitHub ID, public visibi
 Phase 2 shipped to main in [c2e560c](https://github.com/chihosin/easyeda-powertoys/commit/c2e560cf2569fb47f75ad07b04d81b1a9b8b6363) as SDK and Cruncher `0.5.0.dev5`. The user installation and linked Skill matched the SDK wheel outside the checkout. Dependency checks, Skill discovery, the LED example and verification of a saved refill bundle passed. The comparison below used the `0.5.0.dev4` pair from `7736b9d`. The new workflow depends on the new SDK checks. The original 129 SDK exports and all 119 public call signatures defined in the affected modules matched. The SDK surface gained `EasyEDAError.diagnostics` and the version constant changed.
 
 - `native.validate_sources` checks every project stream. Drawing transactions and legacy candidates without a profile still validate their selected members. The high-level SDK reuses the staged validation bound to the candidate digest. Direct repours validate the supplied copy before opening it. Cruncher repeats validation if the saved digest changes.
-- `bash tools/qualify.sh "$MANIFEST"` passed with a digest-checked FoBE1101 copy, including installed SDK and workflow tests, offline launch guards, Python and Rust index comparisons, KiTherm and documentation. Pro 4.1.128 validated four streams without errors or warnings. A malformed PCB returned eleven inner errors despite command success. No editor session was opened for these format checks.
+- `bash tools/qualify.sh "$MANIFEST"` passed with a digest-checked copy of the Simcom A7680C Shield project, including installed SDK and workflow tests, offline launch guards, Python and Rust index comparisons, KiTherm and documentation. Pro 4.1.128 validated four streams without errors or warnings. A malformed PCB returned eleven inner errors despite command success. No editor session was opened for these format checks.
 - Replay used archived P8 reports and simulated client calls. Twelve of thirteen paired cases matched, including the successful receipt and published file hashes. Only the old workflow accepted a negative rebuild count. Both paths now require positive integers for the exact pour layers. Five additional cases covered missing copper, an occupied target and changed bytes after saving. Failures left originals intact and produced no success receipt or published copy. The delivery report matched byte for byte. A changed Gerber archive was rejected. Four ERC warnings and the drill reader's G90 warnings remain.
 
 #### Phase 2 desktop verification
 
-Pro was ONLINE during consolidation, so the planned desktop comparison ran afterwards against both retained wheel pairs. JLCEDA Pro 4.1.128 and the matching Bridge ran in HALF_OFFLINE mode on four independent FoBE1101 P8 copies. The SDK harness marked the existing fills for repour in memory. Each candidate had an empty edit preview and the same input digest. The workflow used `check_copy(refill=True)`. All ten headless sessions closed. The original folder digest and existing user session were unchanged.
+Pro was ONLINE during consolidation, so the planned desktop comparison ran afterwards against both retained wheel pairs. JLCEDA Pro 4.1.128 and the matching Bridge ran in HALF_OFFLINE mode on four independent copies of the archived Simcom A7680C Shield revision P8. The SDK harness marked the existing fills for repour in memory. Each candidate had an empty edit preview and the same input digest. The workflow used `check_copy(refill=True)`. All ten headless sessions closed. The original folder digest and existing user session were unchanged.
 
 | Operation per copy | dev4 Pro CLI calls | dev5 Pro CLI calls | Sessions per version |
 | --- | ---: | ---: | ---: |
@@ -122,7 +122,7 @@ The [Cruncher adapter](../../../../packages/easyeda_cruncher/src/py/easyeda_crun
 - Use `ecr official draft` with the unmodified resistor example and `ecr official diagnose` on the two [LINK variants](evidence.md#repeat-the-offline-controls). Scores were 100, 88 and 100. Saved copper was connected, disconnected and missing respectively. All three had five PCB and one schematic format errors in Pro. Raising the minimum width to 11 mil on a fresh draft produced the same four D002 errors in build and standalone DRC.
 - Move one resistor to layer 2 on a disposable copy and set a pad angle to 90 degrees in both copies of the embedded footprint. The report identified both transforms by object and layer. The SDK rejected inconsistent copies of the footprint.
 - Use the [repeated sheet fixture](../../../../tests/test_schematic.py) with folder metadata, distinct page titles and the upstream folder layout. The SDK resolved two instances with separate LOCAL groups. Upstream padcheck exited zero after checking zero pads against eight saved PAD_NET records. The adapter now marks this incomplete. The minimal fixture lacks physical geometry for an independent copper verdict.
-- A digest-checked FoBE1101 P8 copy reproduced the [saved-board comparison](evidence.md#existing-board-and-independent-checks). Four Pro streams validated and saved copper passed. The adapter preserved all 1,232 upstream DRC findings and 519 pad errors, flagged the 22-piece outline, rotations, NPTH holes, slots and pours, and exposed two disputed D004 nets. Neither those reports nor the existing native warnings were waived. Keep raw evidence and board files outside Git.
+- A digest-checked copy of the archived Simcom A7680C Shield revision P8 reproduced the [saved-board comparison](evidence.md#existing-board-and-independent-checks). Four Pro streams validated and saved copper passed. The adapter preserved all 1,232 upstream DRC findings and 519 pad errors, flagged the 22-piece outline, rotations, NPTH holes, slots and pours, and exposed two disputed D004 nets. Neither those reports nor the existing native warnings were waived. Keep raw evidence and board files outside Git.
 
 ### 4. Integrate Wavenumber for optional part intake
 
@@ -147,4 +147,4 @@ The user-level `0.5.0.dev7` SDK matched all 129 packaged files, including 11 Ski
 
 Use the [maintenance and regression guidance](../../../../CONTRIBUTING.md) for future board tasks. Keep desktop checks on fresh HALF_OFFLINE copies. A native DRC count alone cannot settle a fabrication rule, return path, impedance, temperature or RF question.
 
-Revisit formal distribution when a real external installation needs it and both package identity and clean installation have been settled. Resume openEMS only for a named RF decision with a defined stackup, ports, reference result and solver validation budget. Neither activity is a dependency of this plan.
+Revisit formal distribution when a real external installation needs it and both package identity and clean installation have been settled. The subsequent [openEMS study](../easyeda-openems/evidence.md) records the stackup, ports, reference results and solver budgets. Neither activity is a dependency of this plan.

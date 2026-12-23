@@ -1,22 +1,22 @@
 # Integrate openEMS with EasyEDA PowerToys
 
-**On hold.** Keep this plan for reference. The [technical positioning review](../../completed/technical-positioning/README.md#stop-and-resume-criteria) records when to revisit implementation.
+**Technical acceptance completed on 2026-12-23 for the experimental first release.** The seven stages passed their local checks and [performance budgets](evidence.md#performance-baselines). The operator [accepted all five review items](evidence.md#operator-review). The [first distribution plan](../../active/first-distribution/README.md) tracks packaging and publication separately.
 
-Let a designer inspect a saved EasyEDA Pro board, simulate a selected RF path, and compare layouts under the same electrical conditions. Keep the solver optional. Use the Python SDK for geometry and openEMS for electromagnetic analysis.
+The adapter extracts saved EasyEDA copper, launches a separately installed solver and inspects results offline. The [three finest RF grids with fixed contacts](evidence.md#rf-refinement-with-fixed-contact-sampling) passed. Other grids exceeded the limit. The Shield RF and USB studies remain exploratory. Only qualified reference structures were ranked. Assembled antenna performance, USB compliance and a preference between real board layouts are outside this acceptance.
 
-## Landing order
+## Implementation
 
-The IDs below identify planned pull requests. No implementation has landed. Start EM01 on `main`. Branch each later change from `main` after its prerequisites land. EM06 can proceed independently of EM04 and EM05. Rebase and rerun both suites when shared port or worker code changes. EM07 can land without the viewer.
+The IDs below group implementation and qualification work. The adapter lives in one workspace package. Mesh sampling and RF refinement are in `mesh.py` and `refine.py`, materials and geometry share `geometry.py`, and each stage validates its own inputs. EM06 shares port and solver code with EM03. EM07 reads archived reports independently of EM05.
 
 | ID | Stage and deliverable | Requires | Files in scope | Operator review before merge |
 | --- | --- | --- | --- | --- |
 | EM01 | P0. Extract a physical board | None | Package metadata, `adapter.py`, workspace files | No |
-| EM02 | P0. Rebuild geometry in CSXCAD | EM01 | `geometry.py`, `materials.py`, `validation.py`, `worker.py` | No |
-| EM03 | P0. Solve a reference line | EM02 | `mesh.py`, `ports.py`, `solver.py`, `worker.py`, `results.py`, `validation.py`, `cli.py`, package metadata | Yes, command and report |
-| EM04 | P1. Inspect a real RF feed | EM03 | `adapter.py`, `geometry.py`, `mesh.py`, `ports.py`, `solver.py`, `worker.py`, `validation.py`, `results.py` | Yes, RF assumptions and warnings |
-| EM05 | P1. Inspect fields offline | EM04 | `viewer.py`, viewer assets, `cli.py`, package metadata | Yes, viewer |
-| EM06 | P2. Analyze a differential pair and coupled lines | EM03 | `ports.py`, `worker.py`, `results.py`, `validation.py` | Yes, port mapping and report |
-| EM07 | P2. Compare qualified candidates | EM04, EM06 | `validation.py`, `compare.py`, `cli.py`, usage guide | Yes, comparison decisions |
+| EM02 | P0. Rebuild geometry in CSXCAD | EM01 | `geometry.py`, `worker.py` | No |
+| EM03 | P0. Solve a reference line | EM02 | `mesh.py`, `ports.py`, `solver.py`, `worker.py`, `results.py`, `cli.py`, package metadata | Yes, command and report |
+| EM04 | P1. Inspect a real RF feed | EM03 | `adapter.py`, `geometry.py`, `mesh.py`, `refine.py`, `ports.py`, `solver.py`, `worker.py`, `results.py`, `convergence.py` | Yes, RF assumptions and warnings |
+| EM05 | P1. Inspect fields offline | EM04 | `viewer.py`, `fields.html`, `cli.py`, package metadata | Yes, viewer |
+| EM06 | P2. Analyze a differential pair and coupled lines | EM03 | `ports.py`, `worker.py`, `results.py` | Yes, port mapping and report |
+| EM07 | P2. Compare qualified candidates | EM04, EM06 | `artifacts.py`, `compare.py`, `cli.py`, usage guide | Yes, comparison decisions |
 
 Use `packages/easyeda_openems/` as the package root and `src/py/easyeda_openems/` beneath it for modules. Each PR owns its package tests and README updates. EM01 may edit root `pyproject.toml`, `README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `tools/check_docs.py`, `tools/artifacts.py`, and `tools/qualify.sh`. Update `uv.lock`, installed command checks, and distribution checks whenever metadata or entry points change. EM07 may add an example to the [bundled SDK guide](../../../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/sdk.md).
 
@@ -25,7 +25,7 @@ Use `packages/easyeda_openems/` as the package root and `src/py/easyeda_openems/
 - Follow the [package boundary](../../../../ARCHITECTURE.md) used by [KiTherm](../../../../packages/easyeda_kitherm/README.md). Read the [physical copper](../../../../docs/Stackup.md) directly. Keep KiCad, KiTherm, Rust, and solver imports out of the SDK.
 - The workspace interpreter loaded the SDK and Shapely. The separate solver interpreter loaded openEMS and CSXCAD. Pass a versioned, package-private JSON case to an explicitly selected solver interpreter. Ship a self-contained Python worker with the adapter wheel. Run it by file path with an argument list. It must work without the SDK or Shapely. Run extraction and inspection without native bindings.
 - A synthetic board round trip preserved four pads and one trace. A separate XML probe found the grid and properties in CSXCAD output. Only the openEMS export included the FDTD settings. Save the complete model with `FDTD.Write2XML` and retain the case for port reconstruction. Neither probe ran a solve.
-- Start with two copper layers, through vias, plated through holes, and unplated cuts. Preserve plated slots on FoBE1101. Reject unsupported spans and ambiguous materials. Keep board coordinates, device data, operating limits, and scoring in external project files. Defer radiation patterns, thermal coupling, and compliance claims.
+- Start with two copper layers, through vias, plated through holes, and unplated cuts. Preserve plated slots on Simcom A7680C Shield. Reject unsupported spans and ambiguous materials. Keep board coordinates, device data, operating limits, and scoring in external project files. Defer radiation patterns, thermal coupling, and compliance claims.
 
 ## Case and run contract
 
@@ -40,7 +40,9 @@ Validate schemas, finite values, units, and digests at each file boundary. Keep 
 
 Write each stage to a fresh directory outside the source. Resolve aliases, reject existing destinations, stage results, and publish atomically. On timeout, cancellation, or a nonzero exit, stop only the owned worker and its solver processes. Retain labeled diagnostics separately. Test interruption, retry, and a damaged artifact. Never accept partial files as a completed run.
 
-## Verification rules
+## PR evidence checklist
+
+The checklist below preserves the original review requirements for the submission. The boxes track evidence recorded in a pull request. See the [qualification record](evidence.md) for completed local checks and operator decisions.
 
 Check each box only after recording the revision, command, input digests, observed result, and evidence location in the PR. Keep real boards, fixtures derived from them, logs, and simulation outputs outside Git. Use synthetic boards in tests. Preserve the existing [regression baseline](../../../../CONTRIBUTING.md). Run `bash tools/qualify.sh` for workspace integration and before closing the plan. Keep live solver checks separate and explicit. A skipped solve leaves its live box open.
 
@@ -77,6 +79,7 @@ Keep numerical convergence and physical validity separate. Apply the EM03 numeri
 
 ```sh
 easyeda-openems prepare --path "$MANIFEST" --board "$BOARD" --settings "$SETTINGS" --out "$CASE"
+easyeda-openems preflight --case "$CASE/case.json" --out "$GRID"
 easyeda-openems run --case "$CASE/case.json" --python "$SOLVER_PYTHON" --out "$RUN"
 easyeda-openems report --run "$RUN" --out "$REPORT"
 ```
@@ -90,9 +93,9 @@ easyeda-openems report --run "$RUN" --out "$REPORT"
 - [ ] **Perf.** Read cell counts from the solver logs at matched resolution. Fail if the imported coupon uses over 1.25 times the hand-built grid. Record timesteps and peak memory for both.
 - [ ] **Review.** Show the operator a successful run and a rejected run before merge.
 
-## EM04. Inspect the FoBE1101 RF feed
+## EM04. Inspect the Simcom A7680C Shield RF feed
 
-- [ ] **Base and files.** Wait for EM03. Use the EM04 modules. Keep the FoBE1101 case and acceptance limits outside the package.
+- [ ] **Base and files.** Wait for EM03. Use the EM04 modules. Keep the Simcom A7680C Shield case and acceptance limits outside the package.
 - [ ] **Change.** Select a saved EasyEDA revision and matching native evidence. Trace the feed from the module through its populated matching network. Include nearby copper, return vias, and ground. Define explicit terminations for every conductor crossing the crop. Reject a cut return path without a validated replacement.
 - [ ] **Loads.** Map fitted parts, shorts, and unpopulated branches by pad identity. Retain unpopulated pad copper. Validate a lumped RLC network against a circuit calculation before using it on the feed. Record loss and parasitic assumptions. Reject unsupported vendor models. Require an equivalent circuit or a separately validated multiport calculation for frequency-dependent loads.
 - [ ] **Result.** Export complex electric and magnetic field samples with coordinates, heights above a named surface, frequency, units, sample convention, and excitation reference. Record field interpolation on the staggered grid. With open CA-L01 pads, limit the result to qualitative feed inspection. Require a validated load model for assembled input match. Exclude radiation and efficiency claims.

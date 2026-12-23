@@ -11,7 +11,7 @@ Include the installed version, command, expected outcome and a sanitized
 example. Explain the units and layer stack for geometric issues.
 
 1. Fork the repository, branch from main and follow the
-   [local installation](README.md#local-installation). Keep each pull request
+   [local installation](docs/GettingStarted.md#local-installation). Keep each pull request
    focused on one problem.
 2. Start protocol changes in [the TypeSpec source](src/tsp/main.tsp).
    Regenerate contracts using the [contract guide](contracts/README.md).
@@ -22,7 +22,7 @@ example. Explain the units and layer stack for geometric issues.
 4. Open a pull request against main. Describe the impact, before and after
    behavior, tests run and remaining limits. Use synthetic examples only.
 
-Keep attribution intact. The SDK, Cruncher and Rust CLI use the
+Keep attribution intact. The SDK, Cruncher, openEMS adapter and Rust CLI use the
 [MIT license](LICENSE). The separate thermal distribution uses
 [GPL-3.0-or-later](packages/easyeda_kitherm/NOTICE.md). Identify the source,
 revision, license and changes for any third-party code. Keep release tags,
@@ -54,6 +54,7 @@ For targeted tests, activate the environment in the [README](README.md). Run the
 python -IB -m pytest -q -p no:cacheprovider tests
 python -IB -m pytest -q -p no:cacheprovider packages/easyeda_cruncher/tests
 python -IB -m pytest -q -p no:cacheprovider packages/easyeda_kitherm/tests
+python -IB -m pytest -q -p no:cacheprovider packages/easyeda_openems/tests
 node --test tests/*.test.mjs
 cargo test --locked --release -j 1 --workspace
 ```

@@ -1721,14 +1721,14 @@ KiCadProject.directory,member,EasyEDAProject.directory,A,changed,Differed,Native
 KiCadProject.ensure_library_tables,member,,D,deferred,No paired probe in this run,,library.Library reads embedded definitions and checks bindings. Keep the original converter for standalone libraries.
 KiCadProject.exact_source_text_variables,member,EasyEDAProject.exact_source_text_variables,A,same,No paired probe in this run,,
 KiCadProject.footprint_library_table,member,,D,deferred,No paired probe in this run,,library.Library reads embedded definitions and checks bindings. Keep the original converter for standalone libraries.
-KiCadProject.from_file,member,EasyEDAProject.from_file,A,changed,Differed,Different project inputs,Both derive names from manifest filenames. The examples are fobe1101 and FoBE1101-RFG.
+KiCadProject.from_file,member,EasyEDAProject.from_file,A,changed,Differed,Different project inputs,Both derive names from manifest filenames. The two example manifests have different filenames.
 KiCadProject.from_json_dict,member,,C,native,No paired probe in this run,,eprj3.Project.read follows the manifest. Check host settings separately with client.Client.
 KiCadProject.from_text,member,,C,native,No paired probe in this run,,eprj3.Project.read follows the manifest. Check host settings separately with client.Client.
 KiCadProject.get_path,member,EasyEDAProject.get_path,A,same,No paired probe in this run,,
 KiCadProject.get_text_variable,member,EasyEDAProject.get_text_variable,A,same,No paired probe in this run,,
 KiCadProject.get_variant,member,EasyEDAProject.get_variant,A,same,Matched,,
 KiCadProject.iter_variants,member,EasyEDAProject.iter_variants,A,same,Matched,,
-KiCadProject.name,member,EasyEDAProject.name,A,changed,Differed,Different project inputs,Both derive names from manifest filenames. The examples are fobe1101 and FoBE1101-RFG.
+KiCadProject.name,member,EasyEDAProject.name,A,changed,Differed,Different project inputs,Both derive names from manifest filenames. The two example manifests have different filenames.
 KiCadProject.net_settings,member,EasyEDAProject.net_settings,A,changed,Differed,Native semantics,"Reads independent copies of NET, RULE and RULE_SELECTOR with Pro fields intact."
 KiCadProject.pcb,member,EasyEDAProject.pcb,A,changed,Matched,Native semantics,"Derive paths, sheets and boards from the selected project, preserving native bindings and folder identity."
 KiCadProject.project_path,member,EasyEDAProject.project_path,A,changed,Matched,Native semantics,"Derive paths, sheets and boards from the selected project, preserving native bindings and folder identity."

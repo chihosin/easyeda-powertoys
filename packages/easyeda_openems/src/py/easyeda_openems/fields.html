@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>EasyEDA PowerToys · Field inspector</title>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui;color:#edf5ff;background:#071027;margin:4% auto;padding:0 20px;max-width:1060px}
+h1{font-size:28px}small,p{color:#bdcada}small{letter-spacing:1.7px;color:#75e0c4}select{font:inherit;background:#17294e;color:white;padding:7px;border-radius:4px}label{display:inline-block;margin:0 15px 10px 0}
+canvas{display:block;width:100%;cursor:crosshair;margin:14px auto;border:1px solid #415375}section{display:flex;align-items:center;gap:14px}i{flex:1;height:10px;background:linear-gradient(to right,#071027,#134ba1,#0baebc,#f3d364,#ff5336)}
+output{display:block;margin-top:14px;font:15px monospace;color:#88f4e2}strong{color:#ffbb79}
+</style>
+<small>EASYEDA POWERTOYS / OPENEMS</small><h1>Near-field inspection</h1>
+<p><strong id="state"></strong> · Relative fields only. No prediction of radiated power or efficiency.</p>
+<label>Map <select id="map"></select></label><label><input type="checkbox" id="overlay" checked> Top copper</label>
+<canvas></canvas><section>−60 dB<i></i>0 dB</section><output></output>
+<p>Magnitudes use a common peak across frequencies and heights for each field and drive. The display and peak exclude absorbing PML cells. Values below −60 dB share the darkest color. Move over the board to read a sample. Heights are above the top copper sheet. X points right and Y points up from the lower left of the PCB.</p>
+<script>
+const data=__DATA__, $=s=>document.querySelector(s), c=$('canvas'), g=c.getContext('2d')
+const {x,y,fields,scales}=data, W=c.width=1050,H=c.height=Math.max(110,Math.min(1600,Math.round(W*(y[0]-y.at(-1))/(x.at(-1)-x[0]))))
+$('#state').textContent=[data.status,'drive '+data.drive,...data.failures].join(' · ')
+const px=v=>(v-x[0])/(x.at(-1)-x[0])*W,py=v=>(y[0]-v)/(y[0]-y.at(-1))*H
+const nearest=(list,k)=>{let n=0;while(n+1<list.length && Math.abs(list[n+1]-k)<Math.abs(list[n]-k))n++;return n}
+const u=Array.from({length:W},(_,n)=>nearest(x.map(px),n)),v=Array.from({length:H},(_,n)=>nearest(y.map(py),n))
+let db
+function read(i,j){
+ const a=u[i],b=v[j];$('output').textContent='X '+x[a].toFixed(3)+' mm   Y '+y[b].toFixed(3)+' mm   '+db(a,b).toFixed(2)+' dB'
+}
+function draw(){
+ const f=fields[$('#map').selectedIndex],m=new Float32Array(Uint8Array.from(atob(f.values),ch=>ch.charCodeAt(0)).buffer)
+ db=(a,b)=>20*Math.log10(m[b*x.length+a]/scales[f.kind])
+ const im=g.createImageData(W,H),colors=[[7,16,39],[19,75,161],[11,174,188],[243,211,100],[255,83,54]]
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+   const t=Math.min(3.99999,Math.max(0,db(u[i],v[j])/15+4)),k=Math.floor(t),p=4*(j*W+i)
+   for(let r=0;r<3;r++)im.data[p+r]=colors[k][r]*(1+k-t)+colors[k+1][r]*(t-k)
+   im.data[p+3]=255
+ }
+ g.putImageData(im,0,0)
+ function outline(obj,color){
+   g.strokeStyle=color;g.beginPath()
+   for(const poly of obj.type==='Polygon'?[obj.coordinates]:obj.coordinates)
+     for(const ring of poly)ring.forEach(([a,b],i)=>i?g.lineTo(px(a),py(b)):g.moveTo(px(a),py(b)))
+   g.stroke()
+ }
+ outline(data.edge,'white');if($('#overlay').checked)data.metal.forEach(o=>outline(o,'#ffffff85'))
+ read(W>>1,H>>1)
+}
+fields.forEach(f=>$('#map').add(new Option('|'+f.kind+'| · '+f.hz/1e6+' MHz · +'+f.h+' mm')))
+$('#overlay').onchange=$('#map').onchange=draw
+c.onpointermove=e=>read(Math.min(W-1,Math.max(0,Math.floor(e.offsetX*W/c.clientWidth))),Math.min(H-1,Math.max(0,Math.floor(e.offsetY*H/c.clientHeight))))
+draw()
+</script></html>

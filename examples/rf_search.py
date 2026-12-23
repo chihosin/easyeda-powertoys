@@ -1,4 +1,4 @@
-"""Rank two local RF edits on FoBE1101 G. Offline screening only."""
+"""Rank two local RF edits on an earlier Simcom A7680C Shield revision. Offline screening only."""
 
 import argparse
 import json
@@ -51,7 +51,7 @@ def choose(source):
         or source.updates()
         or not LINES <= {s.uuid for s in board.segments}
     ):
-        raise ValueError("Expected the saved FoBE1101 G RF branch")
+        raise ValueError("Expected the saved RF branch from the Simcom A7680C Shield example")
     return select_candidate(source, (1.0, 0.1), evaluate, seed=1101)
 
 

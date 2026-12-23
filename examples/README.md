@@ -1,12 +1,26 @@
-# Start with the LED example
+# Runnable examples
 
-Activate the Python environment at the project root per the [installation guide](../README.md). The first command reads two local inputs without opening Pro.
+[Installation](../docs/GettingStarted.md) · [Documentation](../docs/README.md)
+
+| Example | What you need | Result |
+| --- | --- | --- |
+| [Orbit](../docs/Orbit.md) | Python SDK with the design extra | Draw a PCB and check its copper. Optionally export 3D and simulate heat |
+| [LED circuit](#check-the-led-circuit) | Base SDK | Check pin assignments before layout |
+| [Review a saved project](#inspect-a-saved-project) | A saved project and Cruncher | Inspect references, nets and drawings |
+| [Layout rules](#reuse-layout-rules-before-placement) | Project copies and Pro | Preview a rule transfer before placement |
+| [Schematic to pad](#trace-schematic-terminals-to-board-pads) | A board with a linked schematic | Follow one named signal |
+
+## Check the LED circuit
+
+Activate the Python environment at the project root per the [installation guide](../docs/GettingStarted.md#local-installation). The first command reads two local inputs without opening Pro.
 
 ```sh
 python examples/check_led.py
 ```
 
 The [circuit specification](led.json) uses device, symbol and footprint revision IDs and logical pins. An anchor locates each symbol. The [board constraints](led-board.json) use mils and define the outline, mounting holes, locked J1, keepouts, top ground pour and multilayer guard trace. The script matches references, supplier numbers and pin numbers. It expects three components, seven pins and three nets named VCC, GND and LED_A. Any mismatch fails the check. It performs no online component lookup or project edits.
+
+## Inspect a saved project
 
 To run the remaining examples on a saved single-board folder project, set MANIFEST to the manifest path. Choose a fresh output directory outside the project.
 
@@ -36,7 +50,7 @@ Use the returned manifest and verified digest as the placement baseline. Import 
 
 ## Trace schematic terminals to board pads
 
-Run `python examples/inspect_project.py "$MANIFEST" --connections RF_MAIN` for the RF net on FoBE1101 G. It returns C13.1, R10.1 and U2.32. Instance paths distinguish reused sheets. Each terminal retains all physical pads. `local_id` distinguishes pads with identical numbers. Missing matches return `None`. Multiple matches raise `AmbiguousLookupError` with provenance in `sources`. The example exits with nonzero status for unknown nets.
+Run `python examples/inspect_project.py "$MANIFEST" --connections RF_MAIN` to inspect the RF net. On an earlier revision of the Simcom A7680C Shield, it returns C13.1, R10.1 and U2.32. Instance paths distinguish reused sheets. Each terminal retains all physical pads. `local_id` distinguishes pads with identical numbers. Missing matches return `None`. Multiple matches raise `AmbiguousLookupError` with provenance in `sources`. The example exits with nonzero status for unknown nets.
 
 ```python
 from easyeda_powertoys import EasyEDADesign

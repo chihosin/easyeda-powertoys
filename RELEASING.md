@@ -3,18 +3,30 @@
 The [CI workflow](.github/workflows/easyeda-powertoys.yml) runs on branch
 pushes, pull requests and manual requests. It qualifies the packages on Linux
 x86_64 and macOS arm64. Each runner uploads a native archive with notices.
-Linux also provides the three Python distributions, each with one wheel, one
+Linux also provides the four Python distributions, each with one wheel, one
 source archive and a checksum file.
 
 The [Release workflow](.github/workflows/release.yml) runs the same CI jobs
 and collects their artifacts. **Run workflow** in
 [Actions](https://github.com/chihosin/easyeda-powertoys/actions/workflows/release.yml)
 is a rehearsal, including when a tag is selected. It stops after verifying
-and retaining the candidate in Actions. Only pushing a new, matching version
-tag in the upstream repository starts publication. The workflow never creates
-a tag. Obtain separate authorization for commits and publication.
+and retaining the candidate in Actions. A new matching version tag on
+the upstream repository creates a **GitHub Release draft** with the tested
+files. Publishing the draft requires a separate manual decision. The workflow
+never creates a tag. Obtain separate authorization for commits, tags and publication.
+
+**TestPyPI and PyPI uploads are paused.** Preflight emits only `rehearsal`
+or `github-draft`. Neither selects the `pypi` upload jobs or requests their
+OIDC tokens. The build still fetches third-party dependencies as needed.
+The [installation guide](docs/GettingStarted.md#install-from-github-releases)
+uses the attached wheels directly.
 
 ## Configure the publishers
+
+These settings are retained for a future return to the Python indexes.
+They are optional for GitHub drafts. Re-enabling uploads requires a reviewed
+workflow change and separate approval. The reserved `pypi` channel runs the
+index jobs only.
 
 Use [Trusted Publishing](https://docs.pypi.org/trusted-publishers/using-a-publisher/)
 with owner `chihosin`, repository `easyeda-powertoys` and workflow filename
@@ -27,9 +39,12 @@ No index password or API token is needed.
 | easyeda-powertoys | `testpypi` | `pypi` |
 | easyeda-cruncher | `testpypi-cruncher` | `pypi-cruncher` |
 | easyeda-kitherm | `testpypi-kitherm` | `pypi-kitherm` |
+| easyeda-openems | `testpypi-openems` | `pypi-openems` |
 
 Check [environment protection](https://github.com/chihosin/easyeda-powertoys/settings/environments)
-before publication. All six allow deployments from version tags matching
+before publication. Both openEMS environments are configured on GitHub.
+Confirm the matching Trusted Publishers on both indexes before restoring uploads.
+All eight environments must allow deployments from version tags matching
 `v[0-9]*.[0-9]*.[0-9]*` only. TestPyPI is automatic. Each production
 environment requires review by `chihosin`. The sole reviewer can approve
 their own run. The **Python release tags** ruleset restricts tag creation,
@@ -43,11 +58,11 @@ the diff of every script used by the tag before authorizing a release.
 
 ## Prepare a version
 
-1. Choose unused versions on both indexes. Match the SDK
+1. Choose fresh versions for the release assets. Match the SDK
    [version](src/py/easyeda_powertoys/_version.py) and
-   [Cruncher version](packages/easyeda_cruncher/pyproject.toml). The separate
-   [thermal version](packages/easyeda_kitherm/pyproject.toml) must have the
-   same release type. An example set is `0.5.0rc1`, `0.5.0rc1` and `0.1.0rc1`.
+   [Cruncher version](packages/easyeda_cruncher/pyproject.toml). The [thermal version](packages/easyeda_kitherm/pyproject.toml)
+   and [openEMS version](packages/easyeda_openems/pyproject.toml) must have the
+   same release type as the SDK. Never reuse the first candidate tag.
    Stable releases use three numeric components. Development versions can
    be rehearsed locally and manually in Actions.
 2. Review the minimum tested SDK dependencies, run `uv lock --python 3.12`
@@ -57,14 +72,14 @@ the diff of every script used by the tag before authorizing a release.
    notes. Review third-party licenses and verify all intended files are
    tracked. Do not include board files or private acceptance records.
 3. Run the local checks below. For a candidate, validate the proposed name
-   with `python3 -IB tools/release.py check --tag v0.5.0rc1`, substituting the
-   selected version. This only compares strings against source metadata.
+   with `python3 -IB tools/release.py check --tag "$TAG"`, setting `TAG` to the
+   selected version including its leading `v`. This only compares strings against source metadata.
 4. After review and integration, run **Release** manually on main. Check
    both operating systems, the installation log and the downloaded
-   `release-assets` checksums. Review the three package descriptions,
+   `release-assets` checksums. Review the four package descriptions,
    version pins, release notes and [independent acceptance records](#review-independent-acceptance-records).
    Record the commit and run URL. A manual run cannot test publisher credentials.
-5. Only after publication approval, push one new tag of the form `vX.Y.ZrcN`
+5. Only after tag approval, push one new tag of the form `vX.Y.ZrcN`
    or `vX.Y.Z` pointing to the reviewed commit on main. The tag must match
    the SDK and Cruncher versions. The tag run checks ancestry and builds
    its own candidate once. Stable publication requires a new version set
@@ -74,41 +89,44 @@ the diff of every script used by the tag before authorizing a release.
 
 1. CI runs [qualification](tools/qualify.sh) on both platforms and additional
    Linux copper tests. [Packaging](tools/package.sh) reuses each runner's
-   qualified archives. Twine checks all six Python files. The candidate job
-   verifies the complete file lists and SHA-256 digests, assembles eight
+   qualified archives. Twine checks all eight Python files. The candidate job
+   verifies the complete file lists and SHA-256 digests, assembles ten
    assets plus `SHA256SUMS` and [tests installation](tools/verify-install.sh)
    outside the checkout.
-2. TestPyPI receives the SDK first, then Cruncher and KiTherm in separate
-   jobs. [Index verification](tools/release.py) requests each exact version,
-   checks filenames and digests, downloads both files and verifies the bytes.
-   Installation uses the downloaded wheels with third-party dependencies
-   constrained by uv.lock. TestPyPI is never a general dependency source.
-3. Inspect the test results and candidate digests. Approve `pypi` for the SDK.
-   After it succeeds, review `pypi-cruncher` and `pypi-kitherm`. All three
-   jobs use the same files that passed TestPyPI. The PyPI download and
-   installation checks must succeed before the GitHub Release job runs.
-4. The workflow checks the existing tag and attaches the verified files,
-   including the matching thermal source archive and two platform archives.
-   Release candidates are marked as prereleases. Check the public links,
-   instructions, installed versions and Skill after publication. The
-   standalone binaries are unsigned or ad hoc signed. Their filenames use
-   the native version. No external solver binaries are included.
+2. The draft job downloads `release-assets`, verifies the checksums again
+   and checks that the existing tag still resolves to the reviewed commit.
+   It uses [gh release create](https://cli.github.com/manual/gh_release_create)
+   with `--verify-tag --draft`. Candidate tags also set `--prerelease`.
+3. Open the draft in [Releases](https://github.com/chihosin/easyeda-powertoys/releases).
+   Compare all eleven attachments against the candidate, including both
+   native archives and the matching thermal source archive. Check that the
+   generated install commands use the attached wheels. Native binaries are
+   unsigned or ad hoc signed. No external solver binaries are included.
+4. Leave the draft unpublished until approval. After publication, download
+   the assets into a fresh directory. Verify `SHA256SUMS` and test the
+   installation notes, installed versions and Skill.
 
 ### Recover a failed run
 
-Before retrying, compare the run, tag commit, checksums and files already
-visible on each index. For a transient failure, rerun only failed jobs
-when the upload target is still empty or the failed step only reads files.
-A fresh run can produce different bytes. Uploads deliberately fail on
-existing files. If a package was partially uploaded, stop and reconcile
-the published files with the retained artifacts before deciding how to
-recover. Never replace a published file or silently accept a mismatch.
+Check the existing tag, candidate checksums and any partial draft before
+retrying. Reuse the retained candidate if possible. Never mix files from
+different builds. A new build can produce different bytes. Do not overwrite
+a published release or move its tag.
 
-For a bad public version, document the affected files and last working
-version, consider [yanking](https://docs.pypi.org/project-management/yanking/)
-and publish a corrected set under fresh versions. If only the GitHub
-Release failed, inspect any existing release and its attachments before
-retrying that job. Preserve the working index uploads.
+### Future index publishing
+
+When the index channel is enabled, TestPyPI receives the SDK first and
+the add-ons in separate jobs. [Index verification](tools/release.py)
+checks exact versions, filenames and digests and installs the downloaded
+wheels with third-party dependencies constrained by uv.lock. Approve the
+production SDK upload only after verification, then review each add-on.
+All four jobs use the same files that passed TestPyPI.
+
+If an upload partially succeeds, compare the retained artifacts with the
+files already visible on the index. Retry only failed uploads to empty
+targets or read-only verification steps. For a bad public version, document
+the affected files, consider [yanking](https://docs.pypi.org/project-management/yanking/)
+and publish a corrected set under fresh versions.
 
 ## Build a candidate locally
 
@@ -124,9 +142,9 @@ WORK="$(mktemp -d)"
 bash tools/package.sh "$WORK/packages" "$QUALIFIED"
 (cd "$WORK/packages" && shasum -a 256 -c SHA256SUMS)
 uvx --python 3.12 --from twine==7.0.0 twine check --strict \
-    "$WORK"/packages/*.{whl,tar.gz} "$WORK"/packages/thermal/*.{whl,tar.gz}
+    "$WORK"/packages/*.{whl,tar.gz} "$WORK"/packages/{thermal,openems}/*.{whl,tar.gz}
 mkdir "$WORK/wheels"
-cp "$WORK"/packages/*.whl "$WORK"/packages/thermal/*.whl "$WORK/wheels/"
+cp "$WORK"/packages/*.whl "$WORK"/packages/{thermal,openems}/*.whl "$WORK/wheels/"
 bash tools/verify-install.sh "$WORK/wheels"
 ```
 
@@ -136,6 +154,8 @@ and paths. Keep the executable with LICENSE, NOTICE.md, NEWSTROKE.txt and
 THIRD_PARTY.txt. The latter covers Cargo license declarations including
 build and optional dependencies. Review the texts in tools/licenses and
 target requirements when updating dependencies.
+
+Qualification installs the [openEMS adapter](packages/easyeda_openems/README.md) wheel without native bindings and exercises its synthetic cases. Run solver checks separately with a trusted interpreter and review the [experimental scope and evidence](engineering/plans/completed/easyeda-openems/evidence.md#operator-review) before release.
 
 Qualification tests the [thermal adapter](packages/easyeda_kitherm/README.md)
 in a clean environment before adding the optional solver and running a mesh
@@ -185,7 +205,7 @@ The first independent commit records SDK and workflow version 0.5.0.dev4. The bu
 Check the development environment, wheels installed into a clean environment and commands on the user's PATH separately. Editable source and distribution metadata can fall out of sync. After a version change, run these commands from the root to refresh the workspace and verify metadata.
 
 ```sh
-uv sync --locked --python 3.12 --all-packages --all-extras --inexact --reinstall-package easyeda-powertoys --reinstall-package easyeda-cruncher --reinstall-package easyeda-kitherm
+uv sync --locked --python 3.12 --all-packages --all-extras --inexact --reinstall-package easyeda-powertoys --reinstall-package easyeda-cruncher --reinstall-package easyeda-kitherm --reinstall-package easyeda-openems
 .venv/bin/python -IB -c 'from importlib.metadata import version; import easyeda_powertoys as sdk; assert sdk.__version__ == version("easyeda-powertoys")'
 .venv/bin/ecr --build-info
 ```

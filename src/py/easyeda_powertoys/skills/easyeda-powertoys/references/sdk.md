@@ -139,3 +139,13 @@ Format reports may truncate details. Sum each file's summary.error, summary.warn
 Use `EasyEDAPcb.from_file(manifest, net_names="kicad")` for resolve_net_name to generate report labels from schematic terminals. This applies only to automatically named nets with clear schematic-to-board correspondence. Edit and save with native net names. Generate assembly tables from a saved board using `pcb.fab(stem="lot").to_bom()`. Inspect status, omitted and diagnostics before writing outside the project.
 
 When matching flat schematic root paths, `EasyEDAPcb.from_file(manifest, instance_paths="absolute")` displays a nonempty Unique ID as footprint.path with one leading slash. Retrieve the original via footprint.native_instance_id. This cannot reconstruct KiCad hierarchy paths.
+
+## Optional electromagnetic analysis
+
+Use the separate experimental `easyeda-openems` distribution for saved-board transmission-line studies. Keep native solver imports out of the SDK. Read the [adapter guide](https://github.com/chihosin/easyeda-powertoys/blob/main/packages/easyeda_openems/README.md) for the settings and port conventions.
+
+1. Work from a digested copy. Bind a matching native receipt with `prepare --check` when available. Keep all stage directories outside the project.
+2. Run `preflight` before launching a solver. Review drill sampling, return paths, port shifts, load gaps, material sources and memory. Resolve missed walls and sampled shorts or opens before launch. Use only a trusted, explicitly selected interpreter. Budget `run --jobs` within `max_jobs` and account for `mesh.threads` per drive.
+3. Inspect the actual decay and solver warnings for every excitation. For late energy growth, test absorbing boundaries and air margins separately from grid refinement. Keep changes to material losses or component models in distinct cases. Preserve failed runs.
+4. For a vertical RF feed, select the top signal nets in `mesh.rf.nets`. Freeze the tolerance before launch. Decrease `pitch_mm` and increase `depth_cells` across at least three runs with identical contacts and loads. If contact sampling drifts, test a separate series with fixed `contact_mm` and `surface_mm`. Preserve both studies. Use `convergence --runs` in coarse-to-fine order with `--limit` and a fresh `--out`. Inspect the complex differences and status in `convergence.json`. Check the air domain separately.
+5. Check the offline report before interpreting curves. A rejected run supports diagnostic inspection only. Exploratory reports cannot rank layouts. Require comparable screened cases and matched refinement, boundary and model studies for a numerical preference. Record unresolved loads and assumptions separately from native DRC and measurement evidence.

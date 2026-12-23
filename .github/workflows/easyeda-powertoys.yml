@@ -80,3 +80,9 @@ jobs:
           name: easyeda-kitherm
           path: ${{ runner.temp }}/upload/easyeda-kitherm
           if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Linux'
+        with:
+          name: easyeda-openems
+          path: ${{ runner.temp }}/upload/easyeda-openems
+          if-no-files-found: error

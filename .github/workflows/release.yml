@@ -18,7 +18,7 @@ jobs:
        (github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.deleted))
     runs-on: ubuntu-latest
     outputs:
-      publish: ${{ steps.gate.outputs.publish }}
+      channel: ${{ steps.gate.outputs.channel }}
       commit: ${{ steps.gate.outputs.commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,17 +26,18 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: gate
-        name: Accept only matching version tags on main. Manual runs never publish.
+        name: Validate version tags on main. Manual runs only build artifacts.
         run: |
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == tag ]]; then
             python3 -IB tools/release.py check --tag "$GITHUB_REF_NAME"
             test "$(git rev-parse "$GITHUB_REF^{commit}")" = "$(git rev-parse HEAD)"
             git merge-base --is-ancestor HEAD origin/main
             echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-            echo 'publish=true' >> "$GITHUB_OUTPUT"
+            # Index publishing stays paused until a reviewed workflow change.
+            echo 'channel=github-draft' >> "$GITHUB_OUTPUT"
           else
             python3 -IB tools/release.py check
-            echo 'publish=false' >> "$GITHUB_OUTPUT"
+            echo 'channel=rehearsal' >> "$GITHUB_OUTPUT"
           fi
 
   qualify:
@@ -70,11 +71,11 @@ jobs:
           path: assets
           if-no-files-found: error
 
-  # Only these four jobs can request an OIDC token. Each environment is
-  # registered for one project and receives just that project's two files.
+  # Reserved for the paused index channel. Only these jobs can request OIDC.
+  # A draft or rehearsal skips the entire TestPyPI and PyPI chain.
   test-sdk:
     needs: [preflight, candidate]
-    if: &publish github.event_name == 'push' && github.ref_type == 'tag' && needs.preflight.outputs.publish == 'true'
+    if: &publish github.event_name == 'push' && github.ref_type == 'tag' && needs.preflight.outputs.channel == 'pypi'
     runs-on: ubuntu-latest
     permissions: &oidc
       id-token: write
@@ -108,7 +109,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: &addons
-        package: [cruncher, kitherm]
+        package: [cruncher, kitherm, openems]
     environment: testpypi-${{ matrix.package }}
     env:
       PACKAGE: easyeda-${{ matrix.package }}
@@ -166,14 +167,14 @@ jobs:
     steps: *verify
 
   github-release:
-    needs: [preflight, verify-pypi]
-    if: *publish
+    needs: [preflight, candidate]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.preflight.outputs.channel == 'github-draft'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - *assets
-      - name: Publish the verified files against the existing tag
+      - name: Attach verified files to an unpublished draft for the existing tag
         working-directory: assets
         env:
           GH_TOKEN: ${{ github.token }}
@@ -184,24 +185,37 @@ jobs:
           test "$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)" = "$COMMIT"
           flags=()
           if [[ "$GITHUB_REF_NAME" == *rc* ]]; then flags+=(--prerelease); fi
-          sdk="${GITHUB_REF_NAME#v}"
-          thermal=(easyeda_kitherm-*.tar.gz)
-          thermal_version="${thermal[0]#easyeda_kitherm-}"
+          sdk=(easyeda_powertoys-*.whl)
+          cruncher=(easyeda_cruncher-*.whl)
+          thermal=(easyeda_kitherm-*.whl)
+          em=(easyeda_openems-*.whl)
           cat > "$RUNNER_TEMP/notes.md" <<EOF
-          [Installation and examples](https://github.com/$GH_REPO/blob/$COMMIT/README.md) · [Changelog](https://github.com/$GH_REPO/blob/$COMMIT/CHANGELOG.md)
+          [Installation and examples](https://github.com/$GH_REPO/blob/$COMMIT/docs/GettingStarted.md#install-from-github-releases) · [Changelog](https://github.com/$GH_REPO/blob/$COMMIT/CHANGELOG.md)
 
-          In a Python 3.12 virtual environment, install the SDK and Cruncher (MIT).
+          Download this release into a fresh directory and check the files (Bash, GitHub CLI and uv).
 
-              uv pip install 'easyeda-powertoys[design,solid,films,typeface]==$sdk' 'easyeda-cruncher==$sdk'
+              gh release download "$GITHUB_REF_NAME" --repo "$GH_REPO" --dir "$GITHUB_REF_NAME"
+              cd "$GITHUB_REF_NAME"
+              shasum -a 256 -c SHA256SUMS
+
+          Install the SDK and Cruncher (MIT) from the local wheels. Third-party dependencies use your configured Python index.
+
+              uv venv --python 3.12 .venv
+              source .venv/bin/activate
+              uv pip install './${sdk[0]}[design,solid,films,typeface]' './${cruncher[0]}'
 
           Optionally add thermal analysis (GPL-3.0-or-later). Omit [solver] for conversion only.
 
-              uv pip install 'easyeda-kitherm[solver]==${thermal_version%.tar.gz}'
+              uv pip install './${thermal[0]}[solver]'
+
+          Optionally add the experimental openEMS adapter. Install the native solver separately.
+
+              uv pip install './${em[0]}'
 
           The standalone Linux x86_64 and macOS arm64 archives include license notices.
           Executables are unsigned or ad hoc signed. Check downloads against SHA256SUMS.
           EOF
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes \
             --title "EasyEDA PowerToys $GITHUB_REF_NAME" "${flags[@]}" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             ./*.whl ./*.tar.gz SHA256SUMS

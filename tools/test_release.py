@@ -18,6 +18,7 @@ class TagTests(unittest.TestCase):
                 R.SDK: "0.5.0" + suffix,
                 R.WORKFLOW: "0.5.0" + suffix,
                 R.THERMAL: "0.1.0" + suffix,
+                R.EM: "0.1.0" + suffix,
             }
             tag = "v" + versions[R.SDK]
             R.check_tag(tag, versions)
@@ -41,11 +42,12 @@ class DistributionTests(unittest.TestCase):
         bundle = self.root / "bundle"
         self.downloads = self.root / "downloads"
         self.assets = self.root / "assets"
-        (bundle / "thermal").mkdir(parents=True)
+        for sub in R.ADDONS.values():
+            (bundle / sub).mkdir(parents=True)
         for name in R.NATIVE_FILES:
             (bundle / name).write_text(name)
         for name, version in R.versions().items():
-            base = bundle / "thermal" if name == R.THERMAL else bundle
+            base = bundle / R.ADDONS.get(name, "")
             for f in R.filenames(name, version):
                 (base / f).write_text(f)
         R.stage(bundle, self.downloads, "linux-x86_64")
@@ -53,7 +55,7 @@ class DistributionTests(unittest.TestCase):
 
     def test_exact_contents(self):
         R.assemble(self.downloads, self.assets)
-        self.assertEqual(len(list(self.assets.iterdir())), 9)
+        self.assertEqual(len(list(self.assets.iterdir())), 11)
         for name, version in R.versions().items():
             files = (self.downloads / name / "dist").iterdir()
             self.assertEqual({p.name for p in files}, set(R.filenames(name, version)))
@@ -103,7 +105,7 @@ class DistributionTests(unittest.TestCase):
 
         with patch.object(R, "urlopen", index), patch("builtins.print"):
             R.fetch("testpypi", self.assets, self.root / "verified")
-        self.assertEqual(len(list((self.root / "verified").iterdir())), 6)
+        self.assertEqual(len(list((self.root / "verified").iterdir())), 8)
 
     def test_index_mismatch(self):
         data = {

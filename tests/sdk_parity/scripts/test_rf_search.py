@@ -17,6 +17,6 @@ def test_rf_search_rejects_unrelated_board(tmp_path):
     fn = runpy.run_path(str(Path(__file__).parents[3] / "examples" / "rf_search.py"))[
         "choose"
     ]
-    with pytest.raises(ValueError, match="FoBE"):
+    with pytest.raises(ValueError, match="Expected the saved RF branch"):
         fn(design)
     assert not design.updates()

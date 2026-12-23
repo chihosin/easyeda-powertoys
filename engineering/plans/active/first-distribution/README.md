@@ -7,10 +7,29 @@ preserves the independent Python distributions and native CLI.
 
 ## Handoff
 
-- TestPyPI and PyPI registrations were reported complete for the three
-  projects. The GitHub environments restrict deployments to version tags.
-  Production environments require review. Validate the actual OIDC exchanges
-  on the first authorized tag run.
+The first release feature set is frozen. The [openEMS review](../../completed/easyeda-openems/evidence.md#operator-review) is complete for experimental use. Preserve its stated limits. Use the public name Simcom A7680C Shield for the case study.
+
+- The [RC1 tag run](https://github.com/chihosin/easyeda-powertoys/actions/runs/51214456122) passed both targets, uploaded three distributions to TestPyPI and passed `verify-test`. It was cancelled while awaiting SDK production approval. No production upload or GitHub Release ran. Keep the existing tag and TestPyPI files unchanged.
+- GitHub now has all eight [release environments](../../../../RELEASING.md#configure-the-publishers). The two openEMS environments match KiTherm's deployment policies. Keep these environments in place. Index uploads and new Trusted Publisher registrations are paused. They do not block the GitHub draft workflow.
+- Rehearse [v0.5.0rc2](../../../../CHANGELOG.md) on the reviewed main commit with SDK and Cruncher `0.5.0rc2`, KiTherm `0.1.0rc2` and openEMS `0.1.0rc1`. All three add-ons now require at least SDK `0.5.0rc2` so a previous candidate cannot satisfy the tested combination. Manual runs stop at the verified Actions artifact. An approved version tag creates an unpublished GitHub Release draft. Verify the assets and installation notes before separately approving publication. The candidate and stable tags must be distinct.
+- Keep independent project evidence and native desktop acceptance separate from CI. The local regression suite does not include the pinned external inventory unless explicitly supplied.
+
+## GitHub draft rehearsal
+
+A local rehearsal used the four rebuilt wheels, an existing Linux executable
+as a fixture and a fresh macOS package. Qualification, strict Twine checks
+and installation passed. Both the generated notes and the
+[wheel guide](../../../../docs/GettingStarted.md#install-from-github-releases)
+installed all four packages in separate environments using cached dependencies.
+
+With a local substitute for the GitHub CLI, manual requests selected rehearsal,
+version and commit mismatches failed, and both candidate and stable tag paths
+required an existing tag and a draft with eleven attachments. The candidate
+also set the prerelease flag. A damaged attachment stopped the draft step.
+No tag or remote draft was created. For the hosted rehearsal, record the commit and run URL, check the eleven downloaded files and repeat a clean installation. Verification of a real draft requires separate tag approval.
+
+## Three-package baseline
+
 - The first candidate uses SDK and Cruncher `0.5.0rc1` with KiTherm
   `0.1.0rc1`. Both add-ons require at least SDK `0.5.0rc1`. The native
   CLI remains at `0.5.0-dev.1`.
@@ -18,10 +37,6 @@ preserves the independent Python distributions and native CLI.
   on `a3233b4` passed both targets and clean installation. The downloaded
   eight files matched their checksums. Both native executables and the SDK
   produced matching indexes on a synthetic project.
-- Verify both files for each project on TestPyPI against the tagged
-  candidate, then install the downloaded wheels in a fresh environment.
-  Production approval is a separate decision. Keep desktop checks on
-  controlled copies separate from CI.
 
 ## Workflow rehearsal
 

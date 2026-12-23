@@ -1,0 +1,30 @@
+[project]
+name = "easyeda-openems"
+version = "0.1.0rc1"
+description = "Prepare EasyEDA Pro copper for openEMS and inspect electromagnetic simulations offline"
+requires-python = ">=3.11,<3.15"
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
+dependencies = ["easyeda-powertoys[design]>=0.5.0rc2,<0.6", "numpy>=1.24,<3", "shapely>=2.1,<3", "pillow>=10,<14"]
+
+[project.urls]
+Source = "https://github.com/chihosin/easyeda-powertoys/tree/main/packages/easyeda_openems"
+Documentation = "https://github.com/chihosin/easyeda-powertoys/blob/main/packages/easyeda_openems/README.md"
+Issues = "https://github.com/chihosin/easyeda-powertoys/issues"
+
+[project.scripts]
+easyeda-openems = "easyeda_openems.cli:main"
+
+[build-system]
+requires = ["hatchling==1.31.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/py/easyeda_openems"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src/py/easyeda_openems", "/tests", "/README.md", "/LICENSE"]
+
+[tool.uv.sources]
+easyeda-powertoys = { workspace = true }

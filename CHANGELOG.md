@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.5.0rc2 (in preparation)
+
+This candidate pairs the SDK and Cruncher `0.5.0rc2` with KiTherm
+`0.1.0rc2` and the first openEMS candidate, `0.1.0rc1`. All three add-ons
+require SDK `>=0.5.0rc2,<0.6`. The native CLI remains at `0.5.0-dev.1`.
+Use the [source checkout](docs/GettingStarted.md#local-installation) until the release is public.
+
+- Build four wheels, four source distributions, two native archives and a checksum file in GitHub Actions. Manual rehearsals stop at the verified artifact. A matching version tag creates an unpublished GitHub Release draft. TestPyPI and PyPI uploads are paused.
+- Add the experimental [easyeda-openems adapter](packages/easyeda_openems/README.md) for board extraction, explicit solver runs, S-parameters, field inspection and comparison. The native solver remains a separate install. This package was absent from the first TestPyPI candidate.
+- Check RF mesh sensitivity with `easyeda-openems convergence`. The command compares raw runs across at least three grids and reports complex S-parameter differences, including the coarsest and finest pair.
+- Add a [Chinese README](README.zh-CN.md), the [Orbit walkthrough](docs/Orbit.md) and a [Simcom A7680C Shield case study](docs/Simcom-A7680C-Shield.md) with routing, electric field maps, four-port USB results and thermal analysis.
+
 ## v0.5.0rc1 — 2026-12-23
 
 The first candidate pairs EasyEDA PowerToys and Cruncher `0.5.0rc1` with
@@ -8,7 +20,7 @@ the optional KiTherm adapter `0.1.0rc1`. Both add-ons require SDK
 Use this candidate for evaluation on project copies.
 
 This is the first distribution under the EasyEDA PowerToys name. See the
-[installation guide](README.md#quick-start) and [migration notes](README.md#migrating-existing-scripts).
+[installation guide](README.md#quick-start) and [migration notes](docs/GettingStarted.md#migrating-existing-scripts).
 
 ### Python SDK and bundled Skill
 
@@ -32,6 +44,6 @@ This is the first distribution under the EasyEDA PowerToys name. See the
 ### Limits
 
 The desktop checks, independent film checks and physical board tests cover
-different failure modes. See [operation limits](README.md#native-operation-limits)
+different failure modes. See [operation limits](docs/GettingStarted.md#native-operation-limits)
 before manufacturing. No desktop client, external router or production board
 is included in the distributions.

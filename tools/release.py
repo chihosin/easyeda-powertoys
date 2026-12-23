@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SDK = "easyeda-powertoys"
 WORKFLOW = "easyeda-cruncher"
 THERMAL = "easyeda-kitherm"
+EM = "easyeda-openems"
+ADDONS = {THERMAL: "thermal", EM: "openems"}
 INDEXES = {"testpypi": "test.pypi.org", "pypi": "pypi.org"}
 NATIVE_FILES = (
     "easyeda-cruncher-cli",
@@ -37,7 +39,7 @@ def versions(root=ROOT):
         and any(isinstance(t, ast.Name) and t.id == "__version__" for t in n.targets)
     ]
     result = {SDK: sdk}
-    for name in (WORKFLOW, THERMAL):
+    for name in (WORKFLOW, *ADDONS):
         path = root / "packages" / name.replace("-", "_") / "pyproject.toml"
         project = tomllib.loads(path.read_text())["project"]
         if project["name"] != name:
@@ -49,7 +51,7 @@ def versions(root=ROOT):
 
 
 def check_tag(tag, packages):
-    """Permit only stable and release-candidate versions, including for KiTherm."""
+    """Permit only stable and release-candidate versions, including for optional packages."""
     if tag != "v" + packages[SDK] or packages[WORKFLOW] != packages[SDK]:
         raise ValueError("Tag must match both SDK and Cruncher versions")
     for version in packages.values():
@@ -107,7 +109,7 @@ def stage(bundle, output, target):
         for name, version in packages.items():
             dest = output / name
             (dest / "dist").mkdir(parents=True)
-            source = bundle / "thermal" if name == THERMAL else bundle
+            source = bundle / ADDONS.get(name, "")
             for filename in filenames(name, version):
                 shutil.copyfile(source / filename, dest / "dist" / filename)
             (dest / "SHA256SUMS").write_text(checksums(dest))

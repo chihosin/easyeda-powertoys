@@ -13,7 +13,7 @@ uv lock --check --python 3.12
 uv export --locked --python 3.12 --all-packages --all-extras --no-emit-workspace \
     --no-hashes --no-header --no-annotate > "$work/versions.txt"
 export UV_CONSTRAINT="$work/versions.txt"
-uvx --from ruff==0.17.7 ruff check --no-cache src/py examples tests packages/easyeda_{cruncher,kitherm}/{src,tests} tools
+uvx --from ruff==0.17.7 ruff check --no-cache src/py examples tests packages/easyeda_{cruncher,kitherm,openems}/{src,tests} tools
 uv run --no-project --python 3.12 python -IB -m unittest discover -s tools -p 'test_release.py'
 (
     cd src/tsp
@@ -37,8 +37,16 @@ export ECR_NATIVE="$CARGO_TARGET_DIR/release/easyeda-cruncher-cli"
 uv build --no-sources --out-dir "$work/dist" .
 uv build --no-sources --out-dir "$work/dist" packages/easyeda_cruncher
 uv build --no-sources --out-dir "$work/thermal" packages/easyeda_kitherm
-"$py" -IB tools/artifacts.py "$work/dist" "$work/thermal"
-echo "Verified packages in $work/dist and $work/thermal"
+uv build --no-sources --out-dir "$work/openems" packages/easyeda_openems
+"$py" -IB tools/artifacts.py "$work/dist" "$work/thermal" "$work/openems"
+uv venv --no-project --python 3.12 "$work/openems/env"
+em="$work/openems/env/bin/python"
+uv pip install --python "$em" "$work/dist"/easyeda_powertoys-*.whl "$work/openems"/*.whl pytest
+uv pip check --python "$em"
+"$em" -IB -c 'from importlib.util import find_spec; assert not any(find_spec(n) for n in ("openEMS","CSXCAD","easyeda_kitherm"))'
+"$em" -IB -m pytest -c /dev/null -q -p no:cacheprovider packages/easyeda_openems/tests
+export EASYEDA_OPENEMS_BIN="$work/openems/env/bin/easyeda-openems"
+echo "Verified packages in $work/dist, $work/thermal and $work/openems"
 uv venv --no-project --python 3.12 "$work/thermal/env"
 thermal="$work/thermal/env/bin/python"
 uv pip install --python "$thermal" "$work/dist"/easyeda_powertoys-*.whl "$work/thermal"/*.whl pytest
