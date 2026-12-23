@@ -1,6 +1,31 @@
 # Changelog
 
-## v0.5.0rc3 (in preparation)
+## v0.5.0 (in preparation)
+
+This first stable release brings board design, inspection and simulation
+tools together for EasyEDA Pro folder projects. Try the [Orbit example](docs/Orbit.md)
+without an editor or follow the [Simcom A7680C Shield](docs/Simcom-A7680C-Shield.md)
+from schematic to routed board.
+
+- **Design and review.** Trace schematic nets to PCB pads, apply layout
+  rules before placement, check routing junctions and generate drawings,
+  assembly tables and fabrication files. Use a fresh project copy in
+  EasyEDA Pro for [native checks](docs/GettingStarted.md#native-operation-limits).
+- **Simulation.** Model steady-state temperatures with [KiTherm](packages/easyeda_kitherm/README.md).
+  The experimental [openEMS adapter](packages/easyeda_openems/README.md)
+  supports RF feeds, four-port USB analysis, field maps and layout comparisons.
+  Install the native openEMS solver separately.
+- **Installation.** The [Linux and macOS installer](docs/GettingStarted.md#managed-installation)
+  manages Python 3.12, the four packages and thermal solver dependencies
+  under `~/.local`. Use the CLI to enable the bundled Skill, upgrade,
+  roll back or uninstall. [Individual wheels](docs/GettingStarted.md#install-from-github-releases)
+  are available through GitHub Releases once published. Python index uploads remain paused.
+
+The SDK and Cruncher use `0.5.0`. KiTherm and the openEMS adapter use
+`0.1.0`. All three add-ons require SDK `>=0.5.0,<0.6`. The standalone Linux
+x86_64 CLI keeps its independent version `0.5.0-dev.1`.
+
+## v0.5.0rc3 (tagged candidate)
 
 - Install the SDK and Cruncher `0.5.0rc3`, KiTherm `0.1.0rc3` and openEMS adapter `0.1.0rc2` together with a private Python 3.12 runtime. The add-ons require SDK `>=0.5.0rc3,<0.6`.
 - Add [managed installation](docs/GettingStarted.md#managed-installation), upgrade checks, rollback, uninstall and Skill links for coding agents. The existing desktop doctor and manual wheel installation remain available.

@@ -10,10 +10,11 @@
 
 ## 在 Linux 或 macOS 上安装
 
-**RC3 公开后**可使用以下命令。当前可先[从源码体验 Orbit](#快速上手)。安装器将独立的 Python 环境、SDK、Cruncher、KiTherm 及其求解依赖、openEMS 适配器安装到 `~/.local`。嘉立创 EDA 专业版和 openEMS 原生求解器需另行安装。
+**v0.5.0 公开后**可使用以下命令。当前可先[从源码体验 Orbit](#快速上手)。安装器将独立的 Python 环境、SDK、Cruncher、KiTherm 及其求解依赖、openEMS 适配器安装到 `~/.local`。嘉立创 EDA 专业版和 openEMS 原生求解器需另行安装。
 
 ```sh
-curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.0rc3/install.sh | sh
+curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.0/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
 easyeda-powertoys doctor --install
 easyeda-powertoys skill install
 ```

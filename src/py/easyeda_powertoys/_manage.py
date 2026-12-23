@@ -340,7 +340,7 @@ def _uninstall(root):
 
 def _options(parser):
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--version", help="Select a release, for example v0.5.0rc3.")
+    source.add_argument("--version", help="Select a release, for example v0.5.0.")
     source.add_argument(
         "--pre", action="store_true", help="Include public release candidates."
     )

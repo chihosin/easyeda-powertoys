@@ -30,8 +30,11 @@ own SDK version. Verify that the four wheels, Linux archive, four source
 archives, installer and constraints match the eleven digests. Check the
 [installation guide](docs/GettingStarted.md#managed-installation) on Linux
 and macOS with isolated home directories before release. Test the public
-download URL only after publication. Keep the candidate link in both READMEs
-until the stable URL is available.
+download URL only after publication. Keep the versioned URL and availability
+notice in both READMEs and the installation guide while the release is private.
+After the first stable release, verify that `releases/latest/download/install.sh`
+matches the published script before switching the quick starts to that URL.
+Keep the versioned command in each release's notes.
 
 ## Optional macOS build
 
@@ -89,7 +92,7 @@ the diff of every script used by the tag before authorizing a release.
    [version](src/py/easyeda_powertoys/_version.py) and
    [Cruncher version](packages/easyeda_cruncher/pyproject.toml). The [thermal version](packages/easyeda_kitherm/pyproject.toml)
    and [openEMS version](packages/easyeda_openems/pyproject.toml) must have the
-   same release type as the SDK. Never reuse the first candidate tag.
+   same release type as the SDK. Never reuse a tag.
    Stable releases use three numeric components. Development versions can
    be rehearsed locally and manually in Actions.
 2. Review the minimum tested SDK dependencies, run `uv lock --python 3.12`

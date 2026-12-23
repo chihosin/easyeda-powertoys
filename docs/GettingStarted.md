@@ -21,10 +21,10 @@ Choose a starting point.
 
 ## Managed installation
 
-The first managed build is v0.5.0rc3. **Until it is public**, use the [local workspace](#local-installation) or a trusted candidate directory. After publication, run the following command from a regular user account on Linux or macOS.
+**Until v0.5.0 is public**, use the [local workspace](#local-installation) or a [verified local build](#updates-and-removal). After publication, run the following command from a regular user account on Linux or macOS.
 
 ```sh
-curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.0rc3/install.sh | sh
+curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.0/install.sh | sh
 ```
 
 The release-specific script selects its own version. Once a stable release is public, the stable URL is `https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.sh`. Review the script before running it if required. You need a POSIX shell, curl, tar, gzip and either sha256sum or shasum. No system Python, Rust, Git or administrator access is needed for the Python tools.
@@ -44,7 +44,7 @@ Replace `design.py` with your own script. Use [Skill management](#use-with-a-cod
 
 ### Updates and removal
 
-Run these commands individually. Upgrades select public stable releases by default. Use `--pre` to include public candidates or `--version v0.5.0rc3` to select a particular managed release. Drafts are unavailable through the public installer.
+Run these commands individually. Upgrades select public stable releases by default. Use `--pre` to include public candidates or `--version v0.5.0` to select a particular managed release. Drafts are unavailable through the public installer.
 
 ```sh
 easyeda-powertoys upgrade --check
@@ -63,7 +63,7 @@ To remove the managed runtime, cached files, version directories and owned comma
 
 The following manual alternative allows selecting individual packages. Python index uploads are paused.
 
-Choose one version from [GitHub Releases](https://github.com/chihosin/easyeda-powertoys/releases). Its notes include commands with exact filenames. For a manual download, save the four wheels, four source distributions, Linux CLI archive and `SHA256SUMS` in an empty directory. GitHub's automatic source archives are separate. Open Bash there and stop if any checksum fails.
+Choose one version from [GitHub Releases](https://github.com/chihosin/easyeda-powertoys/releases). Its notes include commands with exact filenames. For v0.5.0, download all 12 attachments into an empty directory. These include four wheels, four source distributions, the Linux CLI archive, `install.sh`, `constraints.txt` and `SHA256SUMS`. Skip GitHub's automatic source archives. Open Bash there and stop if any checksum fails.
 
 ```sh
 shasum -a 256 -c SHA256SUMS

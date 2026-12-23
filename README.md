@@ -10,10 +10,11 @@
 
 ## Install on Linux or macOS
 
-The following command will work **after the RC3 release is public**. Until then, try [Orbit from source](#quick-start). The installer adds the SDK, Cruncher, KiTherm with solver dependencies and the openEMS adapter under `~/.local`. It manages its own Python. EasyEDA Pro and the native openEMS solver are separate.
+The following command will work **after v0.5.0 is public**. Until then, try [Orbit from source](#quick-start). The installer adds the SDK, Cruncher, KiTherm with solver dependencies and the openEMS adapter under `~/.local`. It manages its own Python. EasyEDA Pro and the native openEMS solver are separate.
 
 ```sh
-curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.0rc3/install.sh | sh
+curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.0/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
 easyeda-powertoys doctor --install
 easyeda-powertoys skill install
 ```

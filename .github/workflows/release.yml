@@ -196,6 +196,7 @@ jobs:
           Install all four Python tools on Linux or macOS in your home directory, including the optional GPL-3.0-or-later thermal package and its solver dependencies.
 
               curl -fsSL https://github.com/$GH_REPO/releases/download/$GITHUB_REF_NAME/install.sh | sh
+              export PATH="\$HOME/.local/bin:\$PATH"
               easyeda-powertoys doctor --install
               easyeda-powertoys skill install
 
