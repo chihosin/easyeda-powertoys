@@ -37,6 +37,11 @@ try {
     if ($LASTEXITCODE -or $state.status -ne 'linked') { throw 'Lost Skill' }
     $draft = & $exe feedback missing | ConvertFrom-Json
     if ($LASTEXITCODE -or $draft.status -ne 'local_draft') { throw 'Missing local draft' }
+    # Ensure cleanup detaches even nested junctions without deleting their targets.
+    $outside = Join-Path $profileDir 'external'
+    New-Item -ItemType Directory -Path $outside | Out-Null
+    New-Item -ItemType File -Path "$outside\keep" | Out-Null
+    New-Item -ItemType Junction -Path "$root\versions\external" -Target $outside | Out-Null
     & $exe uninstall --yes
     if ($LASTEXITCODE) { throw 'Uninstall failed' }
     for ($i = 0; $i -lt 120 -and (Get-ChildItem -Force -LiteralPath (Split-Path $root)); $i++) {
@@ -45,6 +50,7 @@ try {
     if ((Get-ChildItem -Force -LiteralPath (Split-Path $root)) -or (Get-Item -LiteralPath $skill -ErrorAction SilentlyContinue)) {
         throw 'Incomplete removal'
     }
+    if (!(Test-Path -LiteralPath "$outside\keep")) { throw 'External file removed' }
 } finally {
     $env:USERPROFILE = $prior
     $env:Path = $priorPath

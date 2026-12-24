@@ -418,16 +418,28 @@ def _uninstall(root):
     return {"uninstalled": str(root)}
 
 
+def _detach_junctions(folder):
+    # Windows PowerShell 5.1 can mistake directory junctions for mounted volumes
+    # during recursive deletion. Remove just the links, including uv's aliases.
+    with os.scandir(folder) as entries:
+        for entry in entries:
+            if entry.is_junction():
+                os.rmdir(entry.path)
+            elif entry.is_dir(follow_symlinks=False):
+                _detach_junctions(entry.path)
+
+
 def _defer_windows_removal(root):
     import uuid
 
+    _detach_junctions(root)
     marker = root / (".removing-" + uuid.uuid4().hex)
     marker.touch(exist_ok=False)
     script = """
 $ErrorActionPreference = 'Stop'
 Wait-Process -Id $env:EPT_PID -ErrorAction SilentlyContinue
 $root = $env:EPT_ROOT
-$trash = $root + $env:EPT_MARKER
+$trash = Join-Path ([IO.Path]::GetDirectoryName($root)) $env:EPT_TRASH
 for ($i = 0; $i -lt 50; $i++) {
     if (!(Test-Path -LiteralPath (Join-Path $root $env:EPT_MARKER))) { exit 1 }
     try {
@@ -437,7 +449,7 @@ for ($i = 0; $i -lt 50; $i++) {
         Start-Sleep -Milliseconds 200
     }
 }
-if (![IO.Directory]::Exists($trash)) { throw "Close PowerToys and retry uninstall." }
+if (!(Test-Path -LiteralPath (Join-Path $trash $env:EPT_MARKER))) { throw "Close PowerToys and retry uninstall." }
 [IO.Directory]::Delete($trash, $true)
 """
     shell = (
@@ -451,6 +463,7 @@ if (![IO.Directory]::Exists($trash)) { throw "Close PowerToys and retry uninstal
             os.environ,
             EPT_ROOT=str(root),
             EPT_MARKER=marker.name,
+            EPT_TRASH=marker.name[-8:],
             EPT_PID=str(os.getpid()),
         ),
         stdin=subprocess.DEVNULL,
