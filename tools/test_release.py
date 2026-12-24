@@ -56,12 +56,23 @@ class DistributionTests(unittest.TestCase):
     def test_exact_contents(self):
         R.assemble(self.downloads, self.assets)
         native = R.native_archive("linux-x86_64")
-        expected = {"SHA256SUMS", native, "install.sh", "constraints.txt"}
+        expected = {
+            "SHA256SUMS",
+            native,
+            "install.sh",
+            "install.ps1",
+            "constraints.txt",
+        }
         for name, version in R.versions().items():
             expected.update(R.filenames(name, version))
         self.assertEqual({p.name for p in self.assets.iterdir()}, expected)
         self.assertEqual(
             (self.assets / "SHA256SUMS").read_text(), R.checksums(self.assets)
+        )
+        windows = (self.assets / "install.ps1").read_text(encoding="ascii")
+        self.assertIn(f"$Version = '{R.versions()[R.SDK]}'", windows)
+        self.assertIn(
+            (R.ROOT / "src/py/easyeda_powertoys/_manage.py").read_text(), windows
         )
         self.check_native(self.assets / native)
 

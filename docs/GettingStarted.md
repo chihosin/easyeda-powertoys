@@ -42,9 +42,65 @@ easyeda-powertoys python design.py
 
 Replace `design.py` with your own script. Use [Skill management](#use-with-a-coding-agent) to enable an agent. The original `doctor` command still checks the desktop client.
 
+### Windows x64
+
+The v0.5.1 candidate adds `install.ps1`. The published v0.5.0 release only includes `install.sh`. Use Windows PowerShell 5.1 or PowerShell 7, a local NTFS user profile and a regular user account. To test a trusted candidate with all files in the current directory, verify the installer against its release manifest, review it and run the following commands.
+
+```powershell
+.\install.ps1 -FromDir .
+easyeda-powertoys doctor --install
+easyeda-powertoys skill install
+```
+
+The installer adds the suite commands to the current PowerShell session. For future sessions add `%USERPROFILE%\.local\share\easyeda-powertoys\managed\current\commands` to your user PATH and restart the terminal and agent. The installer leaves your permanent PATH and Python registry settings unchanged. The Skill uses an NTFS directory junction under `%USERPROFILE%\.agents\skills`. Commands for updates and removal are the same on all platforms. Select a release that includes `install.ps1`. On Windows, close other PowerToys sessions first. Removal completes after the running launcher exits. Remove any PATH entry you added manually.
+
+**Windows native dependencies.** Install EasyEDA Pro or JLCEDA Pro separately and use `easyeda-powertoys install easyeda` to check discovery. For a custom location pass `--client PATH` before the command. Register an existing solver environment with `easyeda-powertoys install openems --python C:\path\to\python.exe`. The automatic desktop download and solver build below target Linux and macOS.
+
+### Optional native tools
+
+These commands require the v0.5.1 managed installation or later. The v0.5.0 installer provides the Python adapters only. Check `easyeda-powertoys install --help` before using the following commands. Choose just the tools you need.
+
+```sh
+easyeda-powertoys install easyeda
+easyeda-powertoys install openems
+easyeda-powertoys doctor --all
+```
+
+**Desktop client.** The first command checks for an existing Pro CLI. With no client installed it downloads EasyEDA Pro 4.1.128 from the vendor. To install JLCEDA Pro instead, use `easyeda-powertoys install easyeda --edition mainland` on the first run. The installer verifies the platform archive against a pinned SHA-256 digest, checks the macOS app signature and tests the CLI before making it discoverable. It prints the executable path. It leaves existing installations alone. When multiple clients exist, select one with the global `--client /absolute/path` option before each command.
+
+Use a regular desktop account. Linux needs `unzip`, the desktop runtime libraries and a working Chromium sandbox. If the host restricts the sandbox, use an administrator-configured installation. Open the application yourself for first-run consent, activation and mode selection. The installer never changes the editor mode.
+
+**openEMS.** The manager reuses a trusted `openems-python` on PATH or builds openEMS 0.37.0 and CSXCAD 0.7.0 in their own environment. To register another existing interpreter, use `easyeda-powertoys install openems --python /absolute/path/to/python`. The probe loads the solver, CSXCAD, NumPy and h5py. The [openEMS adapter](../packages/easyeda_openems/README.md) uses the registered interpreter for `geometry` and `run`. An explicit `--python` overrides it for one command.
+
+To build from source even with a wrapper on PATH, use `easyeda-powertoys install openems --build` on the first run. The build verifies the downloaded source archives and takes several minutes. Install system prerequisites first.
+
+- On macOS, install the Xcode Command Line Tools and run `brew install cmake boost cgal vtk hdf5`.
+- On Ubuntu 24.04, install `build-essential cmake libboost-all-dev libcgal-dev libvtk9-dev libhdf5-dev libtinyxml-dev`.
+
+**Checks and removal.** `doctor --all` checks the suite, Pro executable and solver bindings. Use `doctor --native-only` separately to test the running desktop bridge. On Linux ARM64 the pinned Gmsh wheel is unavailable. The v0.5.1 installer keeps KiTherm conversion available and warns about unavailable mesh solving. The full check reports this as a problem.
+
+Managed tools live under `~/.local/share/easyeda-powertoys/managed` across Python upgrades and rollbacks. Close the managed desktop or finish solver jobs first. Remove a component before switching its configuration. External applications and interpreters stay in place. Omitting the component from `uninstall --yes` removes the entire suite.
+
+```sh
+easyeda-powertoys uninstall openems --yes
+easyeda-powertoys uninstall easyeda --yes
+```
+
+### Give feedback
+
+With the v0.5.1 Skill, an agent can offer a draft when a capability is missing, a workflow is difficult or a tool fails. You can also generate a local outline yourself.
+
+```sh
+easyeda-powertoys feedback missing
+easyeda-powertoys feedback usability
+easyeda-powertoys feedback bug
+```
+
+These commands only print a template with platform, Python and package versions. They do not inspect the design, collect logs or contact GitHub. The agent should fill in a small synthetic example, show the exact public title and body, then let you approve, edit or skip. Approval applies to one draft. You can also use the [issue forms](https://github.com/chihosin/easyeda-powertoys/issues/new/choose) directly. Keep designs, customer data, paths and credentials private. Report security concerns [privately](../SECURITY.md).
+
 ### Updates and removal
 
-Run these commands individually. Upgrades select public stable releases by default. Use `--pre` to include public candidates or `--version v0.5.0` to select a particular managed release. Drafts are unavailable through the public installer.
+Run these commands individually. Upgrades select public stable releases by default. Use `--pre` to include public candidates or `--version` with a published version to select a particular managed release. Drafts are unavailable through the public installer.
 
 ```sh
 easyeda-powertoys upgrade --check
@@ -63,7 +119,7 @@ To remove the managed runtime, cached files, version directories and owned comma
 
 The following manual alternative allows selecting individual packages. Python index uploads are paused.
 
-Choose one version from [GitHub Releases](https://github.com/chihosin/easyeda-powertoys/releases). Its notes include commands with exact filenames. For v0.5.0, download all 12 attachments into an empty directory. These include four wheels, four source distributions, the Linux CLI archive, `install.sh`, `constraints.txt` and `SHA256SUMS`. Skip GitHub's automatic source archives. Open Bash there and stop if any checksum fails.
+Choose one version from [GitHub Releases](https://github.com/chihosin/easyeda-powertoys/releases). Its notes include commands with exact filenames. Download the attachments into an empty directory. The v0.5.1 candidate has 13 files including four wheels, four source distributions, the Linux CLI archive, `install.sh`, `install.ps1`, `constraints.txt` and `SHA256SUMS`. The public v0.5.0 release has 12 files and omits `install.ps1`. Skip GitHub's automatic source archives. Open Bash there and stop if any checksum fails.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
@@ -166,7 +222,7 @@ easyeda-powertoys skill install
 easyeda-powertoys skill status
 ```
 
-The default Codex target is `~/.agents/skills/easyeda-powertoys`. Use `--agent claude` for `~/.claude/skills` or `--dir /path/to/skills` for another parent directory. The same options work with `skill status` and `skill uninstall`. Existing files, other links and legacy Codex installations under `~/.codex/skills` are protected. Inspect a conflict and move the old Skill aside before retrying.
+The default link is `~/.agents/skills/easyeda-powertoys`. Codex and other agents that scan this shared directory can use the same installation. Use `--agent claude` for `~/.claude/skills` or `--dir /path/to/skills` for another parent directory. The same options work with `skill status` and `skill uninstall`. Existing files, other links and legacy Codex installations under `~/.codex/skills` are protected. Inspect a conflict and move the old Skill aside before retrying.
 
 The directory link keeps references together and follows managed upgrades and rollbacks. For a manual installation it points directly to the installed SDK. Run `easyeda-powertoys skill path` to locate the current SKILL.md.
 

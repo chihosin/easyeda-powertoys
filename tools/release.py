@@ -132,6 +132,11 @@ def installer(output):
         + f'if [ "$#" -eq 0 ]; then set -- --version {label}; fi\n'
         + 'main "$@"\n'
     )
+    windows = (ROOT / "tools/bootstrap.ps1").read_text()
+    (output / "install.ps1").write_text(
+        windows.replace("__RELEASE__", label).replace("__MANAGER__", manager),
+        encoding="ascii",
+    )
     constraints = subprocess.check_output(
         [
             "uv",

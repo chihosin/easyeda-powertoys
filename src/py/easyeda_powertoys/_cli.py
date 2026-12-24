@@ -14,6 +14,7 @@ from typing import Any
 from . import (
     Client,
     EasyEDAError,
+    _feedback,
     _manage,
     board_setup_cli,
     circuit_cli,
@@ -110,6 +111,10 @@ def _parser() -> argparse.ArgumentParser:
         "--out", type=Path, metavar="JSON_FILE", help="Write the snapshot to a file."
     )
 
+    feedback = commands.add_parser(
+        "feedback", help="Print a local GitHub issue draft without sending it."
+    )
+    feedback.add_argument("kind", choices=_feedback.KINDS)
     _manage.register(commands, probes)
     export_cli.register(commands)
     layout_cli.register(commands)
@@ -141,6 +146,8 @@ def _write_snapshot(path: Path, snapshot: dict[str, Any]) -> dict[str, Any]:
 
 
 def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+    if args.command == "feedback":
+        return _feedback.draft(args.kind), 0
     if args.command in ("native-index", "native-display"):
         from .eprj3 import Project
         from .native_cli import native_display, native_index
@@ -160,9 +167,14 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             return native_index(project, board=args.board, net=args.net), 0
         except (TypeError, KeyError, ValueError) as exc:
             raise EasyEDAError("INVALID_PROJECT", str(exc)) from exc
-    if args.command in {"status", "skill", "upgrade", "rollback", "uninstall"} or (
-        args.command == "doctor" and args.install
-    ):
+    if args.command in {
+        "status",
+        "skill",
+        "install",
+        "upgrade",
+        "rollback",
+        "uninstall",
+    } or (args.command == "doctor" and (args.install or args.all)):
         try:
             return _manage.dispatch(args)
         except (ValueError, subprocess.CalledProcessError) as exc:

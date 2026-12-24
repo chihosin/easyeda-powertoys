@@ -1002,3 +1002,29 @@ def test_bad_contact_sampling(case, key, value):
     rf_line(case)["mesh"]["rf"][key] = value
     with pytest.raises(ValueError, match="Invalid RF"):
         model(case)
+
+
+@pytest.mark.parametrize("command", ["geometry", "run"])
+def test_solver_selection(tmp_path, monkeypatch, command):
+    from easyeda_openems import cli
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    calls = []
+    monkeypatch.setattr(cli, "run", lambda case, python, *a, **kw: calls.append(python))
+    args = ["easyeda-openems", command, "--case", "case.json", "--out", "out"]
+    monkeypatch.setattr(sys, "argv", args)
+    root = tmp_path / ".local/share/easyeda-powertoys/managed"
+    folder = root / "openems"
+    folder.mkdir(parents=True)
+    (root / ".powertoys-v1").touch()
+    registered = tmp_path / "venv/bin/python"
+    (folder / "python.json").write_text(json.dumps(str(registered)))
+    with pytest.raises(SystemExit, match="2"):
+        cli.main()
+    assert not calls
+    (folder / ".installed").touch()
+    cli.main()
+    override = tmp_path / "other"
+    monkeypatch.setattr(sys, "argv", [*args, "--python", str(override)])
+    cli.main()
+    assert calls == [registered, override]

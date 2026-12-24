@@ -30,6 +30,13 @@ def main():
     }.items():
         cmd = commands.add_parser(name)
         for key in [*items, "out"]:
+            if key == "python":
+                cmd.add_argument(
+                    "--python",
+                    type=Path,
+                    help="Trusted interpreter. Defaults to the solver registered by easyeda-powertoys install openems.",
+                )
+                continue
             cmd.add_argument(
                 "--" + key, required=True, type=str if key == "board" else Path
             )
@@ -90,6 +97,28 @@ def main():
                 unresolved_drills=len(result["drill_issues"]),
             )
         elif a.command in ("run", "geometry"):
+            if a.python is None:
+                root = Path.home() / ".local/share/easyeda-powertoys/managed"
+                folder = root / "openems"
+                record = folder / "python.json"
+                if (
+                    root.is_symlink()
+                    or not (root / ".powertoys-v1").is_file()
+                    or folder.is_symlink()
+                    or not (folder / ".installed").is_file()
+                    or record.is_symlink()
+                    or any(
+                        getattr(path, "is_junction", lambda: False)()
+                        for path in (root, folder)
+                    )
+                    or not record.is_file()
+                ):
+                    parser.error(
+                        "Pass --python or run easyeda-powertoys install openems"
+                    )
+                a.python = Path(json.loads(record.read_text()))
+                if not a.python.is_absolute():
+                    parser.error("Invalid registered solver path")
             run(
                 a.case,
                 a.python,

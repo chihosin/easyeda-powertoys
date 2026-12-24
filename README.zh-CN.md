@@ -14,7 +14,11 @@ export PATH="$HOME/.local/bin:$PATH"
 easyeda-powertoys doctor --install
 ```
 
-使用 Codex 时，运行 `easyeda-powertoys skill install`，然后新开一个会话。[查看 PATH 设置、升级、回滚和卸载说明](docs/GettingStarted.md#managed-installation)。
+运行 `easyeda-powertoys skill install` 将 Skill 链接到 `~/.agents/skills`，然后在 Codex 或支持此目录的助手中新开一个会话。[查看 PATH 设置、升级、回滚和卸载说明](docs/GettingStarted.md#managed-installation)。
+
+**Windows x64 预览** · v0.5.1 候选版本已加入 [PowerShell 安装脚本](docs/GettingStarted.md#windows-x64)。已发布的 v0.5.0 仅提供 Linux 和 macOS 安装脚本。
+
+**v0.5.1 可选工具** · 使用 `easyeda-powertoys install easyeda` 或 `easyeda-powertoys install openems` [配置专业版客户端和求解器](docs/GettingStarted.md#optional-native-tools)，再运行 `easyeda-powertoys doctor --all` 检查。Windows 需要先单独安装这两个原生工具。
 
 ## 快速上手
 
@@ -78,6 +82,8 @@ STATUS 网络上有一处 45° 分支通过了编辑器的 DRC。PowerToys 检�
 这些数值是稳态仿真预测的器件封装温度，不能直接当作芯片结温或实测结果。可以[查看模型假设](docs/Simcom-A7680C-Shield.md#where-does-the-heat-go)，也可以[在本地运行 Orbit 热仿真示例](docs/Orbit.md#which-part-gets-hottest)。
 
 ## 配合 AI 编程助手使用
+
+v0.5.1 的 Skill 在遇到工具缺失、操作不便或报错时，可以[起草反馈](docs/GettingStarted.md#give-feedback)。你可以先查看标题和正文，再选择公开提交到 GitHub、修改或跳过。
 
 Python SDK 内置了说明设计和验证步骤的 [Skill](src/py/easyeda_powertoys/skills/easyeda-powertoys/SKILL.md)。[配置好编程助手](docs/GettingStarted.md#use-with-a-coding-agent)后，可以先试一次只读检查。
 

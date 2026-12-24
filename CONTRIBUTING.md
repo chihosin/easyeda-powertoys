@@ -9,6 +9,9 @@ Follow the [code of conduct](CODE_OF_CONDUCT.md). Report security issues
 [issue templates](https://github.com/chihosin/easyeda-powertoys/issues/new/choose).
 Include the installed version, command, expected outcome and a sanitized
 example. Explain the units and layer stack for geometric issues.
+The [feedback commands](docs/GettingStarted.md#give-feedback) in v0.5.1
+prepare local drafts for bugs, missing capabilities and usability problems.
+Review the exact text before sharing a public report.
 
 1. Fork the repository, branch from main and follow the
    [local installation](docs/GettingStarted.md#local-installation). Keep each pull request

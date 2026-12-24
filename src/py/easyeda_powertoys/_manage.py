@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -24,6 +25,8 @@ WHEELS = {
 }
 COMMANDS = (*WHEELS, "ecr")
 VERSION = r"(\d+)\.(\d+)\.(\d+)(?:rc(\d+))?"
+WINDOWS = sys.platform == "win32"
+UV = "uv.exe" if WINDOWS else "uv"
 AGENTS = {"codex": ".agents/skills", "claude": ".claude/skills"}
 
 
@@ -31,51 +34,99 @@ def _root():
     return Path.home() / ".local/share" / NAME / "managed"
 
 
+def _executable(env, name):
+    return env / "Scripts" / f"{name}.exe" if WINDOWS else env / "bin" / name
+
+
+def _junction(path):
+    return WINDOWS and getattr(path, "is_junction", lambda: False)()
+
+
+def _redirected(path):
+    return path.is_symlink() or _junction(path)
+
+
 def _owned(root):
-    return not root.is_symlink() and (root / ".powertoys-v1").is_file()
+    return not _redirected(root) and (root / ".powertoys-v1").is_file()
 
 
 def _active(root):
     return (
         _owned(root)
-        and (root / "current").is_symlink()
+        and _redirected(root / "current")
         and (root / "current").resolve() == Path(sys.prefix).resolve()
     )
 
 
 def _target(path):
+    if _junction(path):
+        return Path(os.readlink(path).removeprefix("\\\\?\\"))
     return path.readlink() if path.is_symlink() else None
+
+
+def _make_link(path, source):
+    if WINDOWS:
+        # NTFS directory junctions work without Developer Mode.
+        import _winapi
+
+        _winapi.CreateJunction(str(source), str(path))
+    else:
+        path.symlink_to(source)
+
+
+def _unlink(path):
+    if _junction(path):
+        path.rmdir()
+    else:
+        path.unlink()
 
 
 def _link(path, source):
     if _target(path) == source:
         return False
-    if path.exists() or path.is_symlink():
+    if path.exists() or _redirected(path):
         raise ValueError(f"Existing path left untouched: {path}")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.symlink_to(source)
+    _make_link(path, source)
     return True
 
 
 def _replace(path, source):
-    if path.exists() and not path.is_symlink():
+    if path.exists() and not _redirected(path):
         raise ValueError(f"Expected a managed link at {path}")
     with tempfile.TemporaryDirectory(dir=path.parent) as temp:
         link = Path(temp) / "link"
-        link.symlink_to(source)
-        link.replace(path)
+        _make_link(link, source)
+        if WINDOWS and _junction(path):
+            # Windows cannot replace a directory in one rename.
+            old = path.rename(Path(temp) / "old")
+            try:
+                link.rename(path)
+            except BaseException:
+                old.rename(path)
+                raise
+        else:
+            link.replace(path)
 
 
 @contextmanager
 def _lock(root):
-    import fcntl
+    with (root / ".powertoys-v1").open("r+b") as lock:
+        if WINDOWS:
+            import msvcrt
 
-    with (root / ".powertoys-v1").open() as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         yield
 
 
 def _commands(root):
+    if WINDOWS:
+        # The Windows PATH points directly at current/commands.
+        return
     for name in COMMANDS:
         yield Path.home() / ".local/bin" / name, root / "current/bin" / name
 
@@ -94,7 +145,7 @@ def _skill(args, root, managed):
     path = folder.expanduser().absolute() / NAME
     source = root / "current/skill" if managed else skill_path().parent
     linked = _target(path) == source
-    exists = path.exists() or path.is_symlink()
+    exists = path.exists() or _redirected(path)
     if args.action == "status":
         state = "linked" if linked else "conflict" if exists else "absent"
         return {"path": str(path), "status": state, "target": str(_target(path) or "")}
@@ -104,7 +155,7 @@ def _skill(args, root, managed):
     if args.action == "install":
         legacy = Path.home() / ".codex/skills" / NAME
         if path == Path.home() / AGENTS["codex"] / NAME and (
-            legacy.is_symlink() or legacy.exists()
+            _redirected(legacy) or legacy.exists()
         ):
             raise ValueError(f"Review existing Codex Skill at {legacy} before linking")
         _link(path, source)
@@ -112,7 +163,7 @@ def _skill(args, root, managed):
             paths.add(str(path))
     else:
         if linked:
-            path.unlink()
+            _unlink(path)
         elif exists:
             raise ValueError(f"Unrelated Skill left untouched: {path}")
         if managed:
@@ -161,6 +212,11 @@ def _read(folder, label, name):
         return response.read()
 
 
+def _linux_arm():
+    # The pinned Gmsh distribution does not publish Linux ARM64 wheels.
+    return sys.platform == "linux" and platform.machine() in {"aarch64", "arm64"}
+
+
 def _plan(args):
     label = args.version.removeprefix("v") if args.version else None
     if args.version is not None:
@@ -179,12 +235,16 @@ def _plan(args):
         matches = [n for n in hashes if re.fullmatch(pattern, n)]
         if len(matches) != 1:
             raise ValueError(f"Expected one wheel for {package}")
-        selected[matches[0]] = extra
+        selected[matches[0]] = (
+            "" if package == "easyeda-kitherm" and _linux_arm() else extra
+        )
         if package in (NAME, "easyeda-cruncher"):
             actual = matches[0].split("-")[1]
             if label and label != actual:
                 raise ValueError(f"Version mismatch for {package}")
             label = actual
+    if WINDOWS and "install.ps1" not in hashes:
+        raise ValueError("This release predates managed Windows installs.")
     if "constraints.txt" not in hashes:
         raise ValueError("This release predates managed installs. Use RC3 or newer.")
     return label, selected, hashes
@@ -196,9 +256,13 @@ def _run(*command):
 
 
 def _verify(env, uv):
-    python = env / "bin/python"
-    for name in COMMANDS:
-        if not os.access(env / "bin" / name, os.X_OK):
+    python = _executable(env, "python")
+    commands = {
+        name: env / "commands" / f"{name}.exe" if WINDOWS else _executable(env, name)
+        for name in COMMANDS
+    }
+    for name, path in commands.items():
+        if not os.access(path, os.X_OK):
             raise ValueError(f"Missing command {name}")
     _run(uv, "pip", "check", "--python", python)
     _run(
@@ -207,7 +271,11 @@ def _verify(env, uv):
         "-c",
         "import easyeda_powertoys, easyeda_cruncher, easyeda_kitherm, easyeda_openems, shapely, PIL, scipy, gerbonara, fontTools, openpyxl",
     )
-    info = json.loads(subprocess.check_output([env / "bin" / NAME, "status"]))
+    info = json.loads(
+        subprocess.check_output(
+            [commands[NAME], "status"], env=dict(os.environ, PYTHONIOENCODING="utf-8")
+        )
+    )
     packages = info["packages"]
     if (
         packages[NAME] != env.name
@@ -215,9 +283,9 @@ def _verify(env, uv):
         or any(not packages.get(name) for name in WHEELS)
     ):
         raise ValueError("Installed package metadata does not match the candidate")
-    subprocess.check_output([env / "bin/ecr", "version"])
-    subprocess.check_output([env / "bin/easyeda-openems", "--help"])
-    subprocess.check_output([env / "bin/easyeda-kitherm", "--help"])
+    subprocess.check_output([commands["ecr"], "version"])
+    subprocess.check_output([commands["easyeda-openems"], "--help"])
+    subprocess.check_output([commands["easyeda-kitherm"], "--help"])
     if not (env / "skill/SKILL.md").is_file():
         raise ValueError("Missing bundled Skill")
 
@@ -234,7 +302,7 @@ def _build(root, uv, label, args, selected, hashes):
                     raise ValueError(f"Checksum mismatch for {name}")
                 (local / name).write_bytes(data)
             _run(uv, "venv", "--no-project", "--python", sys._base_executable, env)
-            python = env / "bin/python"
+            python = _executable(env, "python")
             _run(
                 uv,
                 "pip",
@@ -243,6 +311,7 @@ def _build(root, uv, label, args, selected, hashes):
                 python,
                 "--constraint",
                 local / "constraints.txt",
+                *(["scipy"] if _linux_arm() else []),
                 *(str(local / name) + extra for name, extra in selected.items()),
             )
             skill = subprocess.check_output(
@@ -250,11 +319,17 @@ def _build(root, uv, label, args, selected, hashes):
                     python,
                     "-IB",
                     "-c",
-                    "from easyeda_powertoys import skill_path; print(skill_path().parent)",
+                    "import sys; from easyeda_powertoys import skill_path; sys.stdout.buffer.write(str(skill_path().parent).encode())",
                 ],
-                text=True,
+                encoding="utf-8",
             ).strip()
-            (env / "skill").symlink_to(skill)
+            _make_link(env / "skill", Path(skill))
+            if WINDOWS:
+                # Only publish suite launchers. Keep python.exe off the user's PATH.
+                commands = env / "commands"
+                commands.mkdir()
+                for name in COMMANDS:
+                    shutil.copy2(_executable(env, name), commands)
             (env / "SHA256SUMS").write_text(json.dumps(hashes, sort_keys=True))
             _verify(env, uv)
     except BaseException:
@@ -267,7 +342,7 @@ def _version_at(root, link):
     path = _target(root / link)
     if path is None:
         return None
-    if path.parent != root / "versions" or path.is_symlink() or not path.is_dir():
+    if path.parent != root / "versions" or _redirected(path) or not path.is_dir():
         raise ValueError(f"Invalid managed link: {link}")
     _order(path.name)
     return path
@@ -300,28 +375,30 @@ def _install(root, uv, args):
             "available": label,
             "newer": newer,
         }
-    if (root / "versions").is_symlink():
+    if _redirected(root / "versions"):
         raise ValueError("The managed versions directory cannot be a symlink")
     env = root / "versions" / label
     if env.exists():
-        if env.is_symlink() or json.loads((env / "SHA256SUMS").read_text()) != hashes:
+        if _redirected(env) or json.loads((env / "SHA256SUMS").read_text()) != hashes:
             raise ValueError(f"Version {label} already exists with different files")
         _verify(env, uv)
     else:
         env = _build(root, uv, label, args, selected, hashes)
-    if uv != root / "uv":
+    if uv != root / UV:
         with tempfile.TemporaryDirectory(dir=root) as stage:
-            copy = Path(stage) / "uv"
+            copy = Path(stage) / UV
             shutil.copy2(uv, copy)
-            copy.replace(root / "uv")
+            copy.replace(root / UV)
     result = _switch(root, env, current)
     if subprocess.run(
-        [env / "bin/python", "-IB", "-c", "import gmsh"],
+        [_executable(env, "python"), "-IB", "-c", "import gmsh"],
         check=False,
         capture_output=True,
     ).returncode:
         result["warning"] = (
-            "Gmsh is unavailable. Run easyeda-powertoys doctor --install."
+            "Linux ARM64 has no pinned Gmsh wheel. KiTherm mesh solving is unavailable."
+            if _linux_arm()
+            else "Gmsh is unavailable. Run easyeda-powertoys doctor --install."
         )
     return result
 
@@ -329,18 +406,61 @@ def _install(root, uv, args):
 def _uninstall(root):
     for path, source in _commands(root):
         if _target(path) == source:
-            path.unlink()
+            _unlink(path)
     for name in _skills(root):
         path = Path(name)
         if path.name == NAME and _target(path) == root / "current/skill":
-            path.unlink()
+            _unlink(path)
+    if WINDOWS:
+        # Python and the calling launcher remain locked until this command exits.
+        return _defer_windows_removal(root)
     shutil.rmtree(root)
     return {"uninstalled": str(root)}
 
 
+def _defer_windows_removal(root):
+    import uuid
+
+    marker = root / (".removing-" + uuid.uuid4().hex)
+    marker.touch(exist_ok=False)
+    script = """
+$ErrorActionPreference = 'Stop'
+Wait-Process -Id $env:EPT_PID -ErrorAction SilentlyContinue
+$root = $env:EPT_ROOT
+$trash = $root + $env:EPT_MARKER
+for ($i = 0; $i -lt 50; $i++) {
+    if (!(Test-Path -LiteralPath (Join-Path $root $env:EPT_MARKER))) { exit 1 }
+    try {
+        [IO.Directory]::Move($root, $trash)
+        break
+    } catch {
+        Start-Sleep -Milliseconds 200
+    }
+}
+if (![IO.Directory]::Exists($trash)) { throw "Close PowerToys and retry uninstall." }
+[IO.Directory]::Delete($trash, $true)
+"""
+    shell = (
+        Path(os.environ["SystemRoot"])
+        / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    )
+    subprocess.Popen(
+        [shell, "-NoProfile", "-NonInteractive", "-Command", script],
+        cwd=Path.home(),
+        env=dict(
+            os.environ,
+            EPT_ROOT=str(root),
+            EPT_MARKER=marker.name,
+            EPT_PID=str(os.getpid()),
+        ),
+        stdin=subprocess.DEVNULL,
+    )
+    return {"removal_pending": str(root)}
+
+
 def _options(parser):
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--version", help="Select a release, for example v0.5.0.")
+    source.add_argument("--version", help="Select a release, for example v0.5.1.")
     source.add_argument(
         "--pre", action="store_true", help="Include public release candidates."
     )
@@ -358,6 +478,29 @@ def register(commands, probes):
         action="store_true",
         help="Check the Python tools without probing Pro.",
     )
+    probes.add_argument(
+        "--all",
+        action="store_true",
+        help="Check the Python suite, Pro CLI and solver bindings without opening a project.",
+    )
+    install = commands.add_parser("install", help="Set up optional native tools.")
+    tools = install.add_subparsers(dest="component", required=True)
+    pro = tools.add_parser("easyeda", help="Reuse Pro or install the desktop client.")
+    pro.add_argument(
+        "--edition",
+        choices=("international", "mainland"),
+        help="Use an existing client if present. New installs default to international.",
+    )
+    solver = tools.add_parser(
+        "openems", help="Register openems-python or build a private solver."
+    )
+    choice = solver.add_mutually_exclusive_group()
+    choice.add_argument(
+        "--python", type=Path, help="Register an existing trusted solver interpreter."
+    )
+    choice.add_argument(
+        "--build", action="store_true", help="Build even if openems-python is on PATH."
+    )
     for command, help_text in (
         ("status", "Show package versions and installation paths."),
         ("upgrade", "Check or install a release."),
@@ -369,6 +512,12 @@ def register(commands, probes):
         if command == "upgrade":
             _options(p)
         if command == "uninstall":
+            p.add_argument(
+                "component",
+                nargs="?",
+                choices=("easyeda", "openems"),
+                help="Remove just this optional tool. Omit to remove the entire suite.",
+            )
             p.add_argument("--yes", action="store_true", help="Confirm removal.")
     skill = commands.add_parser("skill", help="Manage the bundled Skill.")
     actions = skill.add_subparsers(dest="action", required=True)
@@ -376,7 +525,11 @@ def register(commands, probes):
     for name in ("install", "status", "uninstall"):
         p = actions.add_parser(name)
         target = p.add_mutually_exclusive_group()
-        target.add_argument("--agent", choices=AGENTS)
+        target.add_argument(
+            "--agent",
+            choices=AGENTS,
+            help="Default: ~/.agents/skills (shared with Codex).",
+        )
         target.add_argument("--dir", type=Path, help="Custom skills parent directory.")
 
 
@@ -405,41 +558,60 @@ def dispatch(args):
         result = _status(root, managed)
         problems = [f"Missing {k}" for k, v in result["packages"].items() if v is None]
         if managed:
-            _verify(Path(sys.prefix), root / "uv")
+            _verify(Path(sys.prefix).resolve(), root / UV)
         try:
             import gmsh  # noqa: F401
         except (ImportError, OSError) as error:
-            problems.append(
-                f"Gmsh unavailable ({error}). On Ubuntu install libglu1-mesa libgl1 libxcursor1 libxft2 libxinerama1 libgomp1."
-            )
+            if _linux_arm():
+                result["warning"] = (
+                    "KiTherm mesh solving requires Gmsh, unavailable from the pinned wheels on Linux ARM64."
+                )
+                if args.all:
+                    problems.append(result["warning"])
+            else:
+                problems.append(
+                    f"Gmsh unavailable ({error}). On Ubuntu install libglu1-mesa libgl1 libxcursor1 libxft2 libxinerama1 libgomp1."
+                )
+        if args.all:
+            from ._optional import check_all
+
+            result["tools"] = check_all(root, args.client, problems)
         return {**result, "problems": problems}, int(bool(problems))
     if args.command == "skill" and (not managed or args.action in ("path", "status")):
         return _skill(args, root, managed), 0
     if not managed:
         raise ValueError(
-            "Use the managed installation from install.sh for this command."
+            "Use the managed installer (install.sh or install.ps1) for this command."
         )
     with _lock(root):
         if not _active(root):
             raise ValueError("Installation changed. Run the command again.")
         if args.command == "skill":
             return _skill(args, root, True), 0
+        if args.command == "install":
+            from ._optional import install
+
+            return install(root, args), 0
         if args.command == "upgrade":
-            return _install(root, root / "uv", args), 0
+            return _install(root, root / UV, args), 0
         if args.command == "rollback":
             previous = _version_at(root, "previous")
             if previous is None:
                 raise ValueError("No previous installation")
-            _verify(previous, root / "uv")
+            _verify(previous, root / UV)
             return _switch(root, previous, _version_at(root, "current")), 0
         if args.command != "uninstall" or not args.yes:
             raise ValueError("Confirm removal with uninstall --yes")
+        if args.component:
+            from ._optional import remove
+
+            return remove(root, args.component), 0
         return _uninstall(root), 0
 
 
 if __name__ == "__main__":
     root, uv = map(Path, sys.argv[1:3])
-    parser = argparse.ArgumentParser(prog="install.sh")
+    parser = argparse.ArgumentParser(prog="install.ps1" if WINDOWS else "install.sh")
     _options(parser)
     args = parser.parse_args(sys.argv[3:])
     try:
@@ -449,7 +621,11 @@ if __name__ == "__main__":
             result = _install(root, uv, args)
         print(json.dumps(result, indent=2))
         if not args.check:
-            if str(Path.home() / ".local/bin") not in os.get_exec_path():
+            if WINDOWS:
+                print(
+                    f"For future terminals, add this directory to your user PATH: {root / 'current/commands'}"
+                )
+            elif str(Path.home() / ".local/bin") not in os.get_exec_path():
                 print('Add to your shell profile: export PATH="$HOME/.local/bin:$PATH"')
             print("Run easyeda-powertoys skill install to enable the Agent Skill.")
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:

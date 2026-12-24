@@ -1,0 +1,52 @@
+# Run in a new PowerShell process with a trusted local release directory.
+param([Parameter(Mandatory=$true)][string]$FromDir)
+
+$ErrorActionPreference = 'Stop'
+$dist = (Get-Item -LiteralPath $FromDir).FullName
+$files = @{}
+foreach ($line in (Get-Content -LiteralPath (Join-Path $dist 'SHA256SUMS'))) {
+    if ($line -cnotmatch '^([a-f0-9]{64})  ([a-zA-Z0-9_.-]+)$') { throw 'Invalid checksum manifest' }
+    $file = $Matches[2]
+    if ($files.ContainsKey($file) -or (Get-FileHash -LiteralPath (Join-Path $dist $file)).Hash -ne $Matches[1]) {
+        throw "Bad digest for $file"
+    }
+    $files[$file] = $true
+}
+if (!$files.ContainsKey('install.ps1')) { throw 'Missing Windows installer checksum' }
+
+$profileDir = Join-Path ([IO.Path]::GetTempPath()) ("EPT " + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $profileDir | Out-Null
+$prior = $env:USERPROFILE
+$priorPath = $env:Path
+try {
+    $env:USERPROFILE = $profileDir
+    $root = Join-Path $profileDir '.local\share\easyeda-powertoys\managed'
+    $skill = Join-Path $profileDir '.agents\skills\easyeda-powertoys'
+    & (Join-Path $dist 'install.ps1') -FromDir $dist
+    $exe = (Get-Command easyeda-powertoys -CommandType Application).Source
+    if (!$exe.StartsWith("$root\")) { throw 'Unexpected command location' }
+    $doctor = & $exe doctor --install | ConvertFrom-Json
+    if ($LASTEXITCODE -or !$doctor.managed -or $doctor.problems) { throw 'Managed doctor failed' }
+    & $exe python -c 'import easyeda_powertoys, easyeda_cruncher, easyeda_kitherm, easyeda_openems, gmsh'
+    if ($LASTEXITCODE) { throw 'Python imports failed' }
+    & $exe skill install
+    if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$skill\SKILL.md")) { throw 'Missing Skill' }
+    & $exe upgrade --from-dir $dist
+    if ($LASTEXITCODE) { throw 'Candidate reinstallation failed' }
+    $state = & $exe skill status | ConvertFrom-Json
+    if ($LASTEXITCODE -or $state.status -ne 'linked') { throw 'Lost Skill' }
+    $draft = & $exe feedback missing | ConvertFrom-Json
+    if ($LASTEXITCODE -or $draft.status -ne 'local_draft') { throw 'Missing local draft' }
+    & $exe uninstall --yes
+    if ($LASTEXITCODE) { throw 'Uninstall failed' }
+    for ($i = 0; $i -lt 120 -and (Get-ChildItem -Force -LiteralPath (Split-Path $root)); $i++) {
+        Start-Sleep -Milliseconds 250
+    }
+    if ((Get-ChildItem -Force -LiteralPath (Split-Path $root)) -or (Get-Item -LiteralPath $skill -ErrorAction SilentlyContinue)) {
+        throw 'Incomplete removal'
+    }
+} finally {
+    $env:USERPROFILE = $prior
+    $env:Path = $priorPath
+    [IO.Directory]::Delete($profileDir, $true)
+}

@@ -14,7 +14,11 @@ export PATH="$HOME/.local/bin:$PATH"
 easyeda-powertoys doctor --install
 ```
 
-For Codex, run `easyeda-powertoys skill install` and start a new session. [Manage versions, set PATH or remove the tools](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#managed-installation).
+Run `easyeda-powertoys skill install` to link the Skill under `~/.agents/skills` for Codex and other compatible agents. Start a new session. [Manage versions, set PATH or remove the tools](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#managed-installation).
+
+**Windows x64 preview** · The v0.5.1 candidate adds a [PowerShell installer](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#windows-x64). The public v0.5.0 installer supports Linux and macOS.
+
+**Optional tools in v0.5.1** · [Set up EasyEDA Pro and openEMS](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#optional-native-tools) with `easyeda-powertoys install easyeda` or `easyeda-powertoys install openems`. Run `easyeda-powertoys doctor --all` to check both. Windows uses existing native installations.
 
 ## Quick start
 
@@ -73,6 +77,8 @@ The antenna pads are open in this simulation. [Inspect the feed and four-port US
 The values are simulated package temperatures under sustained transmission. [Review the assumptions](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Simcom-A7680C-Shield.md#where-does-the-heat-go) or [run a thermal example locally](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Orbit.md#which-part-gets-hottest).
 
 ## Work with a coding agent
+
+The v0.5.1 Skill can [draft feedback](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#give-feedback) about missing tools, confusing steps or errors. Review the title and body, then choose to submit publicly, edit or skip.
 
 The Python SDK includes a [Skill](https://github.com/chihosin/easyeda-powertoys/blob/main/src/py/easyeda_powertoys/skills/easyeda-powertoys/SKILL.md) with design and verification instructions. [Connect it to your agent](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#use-with-a-coding-agent), then try a read-only review.
 

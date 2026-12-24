@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.5.1 (unreleased)
+
+This update pairs the SDK and Cruncher `0.5.1` with KiTherm and the openEMS
+adapter `0.1.1`. All three add-ons retain the SDK range `>=0.5.0,<0.6`.
+Use the matching set for managed solver selection. The standalone Linux CLI
+stays at `0.5.0-dev.1`.
+
+- Add a [Windows x64 PowerShell installer](docs/GettingStarted.md#windows-x64) for the Python suite, shared Skill, upgrades, rollback and removal. Windows uses separately installed Pro and openEMS runtimes.
+- Generate [local issue drafts](docs/GettingStarted.md#give-feedback) for errors, missing tools and usability problems. The bundled Skill asks for approval of the exact text before publishing to GitHub.
+- [Install optional native tools](docs/GettingStarted.md#optional-native-tools) with `easyeda-powertoys install openems` or `easyeda-powertoys install easyeda`. Check availability with `doctor --all`. Remove either managed component independently.
+- Allow managed installation on Linux ARM64 without the unavailable Gmsh wheel. KiTherm conversion works there, with a warning for mesh solving.
+
 ## [v0.5.0](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.0) — 2026-12-23
 
 This first stable release brings board design, inspection and simulation

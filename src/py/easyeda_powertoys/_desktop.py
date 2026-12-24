@@ -30,7 +30,13 @@ _MIN_VERSION = (4, 1, 70)
 
 
 def installed_clients() -> list[Path]:
+    from ._manage import _owned, _redirected, _root
+
     candidates = [Path(found) for name in _COMMANDS if (found := shutil.which(name))]
+    root = _root()
+    managed = root / "easyeda"
+    if _owned(root) and not _redirected(managed) and (managed / ".installed").is_file():
+        candidates.append(managed / "client")
     if sys.platform == "darwin":
         for root in (Path("/Applications"), Path.home() / "Applications"):
             for bundle in root.glob("*.app"):
@@ -54,7 +60,8 @@ def installed_clients() -> list[Path]:
                         directory / folder / f"{name}.exe" for folder in (name, product)
                     )
     elif sys.platform.startswith("linux"):
-        candidates.extend(Path("/opt") / name / name for name in _COMMANDS)
+        for base in (Path("/opt"), Path("/opt/apps")):
+            candidates.extend(base / name / name for name in _COMMANDS)
 
     found = sorted(
         {
@@ -112,6 +119,12 @@ class Desktop:
         help_result = self._run("--help", timeout=15)
         self.help = help_result.stdout
         if help_result.returncode != 0 or not (match := _BANNER.search(self.help)):
+            if sys.platform == "linux" and "sandbox" in help_result.stderr.lower():
+                raise EasyEDAError(
+                    "CLIENT_SANDBOX_UNAVAILABLE",
+                    "Pro could not start its Chromium sandbox. Use a Linux desktop with "
+                    "working user namespaces or an administrator-configured Pro installation.",
+                )
             raise EasyEDAError(
                 "INVALID_CLIENT", f"Expected a desktop Pro CLI at {self.path}."
             )

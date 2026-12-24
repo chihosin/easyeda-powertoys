@@ -24,14 +24,19 @@ covers the managed installer and the individual wheels.
 ## Installer checks
 
 Assembly embeds the SDK [manager](src/py/easyeda_powertoys/_manage.py) in the
-[shell bootstrap](tools/bootstrap.sh). The bootstrap pins uv by version and
-platform digest. Review both when changing uv. The release script selects its
+[shell bootstrap](tools/bootstrap.sh) and [PowerShell bootstrap](tools/bootstrap.ps1).
+Both pin uv by version and platform digest. Review both when changing uv. The release script selects its
 own SDK version. Verify that the four wheels, Linux archive, four source
-archives, installer and constraints match the eleven digests. Check the
+archives, both installers and constraints match the twelve digests. Check the
 [installation guide](docs/GettingStarted.md#managed-installation) on Linux
-and macOS with isolated home directories before release. Keep the quick starts on
-`releases/latest/download/install.sh` and pin the installer in each release's notes.
-After publishing a stable release, download both URLs without credentials.
+and macOS with isolated home directories before release. For Windows x64,
+run the manual [Windows installer workflow](.github/workflows/windows.yml)
+on the same commit with the numeric ID of a successful Release rehearsal.
+It downloads the exact candidate and [tests it](tools/verify-managed.ps1)
+in temporary profiles with Windows PowerShell 5.1 and PowerShell 7.
+Keep the quick starts on the latest stable assets and pin both installers
+in each release's notes.
+After publishing a stable release, download each pinned and latest URL without credentials.
 Compare the scripts with the verified draft and test the quick start in a
 fresh home directory. For a prerelease, verify that the latest URL still
 serves the previous stable installer.
@@ -120,7 +125,7 @@ the diff of every script used by the tag before authorizing a release.
 1. CI runs [qualification](tools/qualify.sh) and the additional Rust copper
    tests on Linux. [Packaging](tools/package.sh) reuses the qualified
    archives. Twine checks all eight Python files. The candidate job
-   verifies the complete file lists and SHA-256 digests, adds the self-contained `install.sh` and
+   verifies the complete file lists and SHA-256 digests, adds the self-contained `install.sh`, `install.ps1` and
    `constraints.txt` to the nine distributions and writes `SHA256SUMS`.
    It tests [manual installation](tools/verify-install.sh) and the
    [managed installation](tools/verify-managed.sh) with an isolated HOME.
@@ -129,7 +134,7 @@ the diff of every script used by the tag before authorizing a release.
    It uses [gh release create](https://cli.github.com/manual/gh_release_create)
    with `--verify-tag --draft`. Candidate tags also set `--prerelease`.
 3. Open the draft in [Releases](https://github.com/chihosin/easyeda-powertoys/releases).
-   Compare all twelve attachments against the candidate, including the Linux
+   Compare all thirteen attachments against the candidate, including the Linux
    CLI archive and the matching thermal source archive. Check that the
    generated install commands use the attached wheels. The Linux CLI is
    unsigned. No external solver binaries are included.

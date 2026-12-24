@@ -193,14 +193,20 @@ jobs:
           cat > "$RUNNER_TEMP/notes.md" <<EOF
           [Installation and examples](https://github.com/$GH_REPO/blob/$COMMIT/docs/GettingStarted.md#install-from-github-releases) · [Changelog](https://github.com/$GH_REPO/blob/$COMMIT/CHANGELOG.md)
 
-          Install all four Python tools on Linux or macOS in your home directory, including the optional GPL-3.0-or-later thermal package and its solver dependencies.
+          Install all four Python tools on Linux or macOS in your home directory, including the GPL-3.0-or-later thermal package. Linux ARM64 supports thermal conversion only because the pinned Gmsh wheel is unavailable.
 
               curl -fsSL https://github.com/$GH_REPO/releases/download/$GITHUB_REF_NAME/install.sh | sh
               export PATH="\$HOME/.local/bin:\$PATH"
               easyeda-powertoys doctor --install
               easyeda-powertoys skill install
 
-          See [managed installation](https://github.com/$GH_REPO/blob/$COMMIT/docs/GettingStarted.md#managed-installation) for PATH, upgrades and removal. EasyEDA Pro and the native openEMS solver are separate.
+          On Windows x64, run the PowerShell installer in a regular user session.
+
+              irm https://github.com/$GH_REPO/releases/download/$GITHUB_REF_NAME/install.ps1 | iex
+              easyeda-powertoys doctor --install
+              easyeda-powertoys skill install
+
+          See [managed installation](https://github.com/$GH_REPO/blob/$COMMIT/docs/GettingStarted.md#managed-installation) for PATH, upgrades and removal. See [optional tools](https://github.com/$GH_REPO/blob/$COMMIT/docs/GettingStarted.md#optional-native-tools) for EasyEDA Pro and the native openEMS solver. Windows uses existing native installations.
 
           For a manual installation, download this release into a fresh directory and check the files (Bash, GitHub CLI and uv).
 
@@ -218,7 +224,7 @@ jobs:
 
               uv pip install './${thermal[0]}[solver]'
 
-          Optionally add the experimental openEMS adapter. Install the native solver separately.
+          Optionally add the experimental openEMS adapter. Manual wheel installations require a separate native solver.
 
               uv pip install './${em[0]}'
 
@@ -228,4 +234,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes \
             --title "EasyEDA PowerToys $GITHUB_REF_NAME" "${flags[@]}" \
             --notes-file "$RUNNER_TEMP/notes.md" \
-            ./*.whl ./*.tar.gz install.sh constraints.txt SHA256SUMS
+            ./*.whl ./*.tar.gz install.sh install.ps1 constraints.txt SHA256SUMS
