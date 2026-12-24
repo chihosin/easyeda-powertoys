@@ -1,6 +1,8 @@
 # EasyEDA PowerToys documentation
 
-[Project home](../README.md) · [Installation](GettingStarted.md) · [Examples](../examples/README.md) · [Contributing](../CONTRIBUTING.md)
+[Project home](../README.md) · [Linux and macOS](GettingStarted.md#linux-and-macos) · [Windows x64](GettingStarted.md#windows-x64) · [Examples](../examples/README.md) · [Contributing](../CONTRIBUTING.md)
+
+[Upgrade or remove the tools](GettingStarted.md#updates-and-removal) · [Set up EasyEDA Pro and openEMS](GettingStarted.md#optional-native-tools) · [Give feedback](GettingStarted.md#give-feedback)
 
 ## Start with a result
 

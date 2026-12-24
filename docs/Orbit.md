@@ -8,14 +8,16 @@ Orbit is a synthetic two-layer board, 40.64 mm across. Each of the 24 channels r
 
 ## Inspect the copper
 
-Run the [quick start](../README.md#quick-start) first. Keep the same Bash session so that `OUT` points to the temporary directory. Open the SVG files in a browser and zoom in.
+Run the [quick start](../README.md#quick-start) first. Keep the terminal open so that `$OUT` points to the temporary directory. Open the SVG files in a browser and zoom in.
 
 - **copper.svg** shows top copper in orange and bottom copper in blue. Follow one orange trace out to the edge. The hole at the end connects to the blue ring.
 - **board.svg** adds solder mask and silkscreen. Find R6 and R7 next to the upper-right mounting hole.
 
 The script reads the saved records through the SDK, renders the layers and checks copper connectivity. It should report 73 pads, 152 track segments, 33 vias, zero shorts, zero disconnected nets and zero open ends. These checks cover the saved geometry. They cannot establish that a schematic matches or that a factory can build the design.
 
-The [managed installation](GettingStarted.md#managed-installation) includes Cruncher and the thermal solver dependencies used below. Run each export once with a fresh destination.
+The [managed installation](GettingStarted.md#managed-installation) includes Cruncher. Linux ARM64 supports the drawing and fabrication steps but lacks the Gmsh wheel needed for mesh solving. Run each export once with a fresh destination.
+
+The following commands use Bash. In PowerShell set `$MANIFEST = "$OUT\orbit\source\orbit.eprj3"` instead of the first assignment and enter each multi-line command on a single line without the trailing backslashes.
 
 ```sh
 MANIFEST="$OUT/orbit/source/orbit.eprj3"

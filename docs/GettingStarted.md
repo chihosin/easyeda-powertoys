@@ -21,44 +21,42 @@ Choose a starting point.
 
 ## Managed installation
 
-Run this command as a regular user on Linux or macOS to install the [latest stable release](https://github.com/chihosin/easyeda-powertoys/releases/latest).
+Choose [Linux or macOS](#linux-and-macos) or [Windows x64](#windows-x64). If you already installed v0.5.0 with the script, run `easyeda-powertoys upgrade` and restart your agent session.
+
+Both installers run as a regular user. They verify a pinned uv archive, download a private Python 3.12 runtime and check all four wheels and the dependency constraints against the release's `SHA256SUMS`. The suite includes the MIT SDK, Cruncher and openEMS adapter plus [KiTherm under GPL-3.0-or-later](../packages/easyeda_kitherm/NOTICE.md). It includes thermal solver dependencies except on Linux ARM64, where KiTherm supports conversion only. [The Pro client and native openEMS solver](#optional-native-tools) and the [standalone Rust CLI](#standalone-executable) are separate.
+
+After installation, run `easyeda-powertoys status` to check package versions. Run your scripts with `easyeda-powertoys python design.py` to use the managed interpreter. To enable a [coding agent](#use-with-a-coding-agent), run `easyeda-powertoys skill install` and open a new session.
+
+### Linux and macOS
+
+Use a POSIX shell with curl, tar, gzip and either sha256sum or shasum. Run the [latest stable installer](https://github.com/chihosin/easyeda-powertoys/releases/latest) or download and review the [v0.5.1 shell script](https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.1/install.sh) and run `sh install.sh`.
 
 ```sh
 curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.sh | sh
-```
-
-Each installer selects its own version. To pin v0.5.0, download [its installer](https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.0/install.sh), review it and run `sh install.sh`. You need a POSIX shell, curl, tar, gzip and either sha256sum or shasum. No system Python, Rust, Git or administrator access is needed for the Python tools.
-
-The script verifies the pinned uv archive, downloads Python 3.12, checks the four wheels and dependency constraints against that release's SHA256SUMS and installs third-party packages with uv. The suite includes the MIT SDK, Cruncher and openEMS adapter plus [KiTherm under GPL-3.0-or-later](../packages/easyeda_kitherm/NOTICE.md) with its solver dependencies. EasyEDA Pro, the native openEMS solver and the [standalone CLI](#standalone-executable) are separate. On minimal Ubuntu 24.04 systems, Gmsh also needs graphics libraries and OpenMP. If `doctor --install` reports missing system libraries, ask the administrator to install `libglu1-mesa libgl1 libxcursor1 libxft2 libxinerama1 libgomp1`. The installer never runs sudo.
-
-Commands live in `~/.local/bin`. If needed, add the first line below to your shell profile and run it in the current shell. The installer leaves shell profiles unchanged. Review any existing command with the same name before removing it through the original installation method.
-
-```sh
 export PATH="$HOME/.local/bin:$PATH"
-easyeda-powertoys status
 easyeda-powertoys doctor --install
-easyeda-powertoys python design.py
 ```
 
-Replace `design.py` with your own script. Use [Skill management](#use-with-a-coding-agent) to enable an agent. The original `doctor` command still checks the desktop client.
+Add the `export PATH` line to your shell profile to keep commands available. The installer leaves shell profiles unchanged. Review any conflicting command before removing it with its original installation method.
+
+On minimal Ubuntu 24.04 x86_64 systems, Gmsh also needs graphics libraries and OpenMP. If `doctor --install` reports missing system libraries, ask the administrator to install `libglu1-mesa libgl1 libxcursor1 libxft2 libxinerama1 libgomp1`. The installer never runs sudo.
 
 ### Windows x64
 
-The v0.5.1 candidate adds `install.ps1`. The published v0.5.0 release only includes `install.sh`. Use Windows PowerShell 5.1 or PowerShell 7, a local NTFS user profile and a regular user account. To test a trusted candidate with all files in the current directory, verify the installer against its release manifest, review it and run the following commands.
+Use 64-bit Windows PowerShell 5.1 or PowerShell 7 and a local NTFS user profile. Run the following commands for the latest stable release or download and review the [v0.5.1 PowerShell script](https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.1/install.ps1) and run `.\install.ps1`.
 
 ```powershell
-.\install.ps1 -FromDir .
+irm https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.ps1 | iex
 easyeda-powertoys doctor --install
-easyeda-powertoys skill install
 ```
 
-The installer adds the suite commands to the current PowerShell session. For future sessions add `%USERPROFILE%\.local\share\easyeda-powertoys\managed\current\commands` to your user PATH and restart the terminal and agent. The installer leaves your permanent PATH and Python registry settings unchanged. The Skill uses an NTFS directory junction under `%USERPROFILE%\.agents\skills`. Commands for updates and removal are the same on all platforms. Select a release that includes `install.ps1`. On Windows, close other PowerToys sessions first. Removal completes after the running launcher exits. Remove any PATH entry you added manually.
+The installer sets PATH for the current PowerShell session. For future sessions, add `%USERPROFILE%\.local\share\easyeda-powertoys\managed\current\commands` to your user PATH and restart the terminal and agent. The installer leaves your permanent PATH and Python registry settings unchanged. The [Skill](#use-with-a-coding-agent) uses an NTFS directory junction under `%USERPROFILE%\.agents\skills`.
 
 **Windows native dependencies.** Install EasyEDA Pro or JLCEDA Pro separately and use `easyeda-powertoys install easyeda` to check discovery. For a custom location pass `--client PATH` before the command. Register an existing solver environment with `easyeda-powertoys install openems --python C:\path\to\python.exe`. The automatic desktop download and solver build below target Linux and macOS.
 
 ### Optional native tools
 
-These commands require the v0.5.1 managed installation or later. The v0.5.0 installer provides the Python adapters only. Check `easyeda-powertoys install --help` before using the following commands. Choose just the tools you need.
+Choose only the tools you need. The commands below work on Linux and macOS. For Windows, follow the [Windows x64 instructions](#windows-x64). Use `doctor --install` to check the Python suite alone.
 
 ```sh
 easyeda-powertoys install easyeda
@@ -77,7 +75,7 @@ To build from source even with a wrapper on PATH, use `easyeda-powertoys install
 - On macOS, install the Xcode Command Line Tools and run `brew install cmake boost cgal vtk hdf5`.
 - On Ubuntu 24.04, install `build-essential cmake libboost-all-dev libcgal-dev libvtk9-dev libhdf5-dev libtinyxml-dev`.
 
-**Checks and removal.** `doctor --all` checks the suite, Pro executable and solver bindings. Use `doctor --native-only` separately to test the running desktop bridge. On Linux ARM64 the pinned Gmsh wheel is unavailable. The v0.5.1 installer keeps KiTherm conversion available and warns about unavailable mesh solving. The full check reports this as a problem.
+**Checks and removal.** `doctor --all` checks the suite, Pro executable and solver bindings. Use `doctor --native-only` separately to test the running desktop bridge. On Linux ARM64 the pinned Gmsh wheel is unavailable. The installer keeps KiTherm conversion available and warns about unavailable mesh solving. The full check reports this as a problem.
 
 Managed tools live under `~/.local/share/easyeda-powertoys/managed` across Python upgrades and rollbacks. Close the managed desktop or finish solver jobs first. Remove a component before switching its configuration. External applications and interpreters stay in place. Omitting the component from `uninstall --yes` removes the entire suite.
 
@@ -88,7 +86,7 @@ easyeda-powertoys uninstall easyeda --yes
 
 ### Give feedback
 
-With the v0.5.1 Skill, an agent can offer a draft when a capability is missing, a workflow is difficult or a tool fails. You can also generate a local outline yourself.
+With the bundled Skill, an agent can offer a draft when a capability is missing, a workflow is difficult or a tool fails. You can also generate a local outline yourself.
 
 ```sh
 easyeda-powertoys feedback missing
@@ -100,7 +98,7 @@ These commands only print a template with platform, Python and package versions.
 
 ### Updates and removal
 
-Run these commands individually. Upgrades select public stable releases by default. Use `--pre` to include public candidates or `--version` with a published version to select a particular managed release. Drafts are unavailable through the public installer.
+Run these commands individually. Upgrades select public stable releases by default. Windows requires v0.5.1 or later. Use `--pre` to include public candidates or `--version` with a published version to select a particular managed release. Drafts are unavailable through the public installer.
 
 ```sh
 easyeda-powertoys upgrade --check
@@ -111,15 +109,15 @@ easyeda-powertoys rollback
 
 Each version has an isolated environment under `~/.local/share/easyeda-powertoys/managed/versions`. The installer verifies a new environment before switching the `current` link. Rollback swaps the active installation with the previous one. Earlier environments remain on disk until uninstall. Restart agent sessions after switching.
 
-For a trusted local candidate, verify all release files in an empty download directory with `shasum -a 256 -c SHA256SUMS`. Run `sh install.sh --from-dir "$PWD"` there or use `easyeda-powertoys upgrade --from-dir "$PWD"` from an existing managed installation. This still needs network access for the runtime and uncached dependencies.
+For a trusted local candidate, verify all release files in an empty download directory with `shasum -a 256 -c SHA256SUMS`. Run `sh install.sh --from-dir "$PWD"` in Bash or `.\install.ps1 -FromDir .` in PowerShell. Alternatively, use `easyeda-powertoys upgrade --from-dir "$PWD"` from an existing managed installation. This still needs network access for the runtime and uncached dependencies.
 
-To remove the managed runtime, cached files, version directories and owned command and Skill links, run `easyeda-powertoys uninstall --yes`. Keep projects outside the managed directory. Desktop receipts and unrelated links are preserved. Manual wheel installations use their original package manager for updates and removal.
+To remove the managed runtime, cached files, version directories and owned command and Skill links, run `easyeda-powertoys uninstall --yes`. On Windows, close other PowerToys sessions first. Removal finishes after the launcher exits. Remove any PATH entry you added manually. Keep projects outside the managed directory. Desktop receipts and unrelated links are preserved. Manual wheel installations use their original package manager for updates and removal.
 
 ## Install from GitHub Releases
 
 The following manual alternative allows selecting individual packages. Python index uploads are paused.
 
-Choose one version from [GitHub Releases](https://github.com/chihosin/easyeda-powertoys/releases). Its notes include commands with exact filenames. Download the attachments into an empty directory. The v0.5.1 candidate has 13 files including four wheels, four source distributions, the Linux CLI archive, `install.sh`, `install.ps1`, `constraints.txt` and `SHA256SUMS`. The public v0.5.0 release has 12 files and omits `install.ps1`. Skip GitHub's automatic source archives. Open Bash there and stop if any checksum fails.
+Choose one version from [GitHub Releases](https://github.com/chihosin/easyeda-powertoys/releases). Its notes include commands with exact filenames. Download the attachments into an empty directory. The [v0.5.1 release](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.1) has 13 files including four wheels, four source distributions, the Linux CLI archive, `install.sh`, `install.ps1`, `constraints.txt` and `SHA256SUMS`. Skip GitHub's automatic source archives. Open Bash there and stop if any checksum fails.
 
 ```sh
 shasum -a 256 -c SHA256SUMS

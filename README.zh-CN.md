@@ -2,11 +2,13 @@
 
 **让嘉立创 EDA 专业版（EasyEDA Pro）的 PCB 设计与检查自动化。** 你可以用 Python、命令行或 AI 编程助手追踪信号、规划布局、检查布线，还可以直接从 `.eprj3` 工程导出 Gerber 文件。
 
-[English](README.md) · [一键安装](#在-linux-或-macos-上安装) · [快速上手](#快速上手) · [配置助手](docs/GettingStarted.md#use-with-a-coding-agent) · [文档](docs/README.md)
+[English](README.md) · [一键安装](#一键安装) · [快速上手](#快速上手) · [配置助手](docs/GettingStarted.md#use-with-a-coding-agent) · [文档](docs/README.md)
 
-## 在 Linux 或 macOS 上安装
+## 一键安装
 
-使用普通用户账号安装[最新稳定版](https://github.com/chihosin/easyeda-powertoys/releases/latest)。安装器将独立的 Python 环境、SDK、Cruncher、KiTherm 及其求解依赖、openEMS 适配器安装到 `~/.local`。嘉立创 EDA 专业版和 openEMS 原生求解器需另行安装。
+[最新稳定版 v0.5.1](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.1) 将独立的 Python 3.12 环境、SDK、Cruncher、KiTherm 和 openEMS 适配器安装到用户目录下的 `~/.local`。已通过脚本安装 v0.5.0 的用户可直接运行 `easyeda-powertoys upgrade`。
+
+**Linux 和 macOS**
 
 ```sh
 curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.sh | sh
@@ -14,21 +16,40 @@ export PATH="$HOME/.local/bin:$PATH"
 easyeda-powertoys doctor --install
 ```
 
-运行 `easyeda-powertoys skill install` 将 Skill 链接到 `~/.agents/skills`，然后在 Codex 或支持此目录的助手中新开一个会话。[查看 PATH 设置、升级、回滚和卸载说明](docs/GettingStarted.md#managed-installation)。
+**Windows x64 · PowerShell 5.1 或 7**
 
-**Windows x64 预览** · v0.5.1 候选版本已加入 [PowerShell 安装脚本](docs/GettingStarted.md#windows-x64)。已发布的 v0.5.0 仅提供 Linux 和 macOS 安装脚本。
+```powershell
+irm https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.ps1 | iex
+easyeda-powertoys doctor --install
+```
 
-**v0.5.1 可选工具** · 使用 `easyeda-powertoys install easyeda` 或 `easyeda-powertoys install openems` [配置专业版客户端和求解器](docs/GettingStarted.md#optional-native-tools)，再运行 `easyeda-powertoys doctor --all` 检查。Windows 需要先单独安装这两个原生工具。
+要在后续终端会话中使用这些命令，请按[安装指南](docs/GettingStarted.md#managed-installation)设置用户 PATH。
+
+- **使用 AI 助手** · 运行 `easyeda-powertoys skill install`，然后在 Codex 或其他支持 `~/.agents/skills` 的助手中新开会话。
+- **使用专业版或射频仿真** · [配置客户端和求解器](docs/GettingStarted.md#optional-native-tools)后，运行 `easyeda-powertoys doctor --all` 检查。Windows 需先单独安装这两个原生工具。
+- **热分析** · 安装脚本包含 KiTherm 求解依赖。Linux ARM64 目前只支持模型转换，暂不支持网格求解。
 
 ## 快速上手
 
 用刚安装的工具生成 **Orbit** 双层测试板。只需下载一个示例脚本，无需安装嘉立创 EDA 专业版。
 
+**Linux 和 macOS**
+
 ```sh
 OUT="$(mktemp -d)"
-curl -fsSL https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.0/examples/orbit.py -o "$OUT/orbit.py"
+curl -fsSL https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.1/examples/orbit.py -o "$OUT/orbit.py"
 easyeda-powertoys python "$OUT/orbit.py" "$OUT/orbit"
 echo "$OUT/orbit"
+```
+
+**Windows PowerShell**
+
+```powershell
+$OUT = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
+New-Item -ItemType Directory -Path $OUT | Out-Null
+Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.1/examples/orbit.py -OutFile "$OUT\orbit.py"
+easyeda-powertoys python "$OUT\orbit.py" "$OUT\orbit"
+Write-Output "$OUT\orbit"
 ```
 
 打开终端最后输出的目录，用浏览器查看 **board.svg**（板面）和 **copper.svg**（铜层）。脚本会检查 73 个焊盘、152 段走线和 33 个过孔。正常情况下，短路、网络断开和悬空线端的数量都应为 0。
@@ -83,11 +104,11 @@ STATUS 网络上有一处 45° 分支通过了编辑器的 DRC。PowerToys 检�
 
 ## 配合 AI 编程助手使用
 
-v0.5.1 的 Skill 在遇到工具缺失、操作不便或报错时，可以[起草反馈](docs/GettingStarted.md#give-feedback)。你可以先查看标题和正文，再选择公开提交到 GitHub、修改或跳过。
-
 Python SDK 内置了说明设计和验证步骤的 [Skill](src/py/easyeda_powertoys/skills/easyeda-powertoys/SKILL.md)。[配置好编程助手](docs/GettingStarted.md#use-with-a-coding-agent)后，可以先试一次只读检查。
 
 > 从 USB 接口开始，沿 D+ 和 D− 一直追踪到控制器。分别列出两条线的路径、长度和换层位置，标明哪些检查还需要在嘉立创 EDA 专业版中完成。不要修改工程。
+
+遇到工具缺失、操作不便或报错时，助手可以[起草反馈](docs/GettingStarted.md#give-feedback)。你可以先查看标题和正文，再选择公开提交到 GitHub、修改或跳过。
 
 ## 工具与许可证
 

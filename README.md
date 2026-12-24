@@ -2,11 +2,13 @@
 
 **Automate PCB design and review for EasyEDA Pro.** Use Python, the command line or a coding agent to trace signals, plan layouts, check routing and generate Gerbers from `.eprj3` projects.
 
-[简体中文](https://github.com/chihosin/easyeda-powertoys/blob/main/README.zh-CN.md) · [Install](#install-on-linux-or-macos) · [Quick start](#quick-start) · [Agents](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#use-with-a-coding-agent) · [Docs](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/README.md)
+[简体中文](https://github.com/chihosin/easyeda-powertoys/blob/main/README.zh-CN.md) · [Install](#install) · [Quick start](#quick-start) · [Agents](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#use-with-a-coding-agent) · [Docs](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/README.md)
 
-## Install on Linux or macOS
+## Install
 
-Install the [latest stable release](https://github.com/chihosin/easyeda-powertoys/releases/latest) for your user account. The installer adds the SDK, Cruncher, KiTherm with solver dependencies and the openEMS adapter under `~/.local`. It manages its own Python. EasyEDA Pro and the native openEMS solver are separate.
+The [v0.5.1 installer](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.1) sets up Python 3.12, the SDK, Cruncher, KiTherm and the openEMS adapter under `~/.local` for your user account. If you installed v0.5.0 with the script, run `easyeda-powertoys upgrade`.
+
+**Linux and macOS**
 
 ```sh
 curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.sh | sh
@@ -14,21 +16,40 @@ export PATH="$HOME/.local/bin:$PATH"
 easyeda-powertoys doctor --install
 ```
 
-Run `easyeda-powertoys skill install` to link the Skill under `~/.agents/skills` for Codex and other compatible agents. Start a new session. [Manage versions, set PATH or remove the tools](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#managed-installation).
+**Windows x64 · PowerShell 5.1 or 7**
 
-**Windows x64 preview** · The v0.5.1 candidate adds a [PowerShell installer](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#windows-x64). The public v0.5.0 installer supports Linux and macOS.
+```powershell
+irm https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.ps1 | iex
+easyeda-powertoys doctor --install
+```
 
-**Optional tools in v0.5.1** · [Set up EasyEDA Pro and openEMS](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#optional-native-tools) with `easyeda-powertoys install easyeda` or `easyeda-powertoys install openems`. Run `easyeda-powertoys doctor --all` to check both. Windows uses existing native installations.
+To keep the commands available in new terminals, [set your user PATH](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#managed-installation).
+
+- **Coding agents** · Run `easyeda-powertoys skill install` and start a new session in Codex or another agent that reads `~/.agents/skills`.
+- **Desktop and RF simulation** · [Set up EasyEDA Pro and openEMS](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#optional-native-tools), then run `easyeda-powertoys doctor --all`. Windows uses separately installed native tools.
+- **Thermal analysis** · The installer includes KiTherm solver dependencies except on Linux ARM64, which supports model conversion only.
 
 ## Quick start
 
 Download one example script and run it with the Python runtime you just installed. It builds **Orbit**, a two-layer test board you can inspect without EasyEDA Pro.
 
+**Linux and macOS**
+
 ```sh
 OUT="$(mktemp -d)"
-curl -fsSL https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.0/examples/orbit.py -o "$OUT/orbit.py"
+curl -fsSL https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.1/examples/orbit.py -o "$OUT/orbit.py"
 easyeda-powertoys python "$OUT/orbit.py" "$OUT/orbit"
 echo "$OUT/orbit"
+```
+
+**Windows PowerShell**
+
+```powershell
+$OUT = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
+New-Item -ItemType Directory -Path $OUT | Out-Null
+Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.1/examples/orbit.py -OutFile "$OUT\orbit.py"
+easyeda-powertoys python "$OUT\orbit.py" "$OUT\orbit"
+Write-Output "$OUT\orbit"
 ```
 
 Open **board.svg** and **copper.svg** in the printed directory. The script checks 73 pads, 152 track segments and 33 vias. Expect zero shorts, disconnected nets and open track ends. Continue with [the 3D viewer, fabrication files and thermal simulation](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/Orbit.md).
@@ -78,11 +99,11 @@ The values are simulated package temperatures under sustained transmission. [Rev
 
 ## Work with a coding agent
 
-The v0.5.1 Skill can [draft feedback](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#give-feedback) about missing tools, confusing steps or errors. Review the title and body, then choose to submit publicly, edit or skip.
-
 The Python SDK includes a [Skill](https://github.com/chihosin/easyeda-powertoys/blob/main/src/py/easyeda_powertoys/skills/easyeda-powertoys/SKILL.md) with design and verification instructions. [Connect it to your agent](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#use-with-a-coding-agent), then try a read-only review.
 
 > Follow the USB data pair from the connector to the controller. Show both paths, report their lengths and layer changes, and flag any checks that need EasyEDA Pro. Leave the project unchanged.
+
+Your agent can [draft feedback](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#give-feedback) about missing tools, confusing steps or errors. Review the title and body, then choose to submit publicly, edit or skip.
 
 ## Tools and licenses
 

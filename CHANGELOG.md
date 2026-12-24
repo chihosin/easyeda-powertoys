@@ -1,6 +1,10 @@
 # Changelog
 
-## v0.5.1 (unreleased)
+## [v0.5.1](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.1) — 2026-12-24
+
+Install on [Linux, macOS or Windows x64](docs/GettingStarted.md#managed-installation).
+To update a managed v0.5.0 installation, run `easyeda-powertoys upgrade`
+and restart your agent session.
 
 This update pairs the SDK and Cruncher `0.5.1` with KiTherm and the openEMS
 adapter `0.1.1`. All three add-ons retain the SDK range `>=0.5.0,<0.6`.
