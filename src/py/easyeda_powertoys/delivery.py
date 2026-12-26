@@ -401,6 +401,11 @@ class ArtworkConflict(ValueError):
 
 def require_clean_layers(layers):
     """Collect conflicts on all sides before refusing a strict artwork review."""
+    if conflicts := _layer_conflicts(layers):
+        raise ArtworkConflict(conflicts)
+
+
+def _layer_conflicts(layers):
     conflicts = {}
     for side, findings in layers.items():
         issues = {
@@ -426,8 +431,7 @@ def require_clean_layers(layers):
                 issues["stencil_unexpected"] = stencil["unexpected"]
         if issues:
             conflicts[side] = issues
-    if conflicts:
-        raise ArtworkConflict(conflicts)
+    return conflicts
 
 
 def _check_registered(view, layer, actual, name):
@@ -443,6 +447,57 @@ def _check_registered(view, layer, actual, name):
         or actual.difference(expected.buffer(0.003)).area
     ):
         raise ValueError("Film mismatch: " + name)
+
+
+def _check_layer_results(result, view, films, silk_font, font_hash, minimum_silk_iou):
+    """Keep measured surfaces and lettering together on strict review failure."""
+    conflicts = _layer_conflicts(result["layers"])
+    labels = []
+    unsupported = list(view.silk_issues)
+    if silk_font:
+        from .artwork import film_geometry
+        from .fab.typeface import silk_match
+
+        for side, layer in (("top", "TOP_SILK"), ("bottom", "BOT_SILK")):
+            targets = [x for x in view.layers.get(layer, ()) if x.kind == "silk_target"]
+            if not targets:
+                continue
+            # _review omits missing and empty films from the measured areas.
+            if "silk" not in result["layers"][side]["areas"]:
+                unsupported.extend(
+                    {
+                        "side": side,
+                        "id": item.source,
+                        "text": item.label,
+                        "reason": "Missing or empty silk film",
+                    }
+                    for item in targets
+                )
+                continue
+            ink = film_geometry(films / "gerber.zip", side, "silk")
+            for item in targets:
+                labels.append(
+                    {
+                        "side": side,
+                        "id": item.source,
+                        "text": item.label,
+                        **silk_match(item.paths, ink),
+                    }
+                )
+        if not labels and not unsupported and not conflicts:
+            raise ValueError("No board labels for the supplied font")
+        if hashlib.sha256(silk_font.read_bytes()).hexdigest() != font_hash:
+            raise ValueError("Silk font changed during review")
+    if silk_font or unsupported:
+        result["silk"] = {
+            "sha256": font_hash,
+            "labels": labels,
+            "unsupported": unsupported,
+        }
+        if unsupported or any(row["iou"] < minimum_silk_iou for row in labels):
+            conflicts["silk"] = result["silk"]
+    if conflicts:
+        raise ArtworkConflict(conflicts, review=result)
 
 
 def checked_artwork(
@@ -513,13 +568,13 @@ def checked_artwork(
     font_hash = (
         hashlib.sha256(silk_font.read_bytes()).hexdigest() if silk_font else None
     )
-    view = FabView._from_project(project, silk_font=silk_font)
+    view = FabView._from_project(project, silk_font=silk_font, review_silk=True)
     if view.diagnostics:
         raise ValueError(view.diagnostics[0])
     result = _review(
         project, proof, films, view, dnp, mechanical, strict=True, variant=variant
     )
-    require_clean_layers(result["layers"])
+    _check_layer_results(result, view, films, silk_font, font_hash, minimum_silk_iou)
     for side, key in (("top", "TOP_PASTE_MASK"), ("bottom", "BOT_PASTE_MASK")):
         stencil = result["layers"][side]["stencil"]
         if stencil and stencil["omitted"]:
@@ -533,34 +588,6 @@ def checked_artwork(
             ]
             if not view.layers[key] and result["layers"][side]["areas"].get("paste"):
                 raise ValueError(f"Unexpected paste on {side}")
-    if silk_font:
-        from .artwork import film_geometry
-        from .fab.typeface import silk_match
-
-        labels = []
-        for side, layer in (("top", "TOP_SILK"), ("bottom", "BOT_SILK")):
-            targets = [x for x in view.layers.get(layer, ()) if x.kind == "silk_target"]
-            if not targets:
-                continue
-            ink = film_geometry(films / "gerber.zip", side, "silk")
-            for item in targets:
-                labels.append(
-                    {
-                        "side": side,
-                        "id": item.source,
-                        "text": item.label,
-                        **silk_match(item.paths, ink),
-                    }
-                )
-        if not labels and not view.silk_issues:
-            raise ValueError("No board labels for the supplied font")
-        if hashlib.sha256(silk_font.read_bytes()).hexdigest() != font_hash:
-            raise ValueError("Silk font changed during review")
-        result["silk"] = {
-            "sha256": font_hash,
-            "labels": labels,
-            "unsupported": view.silk_issues,
-        }
     specs = {
         spec[0].rsplit(".", 1)[1]: spec
         for side in _LAYER_FILMS.values()
@@ -596,10 +623,6 @@ def checked_artwork(
         ]
         if extras:
             raise ValueError(f"Unexpected films {extras}")
-    if silk_font and (
-        view.silk_issues or any(row["iou"] < minimum_silk_iou for row in labels)
-    ):
-        raise ArtworkConflict({"silk": result["silk"]}, review=result)
     return result, files
 
 

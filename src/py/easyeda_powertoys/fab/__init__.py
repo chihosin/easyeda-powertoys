@@ -113,6 +113,7 @@ class FabView:
         allow_missing_outline=False,
         diagnostic=False,
         silk_font=None,
+        review_silk=False,
     ):
         from ..eprj3 import Project
         from ..pcb import PCB
@@ -136,6 +137,7 @@ class FabView:
             allow_missing_outline=allow_missing_outline,
             diagnostic=diagnostic,
             silk_font=silk_font,
+            review_silk=review_silk,
         )
 
     @classmethod
@@ -159,6 +161,7 @@ class FabView:
         allow_missing_outline=False,
         diagnostic=False,
         silk_font=None,
+        review_silk=False,
     ):
         layers = {}
         rules = {}
@@ -206,6 +209,16 @@ class FabView:
             view.layers[layers[n]].append(item)
 
         def draw(kind, key, row, pose, ref=""):
+            if (
+                kind == "IMAGE"
+                and (review_silk or silk_font is not None)
+                and row.get("layerId") in (3, 4)
+            ):
+                side = "top" if pose.layer(row["layerId"]) == 3 else "bottom"
+                view.silk_issues.append(
+                    {"id": key, "side": side, "reason": "unsupported IMAGE"}
+                )
+                return
             if kind in ("IMAGE", "TEARDROP"):
                 view.diagnostics.append(f"{key}: unsupported {kind}")
             if kind not in ("POLY", "LINE", "ARC", "FILL", "STRING", "ATTR"):

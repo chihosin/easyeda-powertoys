@@ -267,3 +267,130 @@ def test_unsupported_label_does_not_drop_other_text_or_copper(face):
     (issue,) = view.silk_issues
     assert issue["id"] == "bad" and issue["side"] == "top"
     assert "Missing glyph" in issue["reason"]
+
+
+@pytest.mark.parametrize("missing", [False, True])
+@pytest.mark.parametrize("empty_legend", [False, True])
+def test_silk_image_preserves_labels_and_independent_layer_failures(
+    face, missing, empty_legend, monkeypatch, tmp_path
+):
+    import hashlib
+
+    pytest.importorskip("gerbonara")
+    from easyeda_powertoys import artwork, delivery
+    from easyeda_powertoys.fab import FabView
+    from shapely import box
+
+    label = {
+        "text": "F",
+        "origin": "LEFT_BOTTOM",
+        "fontFamily": "Example Bold",
+        "fontSize": 50,
+        "layerId": 4,
+        "x": 20,
+        "y": 20,
+        "angle": 0,
+        "mirror": True,
+    }
+    rows = {
+        ("LAYER", '["LAYER",3]'): {"use": True},
+        ("LAYER", '["LAYER",4]'): {"use": True},
+        ("IMAGE", "logo"): {"layerId": 3},
+        ("STRING", "good"): label,
+        ("STRING", "bad"): dict(label, reverse=True),
+    }
+    view = FabView._build(
+        rows, {}, footprint=False, allow_missing_outline=True, silk_font=face
+    )
+    assert view.diagnostics == ["No board outline. Unclipped drawing."]
+    pads = {"U1.1": box(0, 0, 1, 1), "U1.2": box(2, 0, 3, 1)}
+    paste = pads["U1.1"] if missing else pads["U1.1"] | pads["U1.2"]
+    layer = {
+        "missing_traces": [],
+        "missing_pads": [],
+        "missing_vias": [],
+        "copper_missing_mm2": 0,
+        "copper_extra_mm2": 0,
+        "silk_mask_overlap": 0,
+        "stencil": None,
+        "areas": {} if empty_legend else {"silk": 100},
+    }
+    result = {
+        "layers": {
+            "top": dict(layer, stencil=artwork.aperture_map(paste, pads)),
+            "bottom": layer,
+        }
+    }
+
+    def ink(archive, side, kind):
+        assert not empty_legend and (side, kind) == ("bottom", "silk")
+        return box(-5, -5, 5, 5)
+
+    monkeypatch.setattr(artwork, "film_geometry", ink)
+    with pytest.raises(delivery.ArtworkConflict) as conflict:
+        delivery._check_layer_results(
+            result,
+            view,
+            tmp_path,
+            face,
+            hashlib.sha256(face.read_bytes()).hexdigest(),
+            0.99,
+        )
+    data = conflict.value.review
+    assert data["layers"]["bottom"] == layer
+    assert data["layers"]["top"]["stencil"]["missing"] == (["U1.2"] if missing else [])
+    issues = conflict.value.conflicts
+    assert issues.get("top", {}).get("stencil_missing", []) == (
+        ["U1.2"] if missing else []
+    )
+    unsupported = issues["silk"]["unsupported"]
+    assert [(item["id"], item["side"]) for item in unsupported[:2]] == [
+        ("logo", "top"),
+        ("bad", "bottom"),
+    ]
+    assert unsupported[0]["reason"] == "unsupported IMAGE"
+    if empty_legend:
+        assert not issues["silk"]["labels"]
+        assert unsupported[2]["id"] == "good" and unsupported[2]["side"] == "bottom"
+        assert "silk film" in unsupported[2]["reason"]
+    else:
+        assert len(unsupported) == 2
+        assert issues["silk"]["labels"][0]["id"] == "good"
+
+
+def test_unsupported_images_are_never_silently_dropped():
+    from easyeda_powertoys.fab import FabView
+
+    rows = {
+        ("IMAGE", "mark"): {"layerId": 3},
+        ("IMAGE", "copper"): {"layerId": 1},
+        ("TEARDROP", "drop"): {"layerId": 3},
+    }
+    default = FabView._build(rows, {}, footprint=True)
+    assert len(default.diagnostics) == 3 and not default.silk_issues
+    strict = FabView._build(rows, {}, footprint=True, review_silk=True)
+    assert strict.diagnostics == [
+        "copper: unsupported IMAGE",
+        "drop: unsupported TEARDROP",
+    ]
+    assert strict.silk_issues == [
+        {"id": "mark", "side": "top", "reason": "unsupported IMAGE"}
+    ]
+
+
+def test_silk_image_on_flipped_component_uses_physical_side_without_font(tmp_path):
+    from easyeda_powertoys import delivery
+    from easyeda_powertoys.fab import FabView
+
+    rows = {
+        ("COMPONENT", "c"): {"layerId": 2, "x": 0, "y": 0, "angle": 0},
+        ("ATTR", "ref"): {"parentId": "c", "key": "Designator", "value": "U1"},
+        ("ATTR", "lib"): {"parentId": "c", "key": "Footprint", "value": "fp"},
+    }
+    libs = {"fp": {("IMAGE", "logo"): {"layerId": 3}}}
+    view = FabView._build(rows, libs, footprint=True, review_silk=True)
+    assert not view.diagnostics
+    with pytest.raises(delivery.ArtworkConflict) as conflict:
+        delivery._check_layer_results({"layers": {}}, view, tmp_path, None, None, 0.99)
+    (issue,) = conflict.value.conflicts["silk"]["unsupported"]
+    assert issue == {"id": "U1/logo", "side": "bottom", "reason": "unsupported IMAGE"}
