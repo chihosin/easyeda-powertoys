@@ -363,7 +363,7 @@ def receipt(path, kind):
     return verified(data, kind)
 
 
-def inspect_films(result, args, project):
+def inspect_films(result, args, project, *, variant=None):
     path = args.films / "receipt.json"
     proof = receipt(path, "native-films/2")
     if proof["check_sha256"] != result["native"]["sha256"]:
@@ -375,6 +375,7 @@ def inspect_films(result, args, project):
             args.films,
             dnp=args.dnp,
             mechanical=args.mechanical,
+            variant=variant,
             silk_font=args.silk_font,
             minimum_silk_iou=args.minimum_silk_iou,
         )
@@ -388,6 +389,7 @@ def inspect_films(result, args, project):
             args.films,
             dnp=args.dnp,
             mechanical=args.mechanical,
+            variant=variant,
         )
     if decode(path.read_bytes()) != proof:
         raise ValueError("Film receipt changed during review")
@@ -407,7 +409,9 @@ def inspect_films(result, args, project):
             if layer[key]:
                 result["failed"].append(f"films.{side}.{key}")
         stencil = layer["stencil"]
-        if stencil and (stencil["shared"] or stencil["missing"]):
+        if stencil and (
+            stencil["shared"] or stencil["missing"] or stencil["unexpected"]
+        ):
             result["failed"].append(f"films.{side}.stencil")
 
 
@@ -479,17 +483,18 @@ def inspect_bundle(args):
         for key in ("failed", "missing"):
             result[key].extend(metrics.pop(key))
         result.update(metrics)
-        stage = "films"
-        inspect_films(result, args, project)
+        plan = None
         if args.variant is not None:
-            from .assembly import apply_variant, read_assembly
-            from .delivery import variant_review
-
             stage = "variant"
             variant_bytes = args.variant.read_bytes()
             plan = decode(variant_bytes)
-            parts = apply_variant(read_assembly(project), plan)
-            review_result = variant_review(result["films"], parts)
+            if not isinstance(plan, dict):
+                raise ValueError("Expected an assembly plan")
+        stage = "films"
+        inspect_films(result, args, project, variant=plan)
+        if plan is not None:
+            stage = "variant"
+            review_result = result["films"].pop("variant")
             result["variant"] = {
                 "name": plan["name"],
                 "sha256": hashlib.sha256(variant_bytes).hexdigest(),

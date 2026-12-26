@@ -237,7 +237,7 @@ def _pre_drill_copper(board, layer):
     )
 
 
-def review(manifest, check, films, *, dnp=(), mechanical=()):
+def review(manifest, check, films, *, dnp=(), mechanical=(), variant=None):
     """Return measurements and discrepancies. No implicit fabrication approval."""
     from .eprj3 import Project, decode
     from .fab import FabView
@@ -245,13 +245,15 @@ def review(manifest, check, films, *, dnp=(), mechanical=()):
     project = Project.read(manifest)
     proof = verified(decode(check.read_bytes()), "native-check/2")
     view = FabView.from_project(project)
-    result = _review(project, proof, films, view, dnp, mechanical, strict=False)
+    result = _review(
+        project, proof, films, view, dnp, mechanical, strict=False, variant=variant
+    )
     result["project_sha256"] = project.digest
     return result
 
 
-def _review(project, proof, films, view, dnp, mechanical, *, strict):
-    from shapely import Point
+def _review(project, proof, films, view, dnp, mechanical, *, strict, variant):
+    from shapely import Point, Polygon
 
     from . import EasyEDAError
     from .artwork import (
@@ -290,6 +292,12 @@ def _review(project, proof, films, view, dnp, mechanical, *, strict):
         },
         "layers": {},
     }
+    excluded = set()
+    if variant is not None:
+        from .assembly import apply_variant, read_assembly
+
+        parts = apply_variant(read_assembly(project), variant)
+        excluded = set(result["assembly"]["dnp"] + result["assembly"]["mechanical"])
     inner = inner_copper(archive, board.layers)
     for layer in board.layers:
         side = {1: "top", 2: "bottom"}.get(layer, f"inner_{layer}")
@@ -311,6 +319,10 @@ def _review(project, proof, films, view, dnp, mechanical, *, strict):
             for p in board.pads
             if layer not in inner and p.pin and p.layers == (layer,)
         }
+        omitted = {k for k in targets if k.rpartition(".")[0] in excluded}
+        paste = images.get("paste", Polygon())
+        if targets and not omitted and "paste" not in images:
+            raise KeyError(f"Missing paste on {side}")
         expected = _pre_drill_copper(board, layer)
         overlap = (
             images["silk"].intersection(images["mask"]) if "silk" in images else None
@@ -338,8 +350,12 @@ def _review(project, proof, films, view, dnp, mechanical, *, strict):
                 if overlap is not None and overlap.area
                 else {}
             ),
-            "stencil": aperture_map(images["paste"], targets) if targets else None,
+            "stencil": aperture_map(paste, targets, omitted=omitted)
+            if targets
+            else None,
         }
+    if variant is not None:
+        result["variant"] = variant_review(result, parts)
     return result
 
 
@@ -403,6 +419,8 @@ def require_clean_layers(layers):
             for key in ("shared", "missing"):
                 if stencil[key]:
                     issues["stencil_" + key] = stencil[key]
+            if stencil.get("unexpected"):
+                issues["stencil_unexpected"] = stencil["unexpected"]
         if issues:
             conflicts[side] = issues
     if conflicts:
@@ -425,7 +443,15 @@ def _check_registered(view, layer, actual, name):
 
 
 def checked_artwork(
-    project, check, films, *, dnp, mechanical, silk_font=None, minimum_silk_iou=None
+    project,
+    check,
+    films,
+    *,
+    dnp,
+    mechanical,
+    silk_font=None,
+    minimum_silk_iou=None,
+    variant=None,
 ):
     """Return verified production members for a checked two-layer project.
 
@@ -487,8 +513,23 @@ def checked_artwork(
     view = FabView._from_project(project, silk_font=silk_font)
     if view.diagnostics:
         raise ValueError(view.diagnostics[0])
-    result = _review(project, proof, films, view, dnp, mechanical, strict=True)
+    result = _review(
+        project, proof, films, view, dnp, mechanical, strict=True, variant=variant
+    )
     require_clean_layers(result["layers"])
+    for side, key in (("top", "TOP_PASTE_MASK"), ("bottom", "BOT_PASTE_MASK")):
+        stencil = result["layers"][side]["stencil"]
+        if stencil and stencil["omitted"]:
+            omitted = set(stencil["omitted"])
+            view.layers[key] = [
+                item
+                for item in view.layers.get(key, ())
+                if item.kind != "opening"
+                or "/" not in item.source
+                or f"{item.source.split('/', 1)[0]}.{item.pin}" not in omitted
+            ]
+            if not view.layers[key] and result["layers"][side]["areas"].get("paste"):
+                raise ValueError(f"Unexpected paste on {side}")
     if silk_font:
         from .artwork import film_geometry
         from .fab.typeface import silk_match

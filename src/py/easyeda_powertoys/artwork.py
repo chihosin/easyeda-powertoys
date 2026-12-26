@@ -116,13 +116,16 @@ def gerber_geometry(film, *, arc_error=0.001):
     return scale(image, yfact=-1, origin=(0, 0))
 
 
-def aperture_map(image, targets):
+def aperture_map(image, targets, *, omitted=()):
     """Map window connectivity to caller-selected pad IDs or expected windows.
 
     No per-pad clipping before connectivity analysis. Multiple targets on one
     window and missing windows are evidence for a recipe to classify.
     """
-    if not targets or image.is_empty or not image.is_valid:
+    omitted = set(omitted)
+    if not omitted <= targets.keys():
+        raise ValueError("Unknown omitted target")
+    if not targets or not image.is_valid or (image.is_empty and not omitted):
         raise ValueError("Empty aperture check")
     windows = list(get_parts(image))
     groups = [[] for _ in windows]
@@ -138,12 +141,16 @@ def aperture_map(image, targets):
         for i in ids:
             groups[i].append(key)
         entries[key] = {"windows": ids, "uncovered_area": shape.difference(image).area}
-    expected = union_all(list(targets.values()))
+    expected = union_all([g for k, g in targets.items() if k not in omitted])
     actual = union_all([g for g, names in zip(windows, groups) if names])
     return {
         "targets": entries,
         "shared": [g for g in groups if len(g) > 1],
-        "missing": [k for k, v in entries.items() if not v["windows"]],
+        "missing": [
+            k for k, v in entries.items() if not v["windows"] and k not in omitted
+        ],
+        "omitted": sorted(omitted),
+        "unexpected": sorted(k for k in omitted if entries[k]["windows"]),
         "count": sum(bool(g) for g in groups),
         "extra_area": actual.difference(expected).area,
         "missing_area": expected.difference(actual).area,

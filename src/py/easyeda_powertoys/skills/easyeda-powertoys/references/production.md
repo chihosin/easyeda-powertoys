@@ -108,6 +108,8 @@ For two-layer boards add `--artwork` or `artwork=True` to generate outline, mask
 
 For assembly plans pass --variant factory.json alongside --dnp and --mechanical. Check variant.groups, missing_both, supplier_differences and non_smt_paste. Paste records cover numbered single-layer pads. Confirm openings individually for manual and omitted parts. Check mounting slots and custom footprint graphics separately. Never automatically mask paste or override native BOM from these results.
 
+With a complete plan, inspection treats numbered single-layer pads on declared DNP and mechanical parts as intentional omissions. For example, use `--variant factory.json --dnp R2 --mechanical TP1`. Each side's `stencil.omitted` lists these targets. Paste on them appears in `unexpected` and fails inspection. Missing apertures on fitted pads and shared windows still fail. Without a plan, all targets require paste.
+
 On strict artwork failure, check side and type in film_conflicts. silk_mask_hits gives bounds, xy in board mm and area_mm2 for each overlap with an opening. Fix conflicts even with zero native DRC findings and recheck using a fresh project and artwork. Also inspect copper point_contacts.
 
 ## Inspect final geometry
