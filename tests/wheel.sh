@@ -31,7 +31,7 @@ uv pip check --python "$python"
 uv pip freeze --python "$python" > "$run/none.txt"
 "$python" -IB -c 'from easyeda_powertoys import candidate, design'
 "$envdir/bin/easyeda-powertoys" --version
-for command in native-index native-display native-check native-films; do
+for command in native-index native-display native-pair-holes native-check native-films; do
     "$envdir/bin/easyeda-powertoys" "$command" --help >/dev/null
 done
 "$python" -I -m pytest -c /dev/null -p no:cacheprovider -q -rs tests

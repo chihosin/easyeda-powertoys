@@ -8,6 +8,7 @@
 | [LED circuit](#check-the-led-circuit) | Base SDK | Check pin assignments before layout |
 | [Review a saved project](#inspect-a-saved-project) | A saved project and Cruncher | Inspect references, nets and drawings |
 | [Layout rules](#reuse-layout-rules-before-placement) | Project copies and Pro | Preview a rule transfer before placement |
+| [Mounting holes](#pair-a-mounting-hole) | A PCB-only mounting hole and its pinless library part | Preview a matching schematic symbol |
 | [Schematic to pad](#trace-schematic-terminals-to-board-pads) | A board with a linked schematic | Follow one named signal |
 
 ## Check the LED circuit
@@ -34,6 +35,27 @@ bash examples/review.sh "$MANIFEST" "$OUT/review"
 ```
 
 The first command prints the project summary. Append `--net` for an exact net name. For multiple boards, also supply `--board` and a UUID. The review package reads local files and produces drawings, clickable references and diagnostics. Existing directories are rejected. See [manufacturing notes](../docs/Fabrication.md) to compare copper, drills and production files.
+
+## Pair a mounting hole
+
+Use the [mounting hole workflow](../docs/NativeDesign.md#pair-a-pcb-mounting-hole-with-the-schematic) to select the page and a free anchor. Set DIGEST and PAGE from the saved project index. This preview leaves the original project untouched.
+
+```python
+import os
+from pathlib import Path
+
+from easyeda_powertoys.mounting import pair_mounting_holes
+
+preview = pair_mounting_holes(
+    Path(os.environ["MANIFEST"]),
+    expected_digest=os.environ["DIGEST"],
+    sheet=os.environ["PAGE"],
+    placements={"H1": (320, 580)},
+)
+print(preview["holes"])
+```
+
+To create a checked copy, pass the same arguments plus `destination=Path("paired")` and `client=Client()` from `easyeda_powertoys`. Review the returned status and native receipt before using the new manifest.
 
 ## Reuse layout rules before placement
 

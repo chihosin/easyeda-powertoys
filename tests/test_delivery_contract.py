@@ -67,6 +67,7 @@ def test_skill_commands_and_flags_match_cli_help(capsys):
         ("layout", "place"),
         ("native-index",),
         ("native-display",),
+        ("native-pair-holes",),
         ("native-check",),
         ("native-films",),
         ("export",),

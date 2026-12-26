@@ -62,6 +62,27 @@ def _parser() -> argparse.ArgumentParser:
     display.add_argument("--digest", required=True)
     display.add_argument("--expected", choices=("on", "off"), required=True)
     display.add_argument("--apply", type=Path)
+    pair = commands.add_parser(
+        "native-pair-holes",
+        help="Add matching pinless mounting holes on a schematic in a fresh copy.",
+    )
+    pair.add_argument("--path", type=Path, required=True)
+    pair.add_argument("--digest", required=True)
+    pair.add_argument("--sheet", required=True, help="Top-level schematic page UUID.")
+    pair.add_argument(
+        "--hole",
+        action="append",
+        nargs=3,
+        required=True,
+        metavar=("REF", "X", "Y"),
+        help="PCB designator and schematic anchor in 0.01 inch units, Y up. Repeat for each hole.",
+    )
+    pair.add_argument(
+        "--apply",
+        type=Path,
+        metavar="DIR",
+        help="Write a new project and run native-check in HALF_OFFLINE mode. Default is offline preview.",
+    )
     doctor = commands.add_parser(
         "doctor",
         help="Report desktop detection, connection, mode, and API capabilities.",
@@ -85,7 +106,7 @@ def _parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="REF",
-        help="Check a PCB-only part with unnumbered, unconnected pads separately. Repeat for each part.",
+        help="Check a PCB-only part with unnumbered, unconnected pads separately. Omit paired parts. Pro DRC still applies.",
     )
     films = commands.add_parser(
         "native-films",
@@ -161,11 +182,28 @@ def _write_snapshot(path: Path, snapshot: dict[str, Any]) -> dict[str, Any]:
 def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     if args.command == "feedback":
         return _feedback.draft(args.kind), 0
-    if args.command in ("native-index", "native-display"):
+    if args.command in ("native-index", "native-display", "native-pair-holes"):
         from .eprj3 import Project
         from .native_cli import native_display, native_index
 
         try:
+            if args.command == "native-pair-holes":
+                from .mounting import pair_mounting_holes
+
+                placements = {}
+                for ref, x, y in args.hole:
+                    if ref in placements:
+                        raise ValueError(f"Duplicate mounting hole {ref}")
+                    placements[ref] = (float(x), float(y))
+                result = pair_mounting_holes(
+                    args.path,
+                    expected_digest=args.digest,
+                    sheet=args.sheet,
+                    placements=placements,
+                    destination=args.apply,
+                    client=Client(args.client) if args.apply else None,
+                )
+                return result, 3 if result["status"] == "failed" else 0
             project = Project.read(args.path)
             if args.command == "native-display":
                 edit = native_display(

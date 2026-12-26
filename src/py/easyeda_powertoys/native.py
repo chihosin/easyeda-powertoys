@@ -329,6 +329,15 @@ def check_project(
     Read the sealed receipt with read_check(out, Project.read(path)). Its
     report field contains the session, ruleSet, DRC, sheets and copper.
     """
+    return _write_project_check(
+        client, path, out, published_at=out, mechanical=mechanical
+    )
+
+
+def _write_project_check(
+    client: Client, path: Path, out: Path, *, published_at: Path, mechanical=()
+) -> tuple[dict, int]:
+    """Write the receipt with its final path, including when staging a bundle."""
     try:
         from .copper import CopperBoard, Design, copper_issues
     except ModuleNotFoundError as error:
@@ -385,8 +394,20 @@ def check_project(
         "pcb_drc": drc["totalCount"],
         "erc_by_page": {page: len(s["erc"]) for page, s in report["sheets"].items()},
         "geometry": geometry,
-        "out": str(out),
+        "out": str(published_at),
     }
+    if (
+        connection.get("mechanical")
+        and not connection["differences"]
+        and any(
+            isinstance(v, dict) and v.get("ruleName") == "Import Changes"
+            for v in drc.get("violations") or ()
+        )
+    ):
+        summary["hint"] = (
+            "Review Import Changes in Pro. --mechanical only affects SDK comparison. "
+            "For PCB-only mounting holes with pinless symbols, preview native-pair-holes."
+        )
     evidence = seal(
         {
             "schema": "native-check/2",

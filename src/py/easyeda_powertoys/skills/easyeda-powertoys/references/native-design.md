@@ -131,6 +131,20 @@ Follow the [main guide](../SKILL.md) to run `native-check` and `native-films` on
 
 For a PCB-only mounting hole, pass `native-check --path "$MANIFEST" --out "$CHECK" --mechanical H1` or `check_project(client, manifest, check, mechanical=["H1"])`. Repeat the flag for each designator. The physical pads and PCB netlist must have no pin numbers or nets. The receipt records the declarations for repeat checks. Native copper and DRC checks still cover these parts. Declare assembly exclusions separately during film review.
 
+### Pair a PCB mounting hole with the schematic
+
+Pro can still report `Import Changes` when the SDK finds no electrical differences. Inspect the differences in Pro. If a PCB-only mounting hole is missing from the schematic, use its existing device, footprint, designator and Unique ID on both sides. The project must contain a single-part symbol with zero pins and a matching device with `Convert to PCB = yes` and `Add into BOM = no`. All footprint pads must be unnumbered, unconnected, non-plated holes.
+
+Set DIGEST to the index's top-level `sha256` and PAGE to a UUID from `boards[].sheets`. Choose a free symbol anchor on a top-level page without an instance overlay. Coordinates use schematic units of 0.01 inch, Y up. Repeat `--hole REF X Y` for each hole. The command preserves each saved PCB `Channel ID` so Pro can match holes in any input order. Resolve duplicate channel IDs before pairing. Review the preview before applying to a new directory outside the project.
+
+```sh
+easyeda-powertoys native-index --path "$MANIFEST"
+easyeda-powertoys native-pair-holes --path "$MANIFEST" --digest "$DIGEST" --sheet "$PAGE" --hole H1 320 580
+easyeda-powertoys native-pair-holes --path "$MANIFEST" --digest "$DIGEST" --sheet "$PAGE" --hole H1 320 580 --apply "$OUT"
+```
+
+Preview runs offline. Apply requires the design extra and HALF_OFFLINE Pro. It changes only the selected schematic file in `project/`, copying missing library definitions from the project. It runs a full native check before publishing the copy and `check.json` together. A failed design check returns exit 3 and keeps the report for diagnosis. If the check passes but Pro reads back a different part binding, the command stops without publishing the copy. Inspect label clearance and resolve any remaining import differences before export. Run subsequent `native-check` commands without `--mechanical H1` for the paired hole. Keep `--mechanical H1` for assembly review.
+
 ```python
 from easyeda_powertoys import Project
 from easyeda_powertoys.delivery import review

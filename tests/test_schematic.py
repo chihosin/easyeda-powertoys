@@ -405,3 +405,269 @@ def test_manifest_settings_are_resolved_without_guessing_precedence(tmp_path):
     path.write_text(compact(payload))
     with pytest.raises(ValueError, match="netLabelCrossPageConnection"):
         Schematic(Project.read(path)).graph()
+
+
+def mounting_project(
+    root,
+    *,
+    pin="",
+    net="",
+    pins=(),
+    bom="no",
+    embedded=True,
+    plated=False,
+    width=118,
+    device=True,
+    channels=("$1I4", "$1I5"),
+):
+    root.mkdir()
+    path = root / "board.eprj3"
+    profile = {
+        "boards": {"b": {"uuid": "b", "title": "Board"}},
+        "schematics": {"sch": {"uuid": "sch", "board": "b"}},
+        "sheets": {"page": {"uuid": "page", "schematic_uuid": "sch"}},
+        "pcbs": {"pcb": {"uuid": "pcb", "board": "b"}},
+    }
+    path.write_text(compact({"profile": profile}))
+    (root / "config.ecfg").write_text(doc("SCH", "sch"))
+    library = (
+        symbol("mount", 2, pins)
+        + doc("FOOTPRINT", "fp")
+        + line(
+            "PAD",
+            "hole",
+            num=pin,
+            netName="",
+            plated=plated,
+            layerId=12,
+            hole={"holeType": "ROUND", "width": width, "height": width},
+        )
+        + doc("DEVICE", "device")
+        + line(
+            "META",
+            "META",
+            attributes={
+                "Symbol": "mount",
+                "Footprint": "fp",
+                "Convert to PCB": "yes",
+                "Add into BOM": bom,
+            },
+        )
+    )
+    (root / "page.esch2").write_text(
+        (library if embedded else "\ufeff")
+        + doc("SCH_PAGE", "page")
+        + line("TEXT", "text", value="preserve", unknown=True)
+    )
+    pcb = library + doc("PCB", "pcb")
+    for i in (1, 2):
+        key = f"p{i}"
+        attrs = {"Unique ID": f"u{i}"}
+        if channels:
+            attrs["Channel ID"] = channels[i - 1]
+        pcb += line("COMPONENT", key, attrs=attrs)
+        pcb += attr(key, "Designator", f"H{i}")
+        if device:
+            pcb += attr(key, "Device", "device")
+        pcb += attr(key, "Footprint", "fp")
+        pcb += line("PAD_NET", compact(["PAD_NET", key, pin, "hole"]), padNet=net)
+    (root / "board.epcb2").write_text(pcb)
+    return path
+
+
+@pytest.mark.parametrize(
+    ("embedded", "native_result"),
+    [
+        (False, "passed"),
+        (True, "passed"),
+        (True, "failed"),
+        (True, "wrong_symbol"),
+        (True, "wrong_channel"),
+    ],
+)
+def test_pair_mounting_holes_preserves_pcb_and_zero_pin_identity(
+    tmp_path, embedded, native_result, monkeypatch
+):
+    from easyeda_powertoys.mounting import pair_mounting_holes
+
+    path = mounting_project(tmp_path / "source", embedded=embedded)
+    source = Project.read(path)
+    out = tmp_path / "paired"
+    args = {
+        "expected_digest": source.digest,
+        "sheet": "page",
+        "placements": {"H2": (100, 60), "H1": (30, 60)},
+    }
+    preview = pair_mounting_holes(path, **args)
+    assert preview["status"] == "preview" and not out.exists()
+    assert [(h["ref"], h["channel_id"]) for h in preview["holes"]] == [
+        ("H2", "$1I5"),
+        ("H1", "$1I4"),
+    ]
+    assert Project.read(path).digest == source.digest
+
+    def check(client, manifest, receipt, *, published_at):
+        from easyeda_powertoys.native import seal
+
+        assert not out.exists()
+        assert published_at == out / "check.json"
+        candidate = Project.read(manifest)
+        assert candidate.files["board.epcb2"] == source.files["board.epcb2"]
+        assert set(candidate.streams["page.esch2"].active) == {
+            "page",
+            "mount",
+            "fp",
+            "device",
+        }
+        (page,) = Schematic(candidate).pages.values()
+        assert [a.body["unknown"] for a in page.document.of("TEXT")] == [True]
+        assert [(c.ref, c.uid, c.pins) for c in page.components.values()] == [
+            ("H2", "u2", []),
+            ("H1", "u1", []),
+        ]
+        for comp in page.components.values():
+            assert comp.attrs["Device"].body["value"] == "device"
+            assert comp.attrs["Footprint"].body["value"] == "fp"
+            assert comp.record.body["x"] == args["placements"][comp.ref][0]
+        failed = native_result == "failed"
+        summary = {
+            "status": "failed" if failed else "passed",
+            "pcb_drc": int(failed),
+            "out": str(published_at),
+        }
+        components = {
+            c.uid: {
+                "pinInfoMap": {},
+                "props": {
+                    **{k: a.body["value"] for k, a in c.attrs.items()},
+                    "Convert to PCB": "yes",
+                    "Add into BOM": "no",
+                },
+            }
+            for c in page.components.values()
+        }
+        if native_result == "wrong_symbol":
+            components["u2"]["props"]["Symbol"] = "other"
+        if native_result == "wrong_channel":
+            components["u2"]["props"]["Channel ID"] = "$1I4"
+        report = {
+            "board": "Board",
+            "pcb": "pcb",
+            "project_sha256": candidate.digest,
+            "sheets": {"page": {"netlist": {"components": components}}},
+        }
+        receipt.write_text(
+            compact(
+                seal(
+                    {
+                        "schema": "native-check/2",
+                        "files": candidate.files,
+                        "summary": summary,
+                        "report": report,
+                    }
+                )
+            )
+        )
+        return summary, 3 if failed else 0
+
+    monkeypatch.setattr(
+        "easyeda_powertoys.native._require_edit_client", lambda client: None
+    )
+    monkeypatch.setattr("easyeda_powertoys.native.validate_sources", lambda *a: {})
+    monkeypatch.setattr("easyeda_powertoys.native._write_project_check", check)
+    if native_result in ("wrong_symbol", "wrong_channel"):
+        with pytest.raises(ValueError, match="native schematic binding for H2"):
+            pair_mounting_holes(path, **args, destination=out, client=object())
+        assert not out.exists()
+        return
+    result = pair_mounting_holes(path, **args, destination=out, client=object())
+    assert result["status"] == native_result
+    assert result["summary"]["out"] == result["check"] == str(out / "check.json")
+    assert (out / "check.json").is_file()
+    assert Project.read(path).digest == source.digest
+    paired = Project.read(result["manifest"])
+    with pytest.raises(ValueError, match="already"):
+        pair_mounting_holes(
+            paired.manifest, **{**args, "expected_digest": paired.digest}
+        )
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"pin": "1"},
+        {"net": "GND"},
+        {"pins": [("A", 0)]},
+        {"bom": "yes"},
+        {"plated": True},
+        {"width": 0},
+        {"device": False},
+        {"channels": ("$1I4", "$1I4")},
+    ],
+)
+def test_pair_mounting_holes_rejects_electrical_or_purchased_parts(tmp_path, bad):
+    from easyeda_powertoys.mounting import pair_mounting_holes
+
+    path = mounting_project(tmp_path / "source", **bad)
+    with pytest.raises(ValueError):
+        pair_mounting_holes(
+            path,
+            expected_digest=Project.read(path).digest,
+            sheet="page",
+            placements={"H1": (10, 30)},
+        )
+
+
+def test_native_pair_holes_preview_and_invalid_input(tmp_path, capsys):
+    from easyeda_powertoys._cli import main
+    from easyeda_powertoys.eprj3 import decode
+
+    path = mounting_project(tmp_path / "source", channels=None)
+    digest = Project.read(path).digest
+    args = [
+        "native-pair-holes",
+        "--path",
+        str(path),
+        "--digest",
+        digest,
+        "--sheet",
+        "page",
+        "--hole",
+        "H1",
+        "10",
+        "15",
+    ]
+    assert main(args) == 0
+    assert decode(capsys.readouterr().out)["holes"][0]["y"] == 15
+    for extra in (
+        ["--digest", "wrong"],
+        ["--sheet", "other"],
+        ["--hole", "H1", "1", "2"],
+        ["--hole", "H2", "10", "15"],
+        ["--hole", "H2", "nan", "5"],
+    ):
+        assert main([*args, *extra]) == 1
+        assert decode(capsys.readouterr().out)["error"]["code"] == "INVALID_PROJECT"
+    assert Project.read(path).digest == digest
+
+
+def test_pair_mounting_holes_does_not_publish_invalid_source(tmp_path, monkeypatch):
+    from easyeda_powertoys.mounting import pair_mounting_holes
+
+    path = mounting_project(tmp_path / "source")
+    digest = Project.read(path).digest
+    args = {"expected_digest": digest, "sheet": "page", "placements": {"H1": (1, 2)}}
+    for dest in (path.parent / "new", tmp_path):
+        with pytest.raises(ValueError, match="outside"):
+            pair_mounting_holes(path, **args, destination=dest)
+    dest = tmp_path / "paired"
+
+    def fail(client, candidate):
+        assert candidate.manifest != path
+        raise ValueError("Invalid source")
+
+    monkeypatch.setattr("easyeda_powertoys.native._require_edit_client", lambda _: None)
+    monkeypatch.setattr("easyeda_powertoys.native.validate_sources", fail)
+    with pytest.raises(ValueError, match="Invalid source"):
+        pair_mounting_holes(path, **args, destination=dest, client=object())
+    assert not dest.exists() and Project.read(path).digest == digest
