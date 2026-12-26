@@ -390,7 +390,6 @@ def save_candidate(
             raise ValueError(
                 "Native repour requires a project profile and pour boundaries"
             )
-        _require_edit_client(client)
         board.doc[:] = [(h, row) for h, row in board.doc if h["type"] != "POURED"]
     elif cached and any(
         diff[k]
@@ -460,9 +459,19 @@ def save_candidate(
         "changes": diff,
         "invalidated_fills": [h["id"] for h, _ in records(seed.doc, "POURED")],
     }
-    return _verify_refill_copy(
-        client, destination, project, selected.uuid, selected.pcb.uuid, preview, prepare
-    ).path
+    with client.task() as task:
+        # Check capability before staging. Repour and reopen each verify
+        # ownership and effective mode again on their own live session.
+        task._local_open_options(allow_start=True)
+        return _verify_refill_copy(
+            task,
+            destination,
+            project,
+            selected.uuid,
+            selected.pcb.uuid,
+            preview,
+            prepare,
+        ).path
 
 
 class GeometryEdit:

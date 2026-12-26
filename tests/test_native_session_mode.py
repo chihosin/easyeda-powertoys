@@ -315,3 +315,90 @@ def test_legacy_desktop_without_a_known_mode_cannot_open_a_project(films):
         export()
     assert error.value.code == "BRIDGE_DISCONNECTED" and not out.exists()
     assert not any(c[:2] == ["open", "--path"] for c in host.calls)
+
+
+@pytest.mark.parametrize(
+    "stage", ["open", "unknown", "before_save", "after_save", "reopen", "legacy"]
+)
+def test_repour_uses_local_mode_before_save_and_on_reopen(
+    films, tmp_path, monkeypatch, stage
+):
+    from easyeda_powertoys import candidate
+    from easyeda_powertoys.design import Design
+    from test_schematic import fixture, line
+
+    host, _, _, _ = films
+    initial = json.dumps(host.rows)
+    path = fixture(tmp_path / "source")
+    (path.parent / "board.epcb2").unlink()
+    pcb = path.parent / "pcb" / "board.epcb2"
+    pcb.parent.mkdir()
+    # Use the board fixture with its routable net and the two-page profile.
+    source = (tmp_path / "board" / "pcb" / "b.epcb2").read_text()
+    pcb.write_text(
+        source.replace('"uuid":"P"', '"uuid":"pcb"')
+        + line("POURED", '["POURED","stale"]', pourFill=[])
+    )
+    before = native.project_digest(path)
+    design = Design(native.read_documents(pcb))
+    design.pour("D+", 1, [(0, 0), (1, 0), (1, 1), (0, 1)], "plane", 1, 0.1)
+    dest = tmp_path / "rebuild"
+    monkeypatch.setattr(native, "validate_source", lambda *_: {})
+    monkeypatch.setattr(candidate, "preflight_geometry", lambda *_: {})
+    if stage == "legacy":
+        host.version = "4.1.128"
+    elif stage == "open":
+        host.local = "ONLINE"
+    elif stage == "unknown":
+        host.query = {}
+    elif stage == "before_save":
+        host.after_inspect = {"sessionId": "3", "status": "alive", "mode": "ONLINE"}
+    calls = []
+    original = Client._invoke
+
+    def invoke(self, session, script, args):
+        if script != "native.js":
+            return original(self, session, script, args)
+        assert session == "3" and args["repour"] and args["layers"] == [1]
+        calls.append(script)
+        if stage == "after_save":
+            host.query = {"sessionId": "3", "status": "alive", "mode": "ONLINE"}
+        report = {
+            "project": "project",
+            "pcb": "pcb",
+            "board": "board",
+            "sheets": {"child": {}, "root": {}},
+            "rebuilt": {"1": 1},
+        }
+        return {"json": json.dumps(report)}
+
+    if stage == "reopen":
+        check = native.check_project
+
+        def reopen(*args, **kwargs):
+            assert json.dumps(host.rows) == initial
+            host.local = "ONLINE"
+            return check(*args, **kwargs)
+
+        monkeypatch.setattr(native, "check_project", reopen)
+    monkeypatch.setattr(Client, "_invoke", invoke)
+    with Client(tmp_path / "Pro").task() as client, pytest.raises(EasyEDAError) as exc:
+        candidate.save_candidate(
+            client, path, dest, design, expected_digest=before, repour=True
+        )
+    assert exc.value.code == "INVALID_MODE"
+    assert calls == (["native.js"] if stage in ("after_save", "reopen") else [])
+    assert (
+        native.project_digest(path) == before and not (dest / "receipt.json").exists()
+    )
+    assert json.dumps(host.rows) == initial and host.global_mode == "ONLINE"
+    if stage == "legacy":
+        assert not dest.exists()
+    else:
+        assert ["mode", "query"] not in host.calls
+        opens = [c for c in host.calls if c[:2] == ["open", "--path"]]
+        assert len(opens) == (2 if stage == "reopen" else 1)
+        assert all(c[c.index("--mode") + 1] == "half_offline" for c in opens)
+        assert json.loads((dest / "failure.json").read_text())["stage"] == (
+            "reopen" if stage == "reopen" else "repour"
+        )

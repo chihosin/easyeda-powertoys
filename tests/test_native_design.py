@@ -413,12 +413,13 @@ def test_opt_in_repour_stages_a_clean_copy_without_trusting_orphan_fills(
     design.via("N", 2, 0, 0.6, 0.3)
     design.pour("N", 2, [(0, 0), (3, 0), (3, 2), (0, 2)], "plane", 1, 0.16)
     dest = tmp_path / "verified"
-    client = SimpleNamespace(
-        doctor=lambda **kw: {
-            "mode": "HALF_OFFLINE",
-            "bridge": {"connected": True, "versionMatch": True},
-        }
-    )
+    from test_native_session_mode import Host
+
+    host = Host()
+    binary = tmp_path / "Pro"
+    binary.touch(mode=0o700)
+    monkeypatch.setattr("subprocess.run", host.run)
+    client = Client(binary)
     monkeypatch.setattr("easyeda_powertoys.native.validate_source", lambda *args: {})
 
     def save(**kw):

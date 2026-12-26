@@ -431,6 +431,19 @@ class Client:
             manifest, require_half_offline=True, headless=not visible
         )
 
+    def _local_open_options(self, *, allow_start: bool):
+        """Preflight a local open. Only the live session can authorize the operation."""
+        bridge = self._desktop.require_connection(allow_disconnected=allow_start)
+        if self._desktop.session_modes:
+            return bridge, ("--mode", "half_offline")
+        if not bridge["connected"]:
+            raise EasyEDAError(
+                "BRIDGE_DISCONNECTED",
+                "This Pro version needs a connected HALF_OFFLINE bridge.",
+            )
+        self._desktop.require_half_offline()
+        return bridge, ()
+
     def _open_project(
         self,
         path: str | Path,
@@ -449,20 +462,11 @@ class Client:
                 f"Expected an existing .eprj, .eprj2, or .eprj3 project at {project}.",
             )
 
-        bridge = self._desktop.require_connection(
-            allow_disconnected=not require_half_offline or allow_start
-        )
-        mode_args = ()
         if require_half_offline:
-            if self._desktop.session_modes:
-                mode_args = ("--mode", "half_offline")
-            elif not bridge["connected"]:
-                raise EasyEDAError(
-                    "BRIDGE_DISCONNECTED",
-                    "This Pro version needs a connected HALF_OFFLINE bridge.",
-                )
-            else:
-                self._desktop.require_half_offline()
+            bridge, mode_args = self._local_open_options(allow_start=allow_start)
+        else:
+            bridge = self._desktop.require_connection(allow_disconnected=True)
+            mode_args = ()
         existing = self._sessions() if bridge["connected"] else {}
         exclusive = require_half_offline or not headless
         if exclusive and any(

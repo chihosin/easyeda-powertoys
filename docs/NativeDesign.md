@@ -56,14 +56,15 @@ For a board-level `Design` with active pour boundaries, use a fresh directory fo
 from easyeda_powertoys.candidate import save_candidate
 from easyeda_powertoys.native import verify_refill_bundle
 
-path = save_candidate(
-    client, manifest, destination, board,
-    expected_digest=project.digest, repour=True,
-)
+with client.task() as task:
+    path = save_candidate(
+        task, manifest, destination, board,
+        expected_digest=project.digest, repour=True,
+    )
 receipt = verify_refill_bundle(destination, expected_digest=project.digest)
 ```
 
-The SDK removes cached fills in the staged copy, runs geometry checks, and asks HALF_OFFLINE Pro to rebuild copper in `project/`. It returns the new manifest only after a separate session verifies the saved result. Review `failure.json` after a failed stage. The default save still rejects stale copper.
+The default save rejects stale copper. With `repour=True`, the SDK clears cached fills only in the staged copy, checks geometry and rebuilds copper in `project/`. On Pro 4.1.140 it verifies the owned `HALF_OFFLINE` session for the save and a separate one for readback. The desktop can stay `ONLINE`. Legacy clients need a connected `HALF_OFFLINE` bridge. An unverified session blocks the success receipt. Check `failure.json` if staging has started.
 
 Call `native.examine(client, manifest, repour=True)` on the controlled copy. Refill layers containing zones in physical order and save. Close and reread from disk before running these commands independently. Point `MANIFEST` to the candidate manifest and `CLIENT` to Pro. Choose a new file `CHECK` and directory `FILMS` outside the project.
 
