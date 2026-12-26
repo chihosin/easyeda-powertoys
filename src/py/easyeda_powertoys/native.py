@@ -224,6 +224,32 @@ def compare_connections(report: dict) -> dict:
                 raise ValueError("Split pad number")
             physical[key] = pad["Net"]
     pcb = report["pcbNetlist"]["components"]
+    mechanical = report.get("mechanical", [])
+    if (
+        not isinstance(mechanical, list)
+        or not all(isinstance(ref, str) and ref in refs for ref in mechanical)
+        or len(set(mechanical)) != len(mechanical)
+    ):
+        raise ValueError("Expected unique PCB mechanical designators")
+    excluded = set()
+    for ref in mechanical:
+        component = refs[ref]
+        key = component["UniqueId"]
+        part = pcb.get(key)
+        if (
+            not key
+            or not part
+            or part["props"]["Designator"] != ref
+            or part["props"]["Footprint"] != component["Footprint"]["uuid"]
+            or not component["pads"]
+            or any(p["PadNumber"] != "" or p["Net"] != "" for p in component["pads"])
+            or any(pin or info["net"] != "" for pin, info in part["pinInfoMap"].items())
+        ):
+            raise ValueError(
+                f"Expected unnumbered, unconnected mechanical pads on {ref}"
+            )
+        excluded.add(key)
+    electrical_ids = {c["UniqueId"] for c in refs.values()} - excluded
     board_pins = {
         (part["props"]["Designator"], pin): info["net"]
         for part in pcb.values()
@@ -236,9 +262,9 @@ def compare_connections(report: dict) -> dict:
         schematic = reading["netlist"]["components"]
         expected = {}
         if (
-            set(schematic) != set(pcb)
-            or set(schematic) != {c["UniqueId"] for c in refs.values()}
-            or len(schematic) != len(refs)
+            set(schematic) != pcb.keys() - excluded
+            or set(schematic) != electrical_ids
+            or len(schematic) + len(excluded) != len(refs)
         ):
             differences.append([page, "component identities"])
         for key, part in schematic.items():
@@ -273,6 +299,7 @@ def compare_connections(report: dict) -> dict:
         if groups(expected) != groups(physical):
             differences.append([page, "pin groups"])
     return {
+        **({"mechanical": sorted(mechanical)} if mechanical else {}),
         "numbered_pins": len(physical),
         "components": len(refs),
         "pages": len(report["sheets"]),
@@ -294,7 +321,9 @@ def drc_passed(drc: dict) -> bool:
     return bool(drc["groups"]) and _drc_clean(drc)
 
 
-def check_project(client: Client, path: Path, out: Path) -> tuple[dict, int]:
+def check_project(
+    client: Client, path: Path, out: Path, *, mechanical=()
+) -> tuple[dict, int]:
     """Return (summary, exit_code) and save the complete native-check at out.
 
     Read the sealed receipt with read_check(out, Project.read(path)). Its
@@ -315,7 +344,11 @@ def check_project(client: Client, path: Path, out: Path) -> tuple[dict, int]:
     try:
         project = Project.read(path)
         before = project.digest
+        if isinstance(mechanical, (str, bytes)):
+            raise TypeError("Supply a list of mechanical designators")
         report = examine_unchanged(client, project)
+        if mechanical:
+            report["mechanical"] = list(mechanical)
         report["project_sha256"] = before
         from .electrical import electrical
 
