@@ -981,3 +981,60 @@ def test_native_mirror_flag_explicit_without_resetting_other_labels(design):
     with pytest.raises(ValueError):
         design.add_silk_text("RF", (1, 3), layer=4, mirror=1)
     assert rows[a]["mirror"] is False
+
+
+def test_only_explicit_pcb_only_mechanical_components_may_have_unnumbered_pads():
+    props = {
+        "Device": "Q",
+        "Footprint": "fp",
+        "Designator": "R1",
+        "Add into BOM": "yes",
+        "Convert to PCB": "yes",
+    }
+    part = {"props": props, "pinInfoMap": {"1": {"net": "N"}}}
+    hole = {
+        "props": {"Designator": "H1", "Footprint": "mount"},
+        "pinInfoMap": {"": {"net": ""}},
+    }
+    report = {
+        "components": [
+            {
+                "Designator": "R1",
+                "UniqueId": "r",
+                "Footprint": {"uuid": "fp"},
+                "pads": [{"PadNumber": "1", "Net": "N"}],
+            },
+            {
+                "Designator": "H1",
+                "UniqueId": "h",
+                "Footprint": {"uuid": "mount"},
+                "pads": [{"PadNumber": "", "Net": ""}],
+            },
+        ],
+        "pcbNetlist": {"components": {"r": part, "h": hole}},
+        "sheets": {
+            page: {"netlist": {"components": {"r": deepcopy(part)}}}
+            for page in ("a", "b")
+        },
+    }
+    assert compare_connections(report)["differences"] == [
+        [page, "component identities"] for page in ("a", "b")
+    ]
+    report["mechanical"] = ["H1"]
+    result = compare_connections(report)
+    assert result["differences"] == [] and result["numbered_pins"] == 1
+    assert result["mechanical"] == ["H1"] and result["components"] == 2
+    for bad in (["R1"], ["H2"], ["H1", "H1"], "H1"):
+        with pytest.raises(ValueError):
+            compare_connections({**report, "mechanical": bad})
+    for number, net in (("1", ""), ("", "N")):
+        physical = deepcopy(report)
+        physical["components"][1]["pads"] = [{"PadNumber": number, "Net": net}]
+        with pytest.raises(ValueError):
+            compare_connections(physical)
+        pcb = deepcopy(report)
+        pcb["pcbNetlist"]["components"]["h"]["pinInfoMap"] = {number: {"net": net}}
+        with pytest.raises(ValueError):
+            compare_connections(pcb)
+    report["sheets"]["b"]["netlist"]["components"]["h"] = hole
+    assert ["b", "component identities"] in compare_connections(report)["differences"]
