@@ -15,7 +15,7 @@ def row(**changes):
         "padAngle": 90,
         "layerId": 12,
         "specialPad": [],
-        "defaultPad": {"padType": "RECT", "width": 30, "height": 20, "radius": 4},
+        "defaultPad": {"padType": "RECT", "width": 30, "height": 20, "radius": 40},
         "plated": True,
         "hole": {"holeType": "SLOT", "width": 10, "height": 4},
         "relativeAngle": 90,
@@ -65,10 +65,18 @@ def test_ellipse_path_and_bad_radius():
     assert max(x.x for x in points) == pytest.approx(5)
     assert all((v.x / 5) ** 2 + (v.y / 2) ** 2 == pytest.approx(1) for v in points)
     assert points[0] == points[-1]
-    with pytest.raises(ValueError):
-        physical(
-            row(defaultPad={"padType": "RECT", "width": 10, "height": 4, "radius": 3})
-        )
+    for bad in (-1, 101, True, float("nan")):
+        with pytest.raises(ValueError):
+            physical(
+                row(
+                    defaultPad={
+                        "padType": "RECT",
+                        "width": 10,
+                        "height": 4,
+                        "radius": bad,
+                    }
+                )
+            )
     with pytest.raises(ValueError):
         physical(row(specialPad=[{"startLayer": 1, "endLayer": 18, "pad": {}}]))
 
@@ -136,13 +144,26 @@ def test_source_ownership_and_partial_geometry(tmp_path):
 
 
 @pytest.mark.parametrize(
-    ("width", "height", "radius", "diameter"), [(100, 60, 12, 7.2), (80, 120, 50, 40)]
+    ("width", "height", "radius", "diameter"),
+    [
+        (100, 60, 12, 7.2),
+        (80, 120, 50, 40),
+        (24, 12, 15, 1.8),
+        (24, 12, 3, 0.36),
+        (24, 12, 100, 12),
+    ],
 )
 def test_pro_41128_measured_roundrect(width, height, radius, diameter):
-    from easyeda_powertoys.fab.paths import film_spec
+    from easyeda_powertoys.fab.paths import PlacedPad, film_spec
 
     spec = {"padType": "RECT", "width": width, "height": height, "radius": radius}
     assert film_spec(spec)["radius"] == pytest.approx(diameter / 2)
+    pad = PlacedPad("U1", "p", "", row(defaultPad=spec, hole=None), Pose(), (1, 2), {})
+    area = (width * height - (4 - math.pi) * (diameter / 2) ** 2) * MIL**2
+    assert pad.land(1).area == pytest.approx(area, rel=0.0002)
+    assert pad.path_bounds() == pytest.approx(pad.land(1).bounds)
+    assert pad.film_land(1).equals(pad.land(1))
+    assert pad.film_opening_on(2).equals(pad.opening_on(2))
     assert spec["radius"] == radius
 
 

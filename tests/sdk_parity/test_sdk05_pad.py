@@ -88,7 +88,7 @@ def test_conservative_oval_differs_from_ellipse_and_roundrect(tmp_path):
             b = json.loads(body)
             spec = b["defaultPad"]
             if json.loads(head)["id"] == "p1":
-                spec["radius"] = 2
+                spec["radius"] = 40
             else:
                 spec["padType"] = "ELLIPSE"
             b.update(
@@ -100,6 +100,7 @@ def test_conservative_oval_differs_from_ellipse_and_roundrect(tmp_path):
     roundrect, ellipse = EasyEDAPcb(path).footprints[0].pads
     assert (
         roundrect.shape.value == "roundrect"
+        and roundrect.native_radius == 40
         and roundrect.roundrect_rratio == pytest.approx(0.2)
     )
     assert ellipse.shape.value == "custom" and ellipse.native_shape == "ELLIPSE"
