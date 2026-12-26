@@ -4,7 +4,19 @@ from __future__ import annotations
 
 import json
 
+from ._assessment import dimension
+from .fab.paths import MIL
 from .native import compare_connections
+
+
+def rule_unit_mm(rule):
+    """Return the mm per unit for one resolved Pro rule."""
+    unit = rule["unit"]
+    if unit == "mm":
+        return 1
+    if unit == "mil":
+        return MIL
+    raise ValueError(f"Unsupported unit {unit!r} for rule {rule['rule']}")
 
 
 def resolve_rule(rule_set, category, name, net, *, regions=(), peer=None):
@@ -101,8 +113,6 @@ def electrical(report, pcb, pages, *, dnp=(), expected_pairs=None):
 
 def spacing_table(rule_set, net: str) -> dict:
     """Return a symmetric map in mm. Absent cells have no stated limit."""
-    import math
-
     try:
         if not net or rule_set["region"] or rule_set["net_by_net"].get("Safe Spacing"):
             raise ValueError("Unresolved region or net pair")
@@ -112,8 +122,7 @@ def spacing_table(rule_set, net: str) -> dict:
         if row.get("Copper Safe Spacing") not in (None, "default"):
             raise ValueError("Separate copper spacing override")
         spacing = resolve_rule(rule_set, "Spacing", "Safe Spacing", net)
-        if spacing["unit"] != "mm":
-            raise ValueError("Expected mm rule output")
+        scale = rule_unit_mm(spacing)
         safe = spacing["definition"]
         row_names = safe["row"]
         cols = safe["column"]
@@ -132,14 +141,12 @@ def spacing_table(rule_set, net: str) -> dict:
         for i, (label, values) in enumerate(
             zip(row_names, table["content"], strict=True)
         ):
-            if len(values) != min(i + (label != "Board Outline"), len(cols)) or any(
-                type(x) not in (int, float) or not math.isfinite(x) or x < 0
-                for x in values
-            ):
+            if len(values) != min(i + (label != "Board Outline"), len(cols)):
                 raise ValueError("Invalid triangular spacing table")
             for other, gap in zip(cols, values, strict=False):
-                distances[label][other] = gap
-                distances[other][label] = gap
+                distances[label][other] = distances[other][label] = (
+                    dimension(gap) * scale
+                )
     except (KeyError, TypeError, IndexError, AttributeError) as e:
         raise ValueError("Incomplete native spacing data") from e
     return {"mm": distances, "rule": spacing["rule"]}
@@ -148,8 +155,8 @@ def spacing_table(rule_set, net: str) -> dict:
 def pour_rules(rule_set, net: str) -> dict:
     """Read net-wide 4.1 copper spacing and pad defaults, not individual pad overrides.
 
-    Input is report["ruleSet"] from a native check. Only unambiguous, all-layer
-    millimetre rules are supported. A zone border is not a clearance setting.
+    Input is report["ruleSet"] from a native check. All-layer spacing in mm
+    or mil is returned in mm. A zone border is not a clearance setting.
     """
     try:
         spacing = spacing_table(rule_set, net)
@@ -157,8 +164,7 @@ def pour_rules(rule_set, net: str) -> dict:
         if distances.keys() != spacing["mm"].keys():
             raise ValueError("Incomplete zone clearances")
         copper = resolve_rule(rule_set, "Plane", "Copper Zone", net)
-        if copper["unit"] != "mm":
-            raise ValueError("Expected mm rule output")
+        rule_unit_mm(copper)
         pads = {}
         for kind in ("single", "multi"):
             plan = copper["definition"]["form"][kind + "LayerPadModel"]
@@ -181,22 +187,16 @@ def pour_rules(rule_set, net: str) -> dict:
 def route_sizes(rule_set, net: str) -> dict:
     """Return net-wide Pro track, via and drill limits in mm from report['ruleSet'].
 
-    Diameters are already expressed in mm in this report. Raw PCB RULE
-    records and layer-specific limits are not interchangeable with this input.
+    Reported via dimensions are diameters in the selected rule's unit.
+    Raw PCB RULE records store radii in mil.
     """
-    import math
 
     def bounds(values, keys, rule):
-        low, default, high = (values[k] for k in keys)
-        if (
-            any(
-                type(x) not in (float, int) or not math.isfinite(x)
-                for x in (low, default, high)
-            )
-            or not 0 < low <= default <= high
-        ):
-            raise ValueError(f"Invalid dimensions in {rule}")
-        return {"min": low, "default": default, "max": high, "rule": rule}
+        scale = rule_unit_mm(rule)
+        low, default, high = (dimension(values[k], positive=True) * scale for k in keys)
+        if not 0 < low <= default <= high:
+            raise ValueError(f"Invalid dimensions in {rule['rule']}")
+        return {"min": low, "default": default, "max": high, "rule": rule["rule"]}
 
     try:
         if (
@@ -211,18 +211,13 @@ def route_sizes(rule_set, net: str) -> dict:
         track = resolve_rule(rule_set, "Physics", "Track", selected["name"])
         via = resolve_rule(rule_set, "Physics", "Via Size", net)
         table = track["definition"]["form"]
-        if (
-            track["unit"] != "mm"
-            or via["unit"] != "mm"
-            or table["status"] != 1
-            or set(table["data"]) != {"1"}
-        ):
-            raise ValueError("Expected all-layer mm rules")
+        if table["status"] != 1 or set(table["data"]) != {"1"}:
+            raise ValueError("Expected an all-layer track rule")
         result = {
             "width_mm": bounds(
                 table["data"]["1"],
                 ("minValue", "defaultValue", "maxValue"),
-                track["rule"],
+                track,
             )
         }
         for label, prefix in (
@@ -232,7 +227,7 @@ def route_sizes(rule_set, net: str) -> dict:
             result[label] = bounds(
                 via["definition"]["form"],
                 [prefix + x for x in ("Min", "Default", "Max")],
-                via["rule"],
+                via,
             )
         return result
     except (TypeError, AttributeError, KeyError, IndexError) as exc:
@@ -241,15 +236,13 @@ def route_sizes(rule_set, net: str) -> dict:
 
 def thermal_defaults(rule_set, net, *, multi, pad=None, regions=()):
     """Read all-layer Pro copper settings in mm and an optional saved PAD override."""
-    from ._assessment import dimension
-    from .design import MIL
-
     try:
         rule = resolve_rule(rule_set, "Plane", "Copper Zone", net, regions=regions)
         key = "multiLayerPadModel" if multi else "singleLayerPadModel"
         plan = rule["definition"]["form"][key]
-        if rule["unit"] != "mm" or plan["status"] != 1 or set(plan["data"]) != {"1"}:
-            raise ValueError("Unsupported units or layer-specific copper defaults")
+        scale = rule_unit_mm(rule)
+        if plan["status"] != 1 or set(plan["data"]) != {"1"}:
+            raise ValueError("Layer-specific copper defaults")
         model = plan["data"]["1"]
         mode = model["connectMode"]
         if type(mode) is not int or mode not in (0, 1):
@@ -258,10 +251,10 @@ def thermal_defaults(rule_set, net, *, multi, pad=None, regions=()):
             "scope": "zone",
             "rule": rule["rule"],
             "attachment": ("relieved", "solid")[mode],
-            "gap": dimension(model["lineClearance"], positive=True),
+            "gap": dimension(model["lineClearance"], positive=True) * scale,
         }
         if mode == 0:
-            zone["width"] = dimension(model["lineWidth"], positive=True)
+            zone["width"] = dimension(model["lineWidth"], positive=True) * scale
         override = (pad or {}).get("connectMode")
         if override is None:
             return [zone]

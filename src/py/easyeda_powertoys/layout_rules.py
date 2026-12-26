@@ -12,7 +12,13 @@ from tempfile import TemporaryDirectory
 
 from .candidate import save_candidate
 from .design import MIL, Design, records
-from .electrical import pour_rules, resolve_rule, route_sizes, spacing_table
+from .electrical import (
+    pour_rules,
+    resolve_rule,
+    route_sizes,
+    rule_unit_mm,
+    spacing_table,
+)
 from .eprj3 import Project, decode
 from .native import examine, parse_documents
 from .transaction import publish_copy
@@ -68,10 +74,10 @@ _PEERS = ("Track", "SMD Pad", "TH Pad", "Via")
 _ZONE = "Copper/Plane Zone"
 
 
-def _mil(mm):
-    if type(mm) not in (float, int) or not math.isfinite(mm):
+def _mil(value, scale=1):
+    if type(value) not in (float, int) or not math.isfinite(value):
         raise ValueError("Invalid native dimension")
-    return round(mm / MIL, 6)
+    return round(value * scale / MIL, 6)
 
 
 def _uniform(distances, peers):
@@ -104,14 +110,16 @@ def _defaults(rules):
     sizes = route_sizes(lookup, "default")
     spaces = spacing_table(lookup, "default")
     pours = pour_rules(lookup, "default")
-    pads = resolve_rule(lookup, "Plane", "Copper Zone", "default")["definition"]["form"]
+    zone = resolve_rule(lookup, "Plane", "Copper Zone", "default")
+    pads = zone["definition"]["form"]
+    scale = rule_unit_mm(zone)
     track, outer, drill = (sizes[k] for k in ("width_mm", "diameter_mm", "drill_mm"))
     connections = {}
     for pad, kind in (("smd", "single"), ("pth", "multi")):
         data = pads[kind + "LayerPadModel"]["data"]["1"]
         connections[pad + "_connection"] = pours["pad_connection"][kind]
-        connections[pad + "_gap_mil"] = _mil(data["lineClearance"])
-        connections[pad + "_spoke_mil"] = _mil(data["lineWidth"])
+        connections[pad + "_gap_mil"] = _mil(data["lineClearance"], scale)
+        connections[pad + "_spoke_mil"] = _mil(data["lineWidth"], scale)
     profile = LayoutRules(
         track_min_mil=_mil(track["min"]),
         track_mil=_mil(track["default"]),
@@ -233,7 +241,7 @@ def _apply(design, report, names, profile):
     _single(contexts["TRACK"]["track"]).update(
         stroMin=profile.track_min_mil, stroDef=profile.track_mil
     )
-    # Raw VIA fields are radii in mil. Pro's resolved report gives diameters in mm.
+    # The saved RULE stores radii in mil. The resolved report gives diameters.
     contexts["RADIUS"].update(
         minRadius=profile.via_min_outer_mil / 2,
         minInner=profile.via_min_drill_mil / 2,

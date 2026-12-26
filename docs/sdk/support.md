@@ -52,4 +52,4 @@ The installed package provides these checks independently of upstream member cou
 
 ### Using process rules during planning
 
-`electrical.spacing_table`, `electrical.route_sizes` and `route_checks.plan_size_conflicts` support unambiguous all-layer millimeter rules from Pro reports. See the [process rule example](agent.md). `pcb.verify_refill` and `pcb.verify_reopen` require the inner report. Passing the entire inspection record prevents revalidation.
+`electrical.spacing_table`, `electrical.route_sizes` and `route_checks.plan_size_conflicts` accept unambiguous all-layer Pro rules in mm or mil. Each rule declares its own unit. Electrical checks return lengths in mm. Layout profiles use mil. See the [process rule example](agent.md). `pcb.verify_refill` and `pcb.verify_reopen` require the inner report. Passing the entire inspection record prevents revalidation.
