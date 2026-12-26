@@ -20,6 +20,10 @@ python examples/check_led.py
 
 The [circuit specification](led.json) uses device, symbol and footprint revision IDs and logical pins. An anchor locates each symbol. The [board constraints](led-board.json) use mils and define the outline, mounting holes, locked J1, keepouts, top ground pour and multilayer guard trace. The script matches references, supplier numbers and pin numbers. It expects three components, seven pins and three nets named VCC, GND and LED_A. Any mismatch fails the check. It performs no online component lookup or project edits.
 
+Use `easyeda-powertoys lib inspect --session "$SESSION" --lcsc C1525` to read the official device. Each match includes `properties`, `model_3d` and `missing_source`. Inspect the original manufacturer, supplier, parameters and model transform before choosing a revision.
+
+`circuit build` uses the native device and checks effective schematic and PCB properties again after reopening. `circuit check` also checks existing circuits. A `PROPERTY_CONFLICT` identifies the reference, stage, field and expected and observed values. For an intentional change, add `"property_overrides": {"Value": "22nF"}` to that component's specification. Both documents must already agree with the declared value. On a blank sheet, a conflicting override stops the build before placement. This option never edits the device. A missing source field provides no evidence for a binding. Check model availability separately in Pro.
+
 ## Inspect a saved project
 
 To run the remaining examples on a saved single-board folder project, set MANIFEST to the manifest path. Choose a fresh output directory outside the project.
