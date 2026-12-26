@@ -63,6 +63,8 @@ def test_matching_edge_count_does_not_hide_missing_or_interior_edges():
             _outline(route, read({rect: {"layerId": 11, "path": path}}))["status"]
             == "error"
         )
+    rotated = {"layerId": 11, "path": ["R", 100, -100, 100, 100, 180, 0]}
+    assert _outline(route, read({rect: rotated}))["status"] == "read"
 
 
 def test_native_strokes_keep_arcs_and_report_an_unknown_tail():

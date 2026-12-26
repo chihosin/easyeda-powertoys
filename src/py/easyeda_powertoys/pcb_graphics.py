@@ -595,7 +595,7 @@ def _read_graphics(atom: Atom, layer: str, source: SourceLocation) -> Iterator[G
                 fill=fill,
                 **common,
             )
-        elif part[0] == "R" and not part[-1]:
+        elif part[0] == "R" and not part[-1] and part[5] % 90 == 0:
             yield GrRect(*path[0][:2], *path[2][:2], fill=fill, **common)
         elif kind == "FILL":
             yield GrPoly(

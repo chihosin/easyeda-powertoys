@@ -130,15 +130,16 @@ pub fn native_path(raw: &Value, pose: Pose, scale: f64) -> Result<Path> {
         );
     }
     if raw[0] == "R" {
-        if get(5)? != 0. {
-            return Err(Invalid("Rotated native rectangle".into()));
-        }
-        let (w, h) = (get(3)?, get(4)?);
+        let (w, h, angle) = (get(3)?, get(4)?, get(5)?);
+        let (s, c) = angle.to_radians().sin_cos();
         return aperture(
-            pose.world((get(1)? + w / 2.) * scale, (get(2)? - h / 2.) * scale),
+            pose.world(
+                (get(1)? + (w * c + h * s) / 2.) * scale,
+                (get(2)? + (w * s - h * c) / 2.) * scale,
+            ),
             w * MIL * scale,
             h * MIL * scale,
-            pose.angle_deg,
+            pose.angle(angle),
             "RECT",
             get(6)? * MIL * scale,
         );

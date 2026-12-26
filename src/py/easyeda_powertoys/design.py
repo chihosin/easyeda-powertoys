@@ -46,22 +46,30 @@ def path_points(path):
         )
     if path and path[0] == "R":
         _, x, y, width, height, angle, r = path
-        if angle or not 0 <= 2 * r <= min(width, height) or min(width, height) <= 0:
+        if (
+            type(angle) not in (int, float)
+            or not math.isfinite(angle)
+            or not 0 <= 2 * r <= min(width, height)
+            or min(width, height) <= 0
+        ):
             raise ValueError("Unsupported rounded rectangle")
         if 2 * r == min(width, height):
             centers = [
                 ((x + r) * MIL, (-y + r) * MIL),
                 ((x + width - r) * MIL, (-y + height - r) * MIL),
             ]
-            axis = Point(centers[0]) if width == height else LineString(centers)
-            return list(axis.buffer(r * MIL, quad_segs=96).exterior.coords)
-        rect = box(
-            (x + r) * MIL,
-            (-y + r) * MIL,
-            (x + width - r) * MIL,
-            (-y + height - r) * MIL,
-        )
-        return list(rect.buffer(r * MIL, quad_segs=96).exterior.coords)
+            core = Point(centers[0]) if width == height else LineString(centers)
+        else:
+            core = box(
+                (x + r) * MIL,
+                (-y + r) * MIL,
+                (x + width - r) * MIL,
+                (-y + height - r) * MIL,
+            )
+        rect = core.buffer(r * MIL, quad_segs=96)
+        if angle:
+            rect = rotate(rect, -angle, origin=(x * MIL, -y * MIL))
+        return list(rect.exterior.coords)
     points = _native_path(path)
     if not points:
         raise ValueError(f"Unsupported Pro path: {path[:8]}")

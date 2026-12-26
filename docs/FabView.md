@@ -29,6 +29,8 @@ BIN=target/release/easyeda-cruncher-cli
 
 Document Y points down. Rendering subtracts the canvas origin once and rounds to six decimals. `data-origin-nm` stores the native Y-up canvas origin in nm. Bottom views mirror about the frame center after footprint transforms.
 
+In a PCB path `["R", x, y, width, height, angle, radius]`, the top-left corner stays at `(x, y)` during rotation. Positive angles run counterclockwise in native coordinates. The path radius uses mil. This also applies to rectangles inside footprint graphics.
+
 | Key | Contents |
 |---|---|
 | `TOP`, `BOTTOM`, `INNER_N` | Pre-drill copper. N is the native layer ID. SVG subtracts holes and slots by default |

@@ -106,15 +106,20 @@ def native_path(raw, pose=Pose(), scale=1) -> Path:
         return aperture(p.x, p.y, r * 2 * MIL * scale, r * 2 * MIL * scale, 0, "ROUND")
     if raw[0] == "R":
         _, x, y, w, h, a, r = raw
-        if a:
-            raise ValueError("Rotated native rectangle")
-        p = pose.point((x + w / 2) * scale, (y - h / 2) * scale)
+        if type(a) not in (int, float) or not math.isfinite(a):
+            raise ValueError("Invalid rectangle rotation")
+        # Pro anchors R at the top left. Rotate the center offset in native Y-up mil.
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        p = pose.point(
+            (x + (w * c + h * s) / 2) * scale,
+            (y + (w * s - h * c) / 2) * scale,
+        )
         return aperture(
             p.x,
             p.y,
             w * MIL * scale,
             h * MIL * scale,
-            pose.angle,
+            pose.rotation(a),
             "RECT",
             r * MIL * scale,
         )

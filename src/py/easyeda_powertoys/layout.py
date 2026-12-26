@@ -121,18 +121,15 @@ def _straight_path(path: Any) -> list[tuple[float, float]]:
         return []
     if len(path) == 7 and path[0] == "R":
         _, x, y, width, height, angle, radius = path
-        if (
-            not all(map(_number, path[1:]))
-            or min(width, height) <= 0
-            or angle
-            or radius
-        ):
+        if not all(map(_number, path[1:])) or min(width, height) <= 0 or radius:
             return []
+        dx, dy = _rotation(width, 0, angle)
+        hx, hy = _rotation(0, -height, angle)
         return [
             (x, y),
-            (x + width, y),
-            (x + width, y - height),
-            (x, y - height),
+            (x + dx, y + dy),
+            (x + dx + hx, y + dy + hy),
+            (x + hx, y + hy),
             (x, y),
         ]
     if len(path) < 5 or path[2] != "L" or not all(map(_number, path[:2])):
