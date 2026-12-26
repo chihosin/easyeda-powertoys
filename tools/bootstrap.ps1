@@ -2,9 +2,11 @@
 [CmdletBinding()]
 param(
     [string]$FromDir,
+    [ValidateSet("stable", "main")][string]$Channel,
     [string]$Version = '__RELEASE__'
 )
 
+$explicitVersion = $PSBoundParameters.ContainsKey("Version")
 & {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
@@ -58,6 +60,10 @@ __MANAGER__
 '@
         [IO.File]::WriteAllText($manager, $source)
         $selection = @('--version', $Version)
+        if ($Channel) {
+            if ($FromDir -or $explicitVersion) { throw "Choose one installation source" }
+            $selection = @('--channel', $Channel)
+        }
         if ($FromDir) {
             $selection = @('--from-dir', (Get-Item -LiteralPath $FromDir).FullName)
         }

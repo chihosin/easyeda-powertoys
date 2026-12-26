@@ -3,6 +3,7 @@
 from importlib import import_module
 from typing import TYPE_CHECKING
 
+from ._manage import installation_info
 from ._version import __version__
 from .eprj3 import Project
 
@@ -272,6 +273,7 @@ __all__ = [
     "draw_footprint",
     "draw_page",
     "draw_symbol",
+    "installation_info",
     "render_schematic_svg",
     "render_symbol_svg",
     "resolve_footprint",

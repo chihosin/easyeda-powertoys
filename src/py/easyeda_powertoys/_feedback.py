@@ -4,7 +4,7 @@ import platform
 import sys
 from importlib.metadata import PackageNotFoundError, version
 
-from ._manage import REPO, WHEELS
+from ._manage import REPO, WHEELS, installation_info
 
 KINDS = {
     "bug": (
@@ -39,6 +39,12 @@ def draft(kind):
         platform.machine(),
         f"Python {platform.python_version()}",
     ]
+    info = installation_info()
+    environment.append(f"Channel {info['channel']}")
+    if info["channel"] == "main":
+        environment.extend(
+            [f"Commit {info['commit']}", f"Build {info['build']}.{info['attempt']}"]
+        )
     for package in WHEELS:
         try:
             environment.append(f"{package} {version(package).partition('+')[0]}")

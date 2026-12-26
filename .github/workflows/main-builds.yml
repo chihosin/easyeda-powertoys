@@ -1,0 +1,76 @@
+name: Main builds
+on:
+  workflow_run:
+    workflows: [EasyEDA PowerToys]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  snapshot:
+    if: >-
+      github.repository == 'chihosin/easyeda-powertoys' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/easyeda-powertoys.yml' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.5'
+          enable-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: packages
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+      - name: Assemble and exercise the Main installer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libglu1-mesa libgl1 libxcursor1 libxft2 libxinerama1 libgomp1
+          python3 -IB tools/release.py assemble packages assets
+          python3 -B tools/main_build.py assets snapshot "main-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT-$SOURCE_SHA"
+          bash tools/verify-managed.sh assets
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: main-snapshot
+          path: snapshot
+          if-no-files-found: error
+          retention-days: 2
+
+  publish-main:
+    needs: snapshot
+    runs-on: ubuntu-latest
+    concurrency: publish-main
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha }}
+          sparse-checkout: tools/publish-main.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: main-snapshot
+          path: snapshot
+      - name: Verify and promote the Main snapshot
+        working-directory: snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash ../tools/publish-main.sh

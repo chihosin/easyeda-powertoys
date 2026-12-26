@@ -36,8 +36,14 @@ def _parser() -> argparse.ArgumentParser:
         metavar="EXECUTABLE",
         help="Path to the Pro desktop executable.",
     )
+    info = _manage.installation_info()
+    suffix = (
+        f" (main, {info['commit'][:12]}, build {info['build']}.{info['attempt']})"
+        if info["channel"] == "main"
+        else ""
+    )
     parser.add_argument(
-        "--version", action="version", version=f"%(prog)s {__version__}"
+        "--version", action="version", version=f"%(prog)s {__version__}{suffix}"
     )
     commands = parser.add_subparsers(dest="command", required=True)
     index = commands.add_parser(

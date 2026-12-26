@@ -9,7 +9,7 @@ Determine whether the user wants inspection, review, changes or delivery. For re
 
 **Before PCB placement**, follow [confirm and import layout rules](references/layout-rules.md). Look for a profile the user selected for this job. Otherwise offer to reuse their usual rules or confirm a short proposal. Show differences, stackup, process limits and special nets together. Resolve open choices before generating placements, reserving channels or moving parts. Reuse an explicit decision within its scope. Base the search on the verified project rules.
 
-For managed installations, run scripts with `easyeda-powertoys python script.py` so the interpreter matches the SDK and Skill. Use `easyeda-powertoys status` to check the environment.
+For managed installations, run scripts with `easyeda-powertoys python script.py` so the interpreter matches the SDK and Skill. Use `easyeda-powertoys status` to check the environment. Include the Main commit and build in issue drafts when present. Plain upgrades follow the active channel. Switch only on request with `easyeda-powertoys upgrade --channel main` or `easyeda-powertoys upgrade --channel stable`. Use `easyeda-powertoys rollback` to restore the previous environment and channel. Restart the agent session after a switch.
 
 Before writing Python scripts, read [public objects and four recipes](references/sdk.md). Within the authorized scope, inspect connectivity, move candidate components, reconnect branches with native verification or measure across layers. Use the installed package without needing its implementation.
 

@@ -7,7 +7,7 @@ import sys
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-from easyeda_powertoys import Project
+from easyeda_powertoys import Project, installation_info
 from easyeda_powertoys.native_cli import native_display, native_index
 
 from . import pcb
@@ -27,6 +27,7 @@ def build_info():
         "python": sys.version.split()[0],
         "native-index": "EPRJ3 folder, index v1 (.epcb2, .esch2, .ecfg, .eins)",
         "optional": optional,
+        **installation_info(),
     }
 
 

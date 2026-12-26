@@ -22,7 +22,13 @@ try {
     $env:USERPROFILE = $profileDir
     $root = Join-Path $profileDir '.local\share\easyeda-powertoys\managed'
     $skill = Join-Path $profileDir '.agents\skills\easyeda-powertoys'
-    & (Join-Path $dist 'install.ps1') -FromDir $dist
+    if ($env:EPT_TEST_MAIN_SHA) {
+        & (Join-Path $dist 'install.ps1') -Version '0.5.2'
+        & (Join-Path $root 'current/commands/easyeda-powertoys.exe') upgrade --from-dir $dist
+        if ($LASTEXITCODE) { throw 'Upgrade from 0.5.2 failed' }
+    } else {
+        & (Join-Path $dist 'install.ps1') -FromDir $dist
+    }
     $exe = (Get-Command easyeda-powertoys -CommandType Application).Source
     if (!$exe.StartsWith("$root\")) { throw 'Unexpected command location' }
     $doctor = & $exe doctor --install | ConvertFrom-Json
@@ -37,6 +43,9 @@ try {
     if ($LASTEXITCODE -or $state.status -ne 'linked') { throw 'Lost Skill' }
     $draft = & $exe feedback missing | ConvertFrom-Json
     if ($LASTEXITCODE -or $draft.status -ne 'local_draft') { throw 'Missing local draft' }
+    $env:EPT_TEST_HOME = $profileDir
+    & $exe python -IB (Join-Path $PSScriptRoot 'verify_channels.py') $dist
+    if ($LASTEXITCODE) { throw 'Channel checks failed' }
     # Ensure cleanup detaches even nested junctions without deleting their targets.
     $outside = Join-Path $profileDir 'external'
     New-Item -ItemType Directory -Path $outside | Out-Null

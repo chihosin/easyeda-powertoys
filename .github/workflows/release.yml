@@ -4,6 +4,10 @@ on:
     tags: ['v*']
   workflow_dispatch:
     inputs:
+      check_main:
+        description: Verify migration from 0.5.2 and the public Main snapshot for this commit
+        type: boolean
+        default: false
       ci_run:
         description: Optional successful main push CI run ID for this exact commit
         type: string
@@ -74,6 +78,8 @@ jobs:
     uses: ./.github/workflows/easyeda-powertoys.yml
 
   candidate:
+    env:
+      EPT_TEST_MAIN_SHA: ${{ inputs.check_main && github.sha || '' }}
     needs: [preflight, qualify]
     if: >-
       !cancelled() && needs.preflight.result == 'success' &&

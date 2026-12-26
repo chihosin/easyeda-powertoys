@@ -23,6 +23,12 @@ OIDC tokens. The build still fetches third-party dependencies as needed.
 The [installation guide](docs/GettingStarted.md#install-from-github-releases)
 covers the managed installer and the individual wheels.
 
+## Main builds
+
+The [Main workflow](.github/workflows/main-builds.yml) accepts successful upstream push CI runs for main. It downloads the exact run, verifies and assembles the files, adds the build identity and tests a disposable install. Only the final job can write release assets. The `main-builds` tag anchors a rolling prerelease. Never move the tag or promote it to Latest. The index in its release notes selects a unique ZIP and SHA-256 digest after upload and readback. The ZIP includes source archives. Keep the current and five preceding builds for readers with cached metadata. The automatic GitHub source archives track the original tag.
+
+When releasing the manager, wait for the matching Main build. Select `check_main` on the Release rehearsal and Windows installer workflow to exercise migration from 0.5.2 and public snapshot selection. On macOS set `EPT_TEST_MAIN_SHA` to the same full SHA before running `bash tools/verify-managed.sh assets`. The channel exercise supplies three local snapshots to the installed commands for repeatable upgrade, rollback and cleanup checks. After publishing, test the public Stable and Main downloads in fresh profiles.
+
 ## Installer checks
 
 Assembly embeds the SDK [manager](src/py/easyeda_powertoys/_manage.py) in the

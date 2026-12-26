@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import platform
@@ -14,6 +15,7 @@ from contextlib import contextmanager
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from urllib.request import urlopen
+from zipfile import BadZipFile, ZipFile
 
 NAME = "easyeda-powertoys"
 REPO = "chihosin/easyeda-powertoys"
@@ -186,6 +188,87 @@ def _order(label):
     return int(a), int(b), int(c), rc is None, int(rc or 0)
 
 
+MAIN = r"main-([1-9][0-9]*)-([1-9][0-9]*)-([0-9a-f]{40})"
+
+
+def _identity(label):
+    match = re.fullmatch(MAIN, label)
+    if not match:
+        _order(label)
+        return {"channel": "stable"}
+    build, attempt, commit = match.groups()
+    return {
+        "channel": "main",
+        "build": int(build),
+        "attempt": int(attempt),
+        "commit": commit,
+    }
+
+
+def _main_index():
+    url = f"https://api.github.com/repos/{REPO}/releases/tags/main-builds"
+    with urlopen(url, timeout=30) as response:
+        release = json.load(response)
+    matches = re.findall(
+        rf"^<!-- main: ({MAIN}) ([0-9a-f]{{64}}) -->$",
+        (release.get("body") or "").replace("\r", ""),
+        re.MULTILINE,
+    )
+    if (
+        release.get("tag_name") != "main-builds"
+        or release.get("draft") is not False
+        or release.get("prerelease") is not True
+        or len(matches) != 1
+    ):
+        raise ValueError("No verified Main build available")
+    label, *_, digest = matches[0]
+    return label, digest
+
+
+def _download_main(folder, label, digest):
+    url = f"https://github.com/{REPO}/releases/download/main-builds/{label}.zip"
+    limit = 64 * 1024 * 1024
+    with urlopen(url, timeout=90) as stream:
+        data = stream.read(limit + 1)
+    if len(data) > limit or hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError("Main archive checksum mismatch")
+    try:
+        with ZipFile(io.BytesIO(data)) as archive:
+            if sum(m.file_size for m in archive.infolist()) > limit:
+                raise ValueError("Oversized Main archive")
+            for name in archive.namelist():
+                if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", name):
+                    raise ValueError("Invalid Main archive path")
+                with (folder / name).open("xb") as file:
+                    file.write(archive.read(name))
+    except BadZipFile as error:
+        raise ValueError("Invalid Main archive") from error
+
+
+def _snapshot(folder, label, hashes):
+    raw = (folder / "manifest.json").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != hashes.get("manifest.json"):
+        raise ValueError("Main manifest checksum mismatch")
+    manifest = json.loads(raw)
+    if (
+        not isinstance(manifest, dict)
+        or not isinstance(manifest.get("packages"), dict)
+        or not isinstance(manifest.get("version"), str)
+        or manifest.get("schema") != 1
+        or manifest.get("id") != label
+        or not re.fullmatch(MAIN, label)
+    ):
+        raise ValueError("Main build identity mismatch")
+    return manifest
+
+
+def _installed_main(env):
+    if not re.fullmatch(MAIN, env.name):
+        return None
+    hashes = json.loads((env / "SHA256SUMS").read_text())
+    return _snapshot(env, env.name, hashes)
+
+
 def _latest(pre):
     with urlopen(
         f"https://api.github.com/repos/{REPO}/releases?per_page=100", timeout=30
@@ -276,11 +359,20 @@ def _verify(env, uv):
             [commands[NAME], "status"], env=dict(os.environ, PYTHONIOENCODING="utf-8")
         )
     )
+    snapshot = _installed_main(env)
+    expected = snapshot["version"] if snapshot else env.name
     packages = info["packages"]
     if (
-        packages[NAME] != env.name
-        or packages["easyeda-cruncher"] != env.name
+        packages[NAME] != expected
+        or packages["easyeda-cruncher"] != expected
         or any(not packages.get(name) for name in WHEELS)
+        or (
+            snapshot
+            and (
+                packages != snapshot["packages"]
+                or info.get("commit") != _identity(env.name)["commit"]
+            )
+        )
     ):
         raise ValueError("Installed package metadata does not match the candidate")
     subprocess.check_output([commands["ecr"], "version"])
@@ -290,14 +382,14 @@ def _verify(env, uv):
         raise ValueError("Missing bundled Skill")
 
 
-def _build(root, uv, label, args, selected, hashes):
+def _build(root, uv, label, folder, selected, hashes):
     env = root / "versions" / label
     env.mkdir(parents=True)
     try:
-        with tempfile.TemporaryDirectory(dir=root) as folder:
-            local = Path(folder)
+        with tempfile.TemporaryDirectory(dir=root) as temp:
+            local = Path(temp)
             for name in (*selected, "constraints.txt"):
-                data = _read(args.from_dir, label, name)
+                data = _read(folder, label, name)
                 if hashlib.sha256(data).hexdigest() != hashes[name]:
                     raise ValueError(f"Checksum mismatch for {name}")
                 (local / name).write_bytes(data)
@@ -314,6 +406,8 @@ def _build(root, uv, label, args, selected, hashes):
                 *(["scipy"] if _linux_arm() else []),
                 *(str(local / name) + extra for name, extra in selected.items()),
             )
+            if re.fullmatch(MAIN, label):
+                (env / ".main-lease").touch()
             skill = subprocess.check_output(
                 [
                     python,
@@ -331,7 +425,9 @@ def _build(root, uv, label, args, selected, hashes):
                 for name in COMMANDS:
                     shutil.copy2(_executable(env, name), commands)
             (env / "SHA256SUMS").write_text(json.dumps(hashes, sort_keys=True))
-            _verify(env, uv)
+        if re.fullmatch(MAIN, label):
+            shutil.copyfile(folder / "manifest.json", env / "manifest.json")
+        _verify(env, uv)
     except BaseException:
         shutil.rmtree(env)
         raise
@@ -344,52 +440,150 @@ def _version_at(root, link):
         return None
     if path.parent != root / "versions" or _redirected(path) or not path.is_dir():
         raise ValueError(f"Invalid managed link: {link}")
-    _order(path.name)
+    _identity(path.name)
     return path
 
 
 def _switch(root, env, current):
     created = []
+    prior = _version_at(root, "previous")
     try:
         for path, source in _commands(root):
             if _link(path, source):
                 created.append(path)
         if current and current != env:
             _replace(root / "previous", current)
-        _replace(root / "current", env)
+        try:
+            _replace(root / "current", env)
+        except BaseException:
+            if current and current != env:
+                if prior:
+                    _replace(root / "previous", prior)
+                else:
+                    _unlink(root / "previous")
+            raise
     except BaseException:
         for path in created:
             path.unlink(missing_ok=True)
         raise
     previous = _target(root / "previous")
-    return {"version": env.name, "previous": previous.name if previous else None}
+    return {
+        **_identity(env.name),
+        "version": env.name,
+        "previous": previous.name if previous else None,
+    }
+
+
+def _prune_main(root, keep):
+    # Only collect inactive environments created by this manager.
+    for env in (root / "versions").iterdir():
+        if env in keep or not re.fullmatch(MAIN, env.name) or _redirected(env):
+            continue
+        marker = env / ".main-lease"
+        try:
+            if _redirected(marker) or not marker.is_file() or not _installed_main(env):
+                continue
+            if WINDOWS:
+                # Open handles in other SDK processes prevent a Windows rename.
+                marker.rename(env / ".retired")
+                _detach_junctions(env)
+                shutil.rmtree(env)
+            else:
+                import fcntl
+
+                with marker.open("rb") as lease:
+                    fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    shutil.rmtree(env)
+        except (OSError, ValueError, KeyError, TypeError):
+            # A busy or unrecognised environment can be checked on a later upgrade.
+            continue
 
 
 def _install(root, uv, args):
     current = _version_at(root, "current")
-    label, selected, hashes = _plan(args)
-    newer = current is None or _order(label) > _order(current.name)
-    if args.check or (not newer and not args.version and not args.from_dir):
+    active = current.name if current else None
+    channel = args.channel
+    if args.from_dir:
+        manifest = args.from_dir / "manifest.json"
+        if manifest.is_file():
+            local = json.loads(manifest.read_bytes())
+            label = local.get("id") if isinstance(local, dict) else None
+            if not isinstance(label, str) or not re.fullmatch(MAIN, label):
+                raise ValueError("Invalid local Main build")
+            channel = "main"
+        else:
+            channel = "stable"
+    elif not channel:
+        channel = (
+            "main"
+            if current
+            and current.name.startswith("main-")
+            and not (args.version or args.pre)
+            else "stable"
+        )
+
+    if channel == "main":
+        if not args.from_dir:
+            label, digest = _main_index()
+        newer = (
+            not active
+            or not active.startswith("main-")
+            or (
+                tuple(map(int, label.split("-")[1:3]))
+                > tuple(map(int, active.split("-")[1:3]))
+            )
+        )
+    else:
+        label, selected, hashes = _plan(args)
+        newer = (
+            not active or active.startswith("main-") or _order(label) > _order(active)
+        )
+    if args.check or (
+        not newer and not args.version and not args.from_dir and not args.channel
+    ):
         return {
-            "installed": current.name if current else None,
+            "installed": active,
             "available": label,
             "newer": newer,
+            "channel": channel,
         }
-    if _redirected(root / "versions"):
-        raise ValueError("The managed versions directory cannot be a symlink")
-    env = root / "versions" / label
-    if env.exists():
-        if _redirected(env) or json.loads((env / "SHA256SUMS").read_text()) != hashes:
-            raise ValueError(f"Version {label} already exists with different files")
-        _verify(env, uv)
-    else:
-        env = _build(root, uv, label, args, selected, hashes)
-    if uv != root / UV:
-        with tempfile.TemporaryDirectory(dir=root) as stage:
-            copy = Path(stage) / UV
+    if channel == "main" and not newer and not args.from_dir and label != active:
+        raise ValueError("Refusing an older Main build")
+
+    with tempfile.TemporaryDirectory(dir=root) as temp:
+        if channel == "main":
+            folder = args.from_dir or Path(temp)
+            if not args.from_dir:
+                _download_main(folder, label, digest)
+            package, selected, hashes = _plan(
+                argparse.Namespace(from_dir=folder, version=None)
+            )
+            snapshot = _snapshot(folder, label, hashes)
+            if snapshot.get("version") != package:
+                raise ValueError("Main package version mismatch")
+        else:
+            folder = args.from_dir
+        if _redirected(root / "versions"):
+            raise ValueError("The managed versions directory cannot be a symlink")
+        env = root / "versions" / label
+        if _redirected(env):
+            raise ValueError("Invalid environment link")
+        if env.exists():
+            installed = json.loads((env / "SHA256SUMS").read_text())
+            if installed != hashes:
+                raise ValueError(f"Version {label} already exists with different files")
+            _verify(env, uv)
+        else:
+            env = _build(root, uv, label, folder, selected, hashes)
+        if uv != root / UV:
+            copy = Path(temp) / UV
             shutil.copy2(uv, copy)
             copy.replace(root / UV)
     result = _switch(root, env, current)
+    try:
+        _prune_main(root, {env, _target(root / "previous")})
+    except OSError:
+        result["cleanup"] = "deferred"
     if subprocess.run(
         [_executable(env, "python"), "-IB", "-c", "import gmsh"],
         check=False,
@@ -473,6 +667,11 @@ if (!(Test-Path -LiteralPath (Join-Path $trash $env:EPT_MARKER))) { throw "Close
 
 def _options(parser):
     source = parser.add_mutually_exclusive_group()
+    source.add_argument(
+        "--channel",
+        choices=("stable", "main"),
+        help="Switch the managed installation and follow this channel.",
+    )
     source.add_argument("--version", help="Select a release, for example v0.5.1.")
     source.add_argument(
         "--pre", action="store_true", help="Include public release candidates."
@@ -567,6 +766,41 @@ def register(commands, probes):
         target.add_argument("--dir", type=Path, help="Custom skills parent directory.")
 
 
+def installation_info():
+    """Return the channel and immutable Main identity without a network request."""
+    env = Path(sys.prefix).resolve()
+    if (
+        env.parent.name != "versions"
+        or env.parent != (_root() / "versions").resolve()
+        or not _owned(_root())
+    ):
+        return {"channel": "unmanaged"}
+    info = _identity(env.name)
+    if info["channel"] == "main" and (env / "manifest.json").is_file():
+        info["built_at"] = _installed_main(env).get("built_at")
+    return info
+
+
+def _retain_main():
+    # Retain the open handle for the lifetime of this interpreter.
+    env = Path(sys.prefix).resolve()
+    if (
+        re.fullmatch(MAIN, env.name)
+        and env.parent == (_root() / "versions").resolve()
+        and _owned(_root())
+    ):
+        handle = (env / ".main-lease").open("rb")
+        if not WINDOWS:
+            import fcntl
+
+            fcntl.flock(handle, fcntl.LOCK_SH)
+        return handle
+
+
+if __name__ != "__main__":
+    _lease = _retain_main()
+
+
 def _status(root, managed):
     packages = {}
     previous = _target(root / "previous") if managed else None
@@ -576,6 +810,7 @@ def _status(root, managed):
         except PackageNotFoundError:
             packages[name] = None
     return {
+        **installation_info(),
         "managed": managed,
         "python": sys.executable,
         "packages": packages,

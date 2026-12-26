@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.5.3](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.3) — 2026-12-26
+
+- Choose [Stable or Main](docs/GettingStarted.md#stable-and-main) on Linux, macOS and Windows x64. Upgrade an existing managed installation once to enable channel selection.
+- Run `easyeda-powertoys upgrade --channel main` to follow tested development builds. Switch back with `easyeda-powertoys upgrade --channel stable`. Rollback restores the previous environment and channel.
+- Identify snapshots in version output, status, Cruncher build information and local feedback drafts. Retain stable versions and clean up inactive Main builds.
+
+SDK and Cruncher use `0.5.3`. Cruncher requires SDK `>=0.5.3,<0.6`. KiTherm and the openEMS adapter use `0.1.3`. The standalone Linux CLI remains at `0.5.0-dev.2`.
+
 ## [v0.5.2](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.2) — 2026-12-26
 
 Run `easyeda-powertoys upgrade` for a managed installation. Restart your agent

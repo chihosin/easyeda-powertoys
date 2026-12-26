@@ -29,7 +29,7 @@ After installation, run `easyeda-powertoys status` to check package versions. Ru
 
 ### Linux and macOS
 
-Use a POSIX shell with curl, tar, gzip and either sha256sum or shasum. Run the [latest stable installer](https://github.com/chihosin/easyeda-powertoys/releases/latest) or download and review the [v0.5.2 shell script](https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.2/install.sh) and run `sh install.sh`.
+Use a POSIX shell with curl, tar, gzip and either sha256sum or shasum. Run the [latest stable installer](https://github.com/chihosin/easyeda-powertoys/releases/latest) or download and review the [v0.5.3 shell script](https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.3/install.sh) and run `sh install.sh`.
 
 ```sh
 curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.sh | sh
@@ -43,7 +43,7 @@ On minimal Ubuntu 24.04 x86_64 systems, Gmsh also needs graphics libraries and O
 
 ### Windows x64
 
-Use 64-bit Windows PowerShell 5.1 or PowerShell 7 and a local NTFS user profile. Run the following commands for the latest stable release or download and review the [v0.5.2 PowerShell script](https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.2/install.ps1) and run `.\install.ps1`.
+Use 64-bit Windows PowerShell 5.1 or PowerShell 7 and a local NTFS user profile. Run the following commands for the latest stable release or download and review the [v0.5.3 PowerShell script](https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.3/install.ps1) and run `.\install.ps1`.
 
 ```powershell
 irm https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.ps1 | iex
@@ -120,9 +120,26 @@ easyeda-powertoys feedback bug
 
 These commands only print a template with platform, Python and package versions. They do not inspect the design, collect logs or contact GitHub. The agent should fill in a small synthetic example, show the exact public title and body, then let you approve, edit or skip. Approval applies to one draft. You can also use the [issue forms](https://github.com/chihosin/easyeda-powertoys/issues/new/choose) directly. Keep designs, customer data, paths and credentials private. Report security concerns [privately](../SECURITY.md).
 
+### Stable and Main
+
+New installs use Stable. On 0.5.2 or earlier, first run `easyeda-powertoys upgrade` to get the channel-aware manager. Use Stable for routine work. Choose [Main](https://github.com/chihosin/easyeda-powertoys/releases/tag/main-builds) to try merged changes after CI and the Linux installation check. A failing or pending commit may be newer than the published build. Main receives less cross-platform testing than Stable.
+
+| Task | Command |
+| --- | --- |
+| Preview a switch without changing the active environment | `easyeda-powertoys upgrade --channel main --check` |
+| Switch to Main | `easyeda-powertoys upgrade --channel main` |
+| See the installed channel and Main commit without a network request | `easyeda-powertoys status` |
+| Follow the current channel | `easyeda-powertoys upgrade` |
+| Return to the latest stable release, including an older package version | `easyeda-powertoys upgrade --channel stable` |
+| Swap the current and previous environments and their channels | `easyeda-powertoys rollback` |
+
+The four packages and linked Skill switch together. Restart agent and Python sessions after switching. Use `ecr --build-info` or `easyeda_powertoys.installation_info()` to distinguish Main builds with identical package versions. The standalone Rust executable, native solver and Pro installation are separate.
+
+For a fresh Main install, download the latest stable script above and run `sh install.sh --channel main` or `.\install.ps1 -Channel main`. To recover if Main cannot launch, rerun the latest stable installer without arguments. This also works when there is no previous installation. Keep managed environments outside your project directory.
+
 ### Updates and removal
 
-Run these commands individually. Upgrades select public stable releases by default. Windows requires v0.5.1 or later. Use `--pre` to include public candidates or `--version` with a published version to select a particular managed release. Drafts are unavailable through the public installer.
+Run these commands individually. Plain upgrades follow the active channel. Windows requires v0.5.1 or later. Use `--pre` to include public candidates or `--version` with a published version to select a particular managed release. Drafts are unavailable through the public installer.
 
 ```sh
 easyeda-powertoys upgrade --check
@@ -131,7 +148,7 @@ easyeda-powertoys upgrade --pre
 easyeda-powertoys rollback
 ```
 
-Each version has an isolated environment under `~/.local/share/easyeda-powertoys/managed/versions`. The installer verifies a new environment before switching the `current` link. Rollback swaps the active installation with the previous one. Earlier environments remain on disk until uninstall. Restart agent sessions after switching.
+Each version has an isolated environment under `~/.local/share/easyeda-powertoys/managed/versions`. The installer verifies a new environment before switching the `current` link. Rollback swaps the active installation with the previous one. Stable environments are retained. After an upgrade, the manager removes obsolete Main environments except the active and previous ones. Busy SDK environments are deferred. An explicit release or RC selection follows Stable on subsequent plain upgrades. Restart agent sessions after switching.
 
 For a trusted local candidate, verify all release files in an empty download directory with `shasum -a 256 -c SHA256SUMS`. Run `sh install.sh --from-dir "$PWD"` in Bash or `.\install.ps1 -FromDir .` in PowerShell. Alternatively, use `easyeda-powertoys upgrade --from-dir "$PWD"` from an existing managed installation. This still needs network access for the runtime and uncached dependencies.
 
@@ -141,7 +158,7 @@ To remove the managed runtime, cached files, version directories and owned comma
 
 The following manual alternative allows selecting individual packages. Python index uploads are paused.
 
-Choose one version from [GitHub Releases](https://github.com/chihosin/easyeda-powertoys/releases). Its notes include commands with exact filenames. Download the attachments into an empty directory. The [v0.5.2 release](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.2) has 13 files including four wheels, four source distributions, the Linux CLI archive, `install.sh`, `install.ps1`, `constraints.txt` and `SHA256SUMS`. Skip GitHub's automatic source archives. Open Bash there and stop if any checksum fails.
+Choose one version from [GitHub Releases](https://github.com/chihosin/easyeda-powertoys/releases). Its notes include commands with exact filenames. Download the attachments into an empty directory. The [v0.5.3 release](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.3) has 13 files including four wheels, four source distributions, the Linux CLI archive, `install.sh`, `install.ps1`, `constraints.txt` and `SHA256SUMS`. Skip GitHub's automatic source archives. Open Bash there and stop if any checksum fails.
 
 ```sh
 shasum -a 256 -c SHA256SUMS

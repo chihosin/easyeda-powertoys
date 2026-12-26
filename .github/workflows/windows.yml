@@ -2,6 +2,10 @@ name: Windows installer
 on:
   workflow_dispatch:
     inputs:
+      check_main:
+        description: Verify migration from 0.5.2 and the public Main snapshot for this commit
+        type: boolean
+        default: false
       release_run:
         description: Successful Release run ID for the same commit
         required: true
@@ -13,6 +17,8 @@ permissions:
 
 jobs:
   installer:
+    env:
+      EPT_TEST_MAIN_SHA: ${{ inputs.check_main && github.sha || '' }}
     runs-on: windows-2022
     timeout-minutes: 20
     steps:
