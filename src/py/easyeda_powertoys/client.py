@@ -308,7 +308,9 @@ class Client:
     ) -> dict[str, Any]:
         """Report the installed CLI, native bridge connection, and command capabilities."""
         bridge = self._desktop.connection()
-        mode = object_value(self._desktop.call("mode", "query"), "desktop run mode")
+        # Pro can start a server for mode and documentation queries. The
+        # bridge probe alone is authoritative when no matching peer is ready.
+        mode = None
         native_commands = {
             name: re.search(rf"^  {name}(?:/|\s)", self._desktop.help, re.MULTILINE)
             is not None
@@ -320,6 +322,10 @@ class Client:
             status = "version_mismatch"
         else:
             status = "ready"
+            response = object_value(
+                self._desktop.call("mode", "query"), "desktop run mode"
+            )
+            mode = string_value(response.get("mode"), "desktop run mode")
         return {
             "status": status,
             "client": str(self._desktop.path),
@@ -327,14 +333,14 @@ class Client:
             "edition": self._desktop.edition,
             "client_version": self._desktop.version,
             "bridge": bridge,
-            "mode": string_value(mode.get("mode"), "desktop run mode"),
+            "mode": mode,
             "freerouting": {"status": "skipped"}
             if native_only
             else freerouting_info(freerouting),
             "capabilities": {
                 "native_commands": native_commands,
                 "documented_read_apis": self._documented_read_apis()
-                if native_commands["doc"]
+                if status == "ready" and native_commands["doc"]
                 else {},
             },
         }

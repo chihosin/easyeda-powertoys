@@ -73,7 +73,9 @@ Call `native.examine(client, manifest, repour=True)` on the controlled copy. Ref
 .venv/bin/easyeda-powertoys --client "$CLIENT" native-films --path "$MANIFEST" --against "$CHECK" --out "$FILMS"
 ```
 
-Use a closed local copy. On Pro with `open --mode` and `mode query --session` (tested on 4.1.140), each command requests a new headless `HALF_OFFLINE` session. The SDK checks the live session ID, path, ownership and mode before and after the native operation. The global mode shown by `doctor` can remain `ONLINE`. Neither command switches modes or reuses an existing project window.
+Read the diagnostic separately. `doctor --native-only` exits 1 for `disconnected` or `version_mismatch`, reports `mode: null` and skips mode and API queries that could start a service. Stop on a version mismatch. When disconnected on Pro 4.1.140, run the required one-shot check directly. Do not poll Pro to verify shutdown.
+
+Use a closed local copy. On Pro with `open --mode` and `mode query --session` (tested on 4.1.140), `native-check` and `native-films` each request a new headless `HALF_OFFLINE` session. The SDK checks the live session ID, path, ownership and mode before and after the native operation. The global mode shown by `doctor` can remain `ONLINE`. Neither command switches modes or reuses an existing project window.
 
 A wrong or unverifiable session mode stops the operation with `INVALID_MODE`. A project, Board or PCB that differs from the check receipt gives `TARGET_MISMATCH`. Never switch the global mode to retry. On legacy Pro with only a shared mode (including 4.1.128), the bridge must already be connected in `HALF_OFFLINE`. Other editing commands keep their own preflight requirements.
 

@@ -336,3 +336,32 @@ def test_list_desktop_windows_without_claiming_the_user_session(fake, capsys):
     assert main([*args, "close", "--session", SESSION]) == 1
     assert json.loads(capsys.readouterr().out)["error"]["code"] == "SESSION_NOT_OWNED"
     assert fake.closed == []
+
+
+@pytest.mark.parametrize("state", ["disconnected", "version_mismatch"])
+def test_doctor_stops_at_unready_bridge(fake, monkeypatch, capsys, state):
+    """The next command could start Pro even after a disconnected result."""
+    calls = []
+
+    def run(args, **kwargs):
+        _, *cmd = args
+        calls.append(cmd)
+        if cmd == ["--help"]:
+            return fake.run(args, **kwargs)
+        assert cmd == ["doctor"]
+        bridge = {
+            "connected": state == "version_mismatch",
+            "versionMatch": False,
+            "endpoint": "test-endpoint",
+        }
+        return subprocess.CompletedProcess(
+            args, 0, json.dumps({"ok": True, "value": bridge}), ""
+        )
+
+    monkeypatch.setattr(subprocess, "run", run)
+    assert main(["--client", str(fake.executable), "doctor", "--native-only"]) == 1
+    result = json.loads(capsys.readouterr().out)
+    assert result["status"] == state and result["mode"] is None
+    assert result["capabilities"]["native_commands"]["doc"]
+    assert result["capabilities"]["documented_read_apis"] == {}
+    assert calls == [["--help"], ["doctor"]]
