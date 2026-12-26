@@ -369,6 +369,8 @@ def test_drawing_identity_and_dnp():
 
     assert run(part, dict(pose, angle=90, revision="R2"))["failed"]
     assert run(part, dict(pose, angle=90, pin="2"))["failed"]
+    for field in ("angle", "layer", "center"):
+        assert run(part, {k: v for k, v in pose.items() if k != field})["unresolved"]
     assert run(part, {})["unresolved"]
     assert run(dict(part, fit="dnp"), {})["excluded"]
 
@@ -485,3 +487,127 @@ def test_shared_opening_needs_the_return_on_the_correct_face_and_component():
     assert check()["status"] == "measured"
     b.pads[1] = replace(b.pads[1], layers=(2,))
     assert not check()["evaluated"][0]["pairs"]
+
+
+def test_disconnected_component_cannot_authorize_a_programming_bridge():
+    b = probe_board()
+    b.pads.extend([pad("R1", "A", 4, 2), pad("R1", "B", 4, 4)])
+    req = {
+        "device": "U1",
+        "mode": "update",
+        "firmware": True,
+        "state": True,
+        "roles": {"data": {"pin": "U1.1", "access": [{"pad": "J1.1", "clear": True}]}},
+    }
+    result = inspection.programming_paths(
+        b,
+        [req],
+        fitted={"U1", "J1", "R1"},
+        variant="test",
+        links=[{"ref": "R1", "a": "U1.1", "b": "J1.1"}],
+    )
+    assert result["status"] != "measured"
+    assert not result["evaluated"][0]["paths"]
+
+
+def test_probe_result_cannot_be_reused_after_moving_the_signal_pad():
+    b = probe_board()
+    target = {
+        "net": "S",
+        "purpose": "reset",
+        "terminal": "U1.1",
+        "return_terminal": "J1.1",
+        "ground": "G",
+        "layers": [1],
+        "maximum": 3,
+        "reading": "idle",
+    }
+    probes = inspection.probe_access(
+        b,
+        [target],
+        masks={1: b.edge},
+        tip=0.2,
+        shank=0.3,
+        tolerance=0.01,
+        enclosure=True,
+    )
+    req = {
+        "device": "U1",
+        "mode": "initial",
+        "firmware": True,
+        "state": True,
+        "roles": {
+            "reset": {"pin": "U1.1", "access": [{"pad": "U1.1", "probe": "reset"}]}
+        },
+    }
+
+    def check():
+        return inspection.programming_paths(
+            b, [req], fitted={"U1", "J1"}, variant="test", links=[], probes=probes
+        )
+
+    assert check()["status"] == "measured"
+    b.pads[0] = pad("U1", "S", 5, 5)
+    assert check()["status"] == "incomplete"
+
+
+def test_cable_cannot_use_an_unfitted_connector():
+    b = probe_board()
+    spec = {
+        "pin": "U1.1",
+        "load": "U1.1",
+        "return": "J1.1",
+        "ground": "J1.1",
+        "filters": [],
+        "configuration": "harness",
+    }
+    result = quality.emc_review(b, cables=[spec], fitted={"J1"})
+    assert result["status"] != "measured"
+
+
+def test_missing_incident_signal_traces_cannot_be_stitched_by_a_remote_plane():
+    b = probe_board()
+    b.vias = [Via("S", (1, 1), 0.4, 0.2, "s"), Via("G", (3, 3), 0.4, 0.2, "g")]
+    b.zones = [("G", layer, box(2, 2, 4, 4)) for layer in (1, 2)]
+    b.pour_ids = ("A", "B")
+    req = {
+        "via": "s",
+        "layers": [1, 2],
+        "regions": {1: "A", 2: "B"},
+        "references": ["G", "G"],
+        "maximum": 5,
+    }
+    r = quality.emc_review(b, transitions=[req])
+    assert r["status"] == "incomplete"
+
+
+def test_transition_must_match_the_selected_signal_reference():
+    from easyeda_powertoys.copper import Trace
+
+    plane = box(0, 0, 5, 5).difference(Point(2, 2).buffer(0.4))
+    b = CopperBoard(
+        [],
+        [Trace("S", k, 0.15, (2, 2), (1, 2), f"run{k}") for k in (1, 2)],
+        [Via("S", (2, 2), 0.4, 0.2, "signal"), Via("G", (3, 2), 0.4, 0.2, "stitch")],
+        [("G", 1, plane), ("G", 2, plane)],
+        box(0, 0, 5, 5),
+        pour_ids=("A", "B"),
+    )
+    transition = {
+        "via": "signal",
+        "layers": [1, 2],
+        "references": ["G", "G"],
+        "regions": {1: "A", 2: "B"},
+        "maximum": 2,
+    }
+
+    def status(net):
+        r = quality.emc_review(
+            b, signals=[{"net": "S", "reference": net}], transitions=[transition]
+        )
+        return next(x["status"] for x in r["evaluated"] if x["check"] == "transition")
+
+    assert status("G") == "measured"
+    assert status("V") == "unresolved"
+    b.zones = [("G", k, box(2.5, 1, 4, 4)) for k in (1, 2)]
+    assert status("G") == "unresolved"

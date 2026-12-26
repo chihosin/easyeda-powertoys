@@ -623,7 +623,7 @@ def test_compare_regions_layer_order_and_unknown_impact(tmp_path):
         )
 
     equal = check(a, revision("b", reverse=True))
-    assert not equal["failed"] and equal["definitions"]
+    assert equal["status"] == "measured" and equal["definitions"]
     altered = check(a, revision("c", limit=0.15), region_sets=[["A", "B"]])
     assert {tuple(r["regions"]) for r in altered["failed"]} == {("A",)}
     assert any(r["regions"] == ["A", "B"] for r in altered["unresolved"])
@@ -631,3 +631,82 @@ def test_compare_regions_layer_order_and_unknown_impact(tmp_path):
     assert future["status"] == "incomplete"
     with pytest.raises(ValueError, match="region"):
         check(a, a, region_sets=[["absent"]])
+
+
+def test_compare_unknown_change_inside_recognized_spacing_rule(tmp_path):
+    def revision(name, guard):
+        return PCB(
+            board(
+                tmp_path / name,
+                row(
+                    "RULE",
+                    ("SAFE", "standard"),
+                    ruleState="DEFAULT",
+                    ruleContext={
+                        "safeSpacing": [
+                            {"layerId": 1, "content": [[8]], "futureGuard": guard}
+                        ]
+                    },
+                ),
+            )
+        )
+
+    a, b = revision("on", True), revision("off", False)
+    r = a.compare_rules(b, baseline=a.project.digest, final=b.project.digest)
+    assert r["status"] == "incomplete"
+    assert {v["net"] for v in r["unresolved"]} == {"D+", "D-"}
+    assert not r["unaffected_definitions"]
+
+
+def test_compare_unknown_region_cannot_be_treated_as_an_existing_scope(tmp_path):
+    a = PCB(
+        board(
+            tmp_path / "same",
+            row(
+                "RULE",
+                ("SAFE", "standard"),
+                ruleState="DEFAULT",
+                ruleContext={"safeSpacing": [{"layerId": 1, "content": [[8]]}]},
+            ),
+            row(
+                "RULE_SELECTOR",
+                (["REGION", "obsolete"],),
+                ruleOrder=1,
+                ruleKeyValue={"SAFE": "standard"},
+            ),
+        )
+    )
+    r = a.compare_rules(a, baseline=a.project.digest, final=a.project.digest)
+    assert r["status"] == "incomplete"
+
+
+def test_region_boundary_move_needs_an_impact_review(tmp_path):
+    def revision(name, width):
+        return PCB(
+            board(
+                tmp_path / name,
+                row(
+                    "RULE",
+                    ("SAFE", "standard"),
+                    ruleState="DEFAULT",
+                    ruleContext={"safeSpacing": [{"layerId": 1, "content": [[8]]}]},
+                ),
+                row(
+                    "REGION",
+                    "A",
+                    name="A",
+                    path=[0, 0, "L", width, 0, width, 1, 0, 1, 0, 0],
+                ),
+                row(
+                    "RULE_SELECTOR",
+                    (["REGION", "A"],),
+                    ruleOrder=1,
+                    ruleKeyValue={"SAFE": "standard"},
+                ),
+            )
+        )
+
+    a, b = revision("before", 1), revision("after", 2)
+    r = a.compare_rules(b, baseline=a.project.digest, final=b.project.digest)
+    assert r["status"] == "incomplete"
+    assert any(row.get("region") == "A" for row in r["unresolved"])

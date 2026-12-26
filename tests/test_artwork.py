@@ -199,6 +199,9 @@ def test_slot_axes_survive_excellon_and_competing_matches():
     bounds, a = slot("X1.0Y1.0G85X2.0Y2.0")
     other, b = slot("X1.0Y2.0G85X2.0Y1.0")
     assert bounds == other
+    assert match_drills(bounds, other)["count"] == 1
+    with pytest.raises(ValueError, match="Drill"):
+        match_drills(bounds, [a])
     assert a.ends == ((1, -1), (2, -2))
     assert match_drills([a], [slot("X2.0Y2.0G85X1.0Y1.0")[1]])["count"] == 1
     inch = slot("X1.0Y1.0", "INCH,LZ,00.0000", "0.020")[1]

@@ -439,3 +439,34 @@ def test_rounded_via_pair_and_intent_exception_preserve_the_witness():
     assert result["excluded"][0]["points"] == item["points"]
     with pytest.raises(ValueError, match="process identity"):
         inspect(g, [])
+
+
+def test_plating_filter_without_operations_is_not_a_pass():
+    only_unplated = [Drill("npth", False, 0.4, ((1, 1),))]
+    result = inspect(
+        box(0, 0, 4, 4),
+        [{"check": "hole_copper", "minimum": 0.2, "plated": True}],
+        drills=only_unplated,
+    )
+    assert result["status"] == "incomplete"
+
+
+def test_rule_exception_cannot_hide_another_feature_at_the_same_layer():
+    image = union_all([box(1, 1, 2, 2), box(1, 2.05, 2, 3)])
+    with pytest.raises(ValueError):
+        inspect(
+            image,
+            [{"check": "gap", "minimum": 0.1}],
+            exceptions=[
+                {"check": "gap", "layer": 1, "objects": [[], []], "reason": "unmapped"}
+            ],
+        )
+
+
+def test_edge_must_be_a_line_and_unmeasurable_layers_stay_incomplete():
+    r = inspect(
+        box(1, 1, 2, 2),
+        [{"check": "edge", "process": "score", "minimum": 0.2}],
+        sections={"score": [box(0, 0, 1, 1)]},
+    )
+    assert r["status"] == "incomplete"

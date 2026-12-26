@@ -436,3 +436,58 @@ def test_drawing_rotation_changes_axis_at_constant_body_gap():
     arc = LineString(Point(0, 0).buffer(5).exterior)
     r = quality.body_clearance([dict(part, axis=None)], {"arc": arc}, minimum=2.5)
     assert r["unresolved"] and all(x["angle_deg"] is None for x in r["evaluated"])
+
+
+def test_mechanical_clearance_does_not_approve_unknown_shape_or_angular_data():
+    b = fixture()
+    b.edge = b.edge.difference(Point(3, 4).buffer(0.2))
+    with pytest.raises(ValueError):
+        quality.mounting_clearance(
+            b,
+            [
+                {
+                    "hole": "cutout:0",
+                    "layer": 1,
+                    "across_flats": 3,
+                    "rotation": float("nan"),
+                }
+            ],
+        )
+    body = {
+        "ref": "C2",
+        "layer": 1,
+        "shape": box(3, 3, 4, 4),
+        "source": "drawing",
+        "kind": "MLCC",
+        "axis": (0, float("nan")),
+    }
+    with pytest.raises(ValueError):
+        quality.body_clearance([body], {"tab": [(0, 0), (0, 10)]}, minimum=1)
+
+
+def test_disconnected_inner_end_is_not_a_thermal_spoke():
+    land = pad("R1", "1", "G", 2, 2, 1)
+    ring = box(0, 0, 4, 4).difference(box(1.2, 1.2, 2.8, 2.8))
+    pours = union_all([ring, box(1.95, 2, 2.05, 3), box(1.95, 1, 2.05, 1.48)])
+    b = CopperBoard([land], [], [], [("G", 1, pours)], box(-1, -1, 5, 5))
+    row = quality.pad_connections(
+        b, [{"pad": "R1.1", "layer": 1, "gap": 0.3, "spokes": 2}], window=1
+    )["evaluated"][0]
+    assert row["status"] != "measured"
+    assert row["spokes"] != 2
+
+
+def test_supply_centerline_cannot_bridge_a_real_cutout():
+    b = fixture()
+    b.edge = b.edge.difference(box(1.4, 0.6, 1.6, 1.4))
+    req = {
+        "load": "U1.1",
+        "supply": "C1.1",
+        "ground": "C1.2",
+        "net": "V",
+        "reference": "G",
+        "layer": 2,
+    }
+    r = quality.bypass_paths(b, [req], fitted={"U1", "C1"}, via_length=1.6)
+    assert r["status"] == "incomplete"
+    assert not r["evaluated"][0]["first"]
