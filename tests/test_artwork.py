@@ -228,28 +228,33 @@ def test_slot_axes_survive_excellon_and_competing_matches():
 def test_variant_stencil_preserves_window_identity_and_excludes_intentional_gaps():
     from easyeda_powertoys.delivery import ArtworkConflict, require_clean_layers
 
-    pads = {"R1.1": box(0, 0, 1, 1), "R2.1": box(2, 0, 3, 1), "TP1.1": box(4, 0, 5, 1)}
+    pads = {"R1.1": land(2, 1, 0), "R2.1": land(6, 1, 0), "TP1.1": land(10, 1, 0)}
+    paste = film(LAYERS[2], 0, "D10*\nX200000Y300000D03*")
     omitted = {"R2.1", "TP1.1"}
-    plain = aperture_map(pads["R1.1"], pads)
+    plain = aperture_map(paste, pads)
     assert plain["missing"] == ["R2.1", "TP1.1"]
-    good = aperture_map(pads["R1.1"], pads, omitted=omitted)
+    good = aperture_map(paste, pads, omitted=omitted)
     assert good["omitted"] == ["R2.1", "TP1.1"]
     assert good["missing"] == good["unexpected"] == []
     assert good["missing_area"] == 0
+    absent = aperture_map(Polygon(), pads, omitted=omitted)
+    assert absent["missing"] == ["R1.1"]
+    with pytest.raises(ValueError):
+        aperture_map(paste, pads, omitted={"unknown"})
     wrong = aperture_map(pads["R2.1"], pads, omitted=omitted)
     assert wrong["missing"] == ["R1.1"]
     assert wrong["unexpected"] == ["R2.1"]
-    shared = aperture_map(box(0, 0, 3, 1), pads, omitted=omitted)
+    shared = aperture_map(box(1, -3.5, 7, -2.5), pads, omitted=omitted)
     assert shared["shared"] == [["R1.1", "R2.1"]]
     assert shared["targets"]["R2.1"]["windows"] == [0]
-    layer = dict(
-        missing_traces=[],
-        missing_pads=[],
-        missing_vias=[],
-        copper_missing_mm2=0,
-        copper_extra_mm2=0,
-        silk_mask_overlap=0,
-    )
+    layer = {
+        "missing_traces": [],
+        "missing_pads": [],
+        "missing_vias": [],
+        "copper_missing_mm2": 0,
+        "copper_extra_mm2": 0,
+        "silk_mask_overlap": 0,
+    }
     require_clean_layers({"top": dict(layer, stencil=good)})
     extra = aperture_map(pads["R1.1"] | pads["TP1.1"], pads, omitted=omitted)
     with pytest.raises(ArtworkConflict) as conflict:

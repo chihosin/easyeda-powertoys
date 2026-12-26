@@ -85,7 +85,7 @@ def _package_files(project, check, films, plan, variant):
     mechanical = [p.ref for p in parts if not p.in_bom and p.fit == "manual"]
     try:
         result, members = checked_artwork(
-            project, check, films, dnp=dnp, mechanical=mechanical
+            project, check, films, dnp=dnp, mechanical=mechanical, variant=decision
         )
     except BadZipFile as error:
         raise ValueError("Invalid manufacturing archive") from error

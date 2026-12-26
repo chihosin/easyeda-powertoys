@@ -61,6 +61,8 @@ Continue supplying `--dnp` and `--mechanical` per reference. Add `--variant fact
 
 `variant.groups` separates SMT, manual, DNP and mechanical parts. `missing_both` lists codes missing on both sides and `supplier_differences` those missing on one side. `non_smt_paste` lists paste apertures on numbered single-layer pads outside SMT. Confirm masking with the factory. Check custom paste graphics, unnumbered holes and mounting slots separately. Native files stay unchanged. The plan never fills export omissions.
 
+With a complete plan, inspection treats numbered single-layer pads on declared DNP and mechanical parts as intentional omissions. For example, use `--variant factory.json --dnp R2 --mechanical TP1`. Each side's `stencil.omitted` lists these targets. Paste on them appears in `unexpected` and fails inspection. Missing apertures on fitted pads and shared windows still fail. Without a plan, all targets require paste.
+
 ### Locate silk problems after strict checks
 
 Check actual films even with zero native DRC violations. Strict mode withholds passing output for copper, paste or silk opening conflicts. Read `film_conflicts` by side. For silk over mask openings, `silk_mask_hits` retains board bounds, an interior point xy and area_mm2 for each intersection. Calling `delivery.checked_artwork` directly exposes the same details in `delivery.ArtworkConflict.conflicts`. Standard `delivery.review` also returns locations on affected sides. Use positions to find text or graphics without inferring reference ownership. After edits, refill, reopen, export and recheck a fresh copy.
