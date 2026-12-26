@@ -80,6 +80,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     audit.add_argument("--path", type=Path, required=True)
     audit.add_argument("--out", type=Path, required=True)
+    audit.add_argument(
+        "--mechanical",
+        action="append",
+        default=[],
+        metavar="REF",
+        help="Check a PCB-only part with unnumbered, unconnected pads separately. Repeat for each part.",
+    )
     films = commands.add_parser(
         "native-films",
         help="Capture raw Gerber, drill and assembly outputs after native-check.",
@@ -208,7 +215,7 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     if args.command == "native-check":
         from .native import check_project
 
-        return check_project(client, args.path, args.out)
+        return check_project(client, args.path, args.out, mechanical=args.mechanical)
     if args.command == "doctor":
         result = client.doctor(
             freerouting=args.freerouting, native_only=args.native_only

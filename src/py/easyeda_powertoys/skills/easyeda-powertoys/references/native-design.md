@@ -129,6 +129,8 @@ def inspect_path(board, start, end, via_mm, reference, reserve_mm, select):
 
 Follow the [main guide](../SKILL.md) to run `native-check` and `native-films` on the selected repoured revision. Use `native-check/2` for inspection records and `native-films/2` for artwork records. Inspection status may be `passed` or `warnings`. The latter requires per-sheet review. Recapture evidence after any input change.
 
+For a PCB-only mounting hole, pass `native-check --path "$MANIFEST" --out "$CHECK" --mechanical H1` or `check_project(client, manifest, check, mechanical=["H1"])`. Repeat the flag for each designator. The physical pads and PCB netlist must have no pin numbers or nets. The receipt records the declarations for repeat checks. Native copper and DRC checks still cover these parts. Declare assembly exclusions separately during film review.
+
 ```python
 from easyeda_powertoys import Project
 from easyeda_powertoys.delivery import review

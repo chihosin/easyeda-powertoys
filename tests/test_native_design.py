@@ -1036,5 +1036,5 @@ def test_only_explicit_pcb_only_mechanical_components_may_have_unnumbered_pads()
         pcb["pcbNetlist"]["components"]["h"]["pinInfoMap"] = {number: {"net": net}}
         with pytest.raises(ValueError):
             compare_connections(pcb)
-    report["sheets"]["b"]["netlist"]["components"]["h"] = hole
+    report["sheets"]["b"]["netlist"]["components"]["h"] = {**hole, "pinInfoMap": {}}
     assert ["b", "component identities"] in compare_connections(report)["differences"]

@@ -60,6 +60,8 @@ Call `native.examine(client, manifest, repour=True)` on the controlled copy. Ref
 
 `native-check` returns 3 for failed design checks. Review ERC warnings on every sheet even on exit 0. Export only against a current passing receipt. `CopperBoard.from_report` checks actual copper against disk. `copper.reopen_delta` compares sessions, design identity, rules, native results and symmetric difference area per fill. Use old readings without digests only for geometry studies. Recapture before formal export.
 
+For a PCB-only mounting hole, pass `native-check --path "$MANIFEST" --out "$CHECK" --mechanical H1` or `check_project(client, manifest, check, mechanical=["H1"])`. Repeat the flag for each designator. The physical pads and PCB netlist must have no pin numbers or nets. The receipt records the declarations for repeat checks. Native copper and DRC checks still cover these parts. Declare assembly exclusions separately during film review.
+
 ## 4. Measure physical connections
 
 - `measurements.trace_path` splits crossings, T-junctions and vias and includes links to pad centers and caller-specified via lengths. Missing explicit paths return `None`. `geometry.path_traces` selects planar physical subsegments, excluding virtual links and barrels. Stop if width is ambiguous.
