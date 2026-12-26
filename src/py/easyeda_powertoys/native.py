@@ -617,11 +617,7 @@ def verify_candidate(
     pcb, destination, *, client, expected_digest, allow_primitives, movable
 ):
     """Check a local candidate. Never publish a success receipt for a failed stage."""
-    from .candidate import preflight_geometry
     from .easyeda_design import StaleDesignError
-    from .eprj3 import compact, decode
-    from .pcb import verify_refill
-    from .transaction import CopyReceipt, publish_copy
 
     design = pcb.design
     design.assert_current()
@@ -629,12 +625,42 @@ def verify_candidate(
         raise StaleDesignError("Stale candidate digest")
     if not pcb.needs_repour or design.pcb is not pcb:
         raise ValueError("Expected a bound candidate requiring repour")
+
+    def prepare(folder):
+        return design.save_copy(
+            folder,
+            client=client,
+            expected_digest=expected_digest,
+            allow_primitives=allow_primitives,
+            movable=movable,
+        )
+
+    return _verify_refill_copy(
+        client,
+        destination,
+        design.project.source,
+        design.board_uuid,
+        pcb.uuid,
+        design.preview(),
+        prepare,
+    )
+
+
+def _verify_refill_copy(
+    client, destination, source, board_uuid, pcb_uuid, preview, prepare
+):
+    from .candidate import preflight_geometry
+    from .eprj3 import compact, decode
+    from .pcb import verify_refill
+    from .transaction import CopyReceipt, publish_copy
+
+    expected_digest = source.digest
     out = Path(destination)
     if (
         ".." in out.parts
         or out.is_symlink()
         or out.parent.is_symlink()
-        or out.resolve().is_relative_to(design.project_path.parent.resolve())
+        or out.resolve().is_relative_to(source.manifest.parent.resolve())
     ):
         raise ValueError("Choose a new directory outside the project")
     out = out.resolve()
@@ -646,21 +672,15 @@ def verify_candidate(
 
     stage = "prepare"
     try:
-        record("preview.json", design.preview())
-        seed = design.save_copy(
-            out / "input",
-            client=client,
-            expected_digest=expected_digest,
-            allow_primitives=allow_primitives,
-            movable=movable,
-        )
+        record("preview.json", preview)
+        seed = prepare(out / "input")
         before = Project.read(seed.path)
         if (
             seed.digest != before.digest
             or seed.path.parent != out / "input"
             or seed.baseline != expected_digest
-            or seed.board != design.board_uuid
-            or seed.pcb != pcb.uuid
+            or seed.board != board_uuid
+            or seed.pcb != pcb_uuid
         ):
             raise ValueError("Candidate copy receipt mismatch")
         stage = "preflight"
@@ -686,7 +706,8 @@ def verify_candidate(
         ):
             raise ValueError("Reopened project receipt mismatch")
         stage = "compare"
-        design.assert_current()
+        if project_digest(source.manifest) != expected_digest:
+            raise ValueError("Original project changed")
         if project_digest(before.manifest) != seed.digest:
             raise ValueError("Candidate input changed")
         delta = verify_refill(before, final, saved, reopened)
@@ -701,8 +722,8 @@ def verify_candidate(
             path,
             expected_digest,
             final.digest,
-            design.board_uuid,
-            pcb.uuid,
+            board_uuid,
+            pcb_uuid,
             "repoured-reopened-" + summary["status"],
             sessions,
             violations,
@@ -713,8 +734,8 @@ def verify_candidate(
                 "baseline": expected_digest,
                 "candidate": seed.digest,
                 "final": final.digest,
-                "board": design.board_uuid,
-                "pcb": pcb.uuid,
+                "board": board_uuid,
+                "pcb": pcb_uuid,
                 "sessions": sessions,
                 "version": saved["version"],
                 "status": summary["status"],
