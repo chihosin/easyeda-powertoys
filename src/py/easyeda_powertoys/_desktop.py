@@ -106,6 +106,8 @@ def string_value(value: Any, description: str) -> str:
 
 
 class Desktop:
+    _directory: Path | None = None
+
     def __init__(self, client: str | Path | None) -> None:
         self.path = (
             _discover_client()
@@ -138,6 +140,10 @@ class Desktop:
         try:
             return subprocess.run(
                 [str(self.path), *args],
+                env=None
+                if self._directory is None
+                else {**os.environ, "TMPDIR": str(self._directory)},
+                cwd=self._directory if args[0] == "open" else None,
                 input=stdin,
                 capture_output=True,
                 check=False,

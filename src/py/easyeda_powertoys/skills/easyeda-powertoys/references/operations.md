@@ -39,6 +39,10 @@ easyeda-powertoys pcb check-dangling --session "$SESSION" --project "$PROJECT" \
 
 When finished, run `easyeda-powertoys project close --session "$SESSION"` only for sessions you opened. In scripts, import `Client`, `EasyEDAError` and `skill_path` from `easyeda_powertoys`. The same `Client(client_path)` provides `doctor(native_only=True)`, `open_project`, `inspect_project`, `snapshot` and `close_project`.
 
+For a bounded headless script, use `with Client(client_path).task() as task:` and perform all opens, reads and closes through `task`. Keep one client per task. The scope releases its own verified headless sessions on exit, including exceptions and cancellation. Standalone `project open` and `project close` span commands and leave the server running.
+
+On macOS, a task may gracefully stop its own isolated Pro server after checking the launch directory, socket, process, windows and session history. It leaves existing servers running. If a check fails or another participant appears, leave the service alone. Never infer ownership from an empty session list or issue a global stop.
+
 ## Use an ecr managed window
 
 `ecr session-check` checks opening, reading and closing with a temporary copy under an existing local working directory. To retain a session, use `desktop launch` and a fresh directory `COPY_DIR`. The following operations require a verified local copy.

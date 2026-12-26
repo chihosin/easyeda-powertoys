@@ -159,6 +159,11 @@ def _board(routed: bool, observation: int) -> dict:
 
 
 class NativeCopy:
+    def task(self):
+        from contextlib import nullcontext
+
+        return nullcontext(self)
+
     def __init__(self, source: Path) -> None:
         self.source = source
         self.source_open = False

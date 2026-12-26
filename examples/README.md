@@ -11,6 +11,23 @@
 | [Mounting holes](#pair-a-mounting-hole) | A PCB-only mounting hole and its pinless library part | Preview a matching schematic symbol |
 | [Schematic to pad](#trace-schematic-terminals-to-board-pads) | A board with a linked schematic | Follow one named signal |
 
+## Inspect a project in one headless task
+
+Use a fresh local project copy. Pass the path to its manifest as the only argument. The task owns only the headless sessions it opens.
+
+```python
+import sys
+from easyeda_powertoys import Client
+
+with Client().task() as task:
+    opened = task.open_project(sys.argv[1])
+    print(task.inspect_project(opened["session"]))
+```
+
+The scope rechecks receipts and closes the remaining task sessions on exit. Use the same task client for all operations. A client outside this scope and the separate `project open` and `project close` commands retain their existing lifetimes. Operations that require a connected HALF_OFFLINE bridge still require it before opening a project.
+
+On macOS, a cold start can use a private socket. Only a verified, idle server launched for that task is eligible for graceful shutdown. An existing server, a window, a foreign session or an inconclusive probe prevents shutdown. Other platforms retain the service. Pro has no atomic stop-if-idle command. Keep the private endpoint exclusive to the task.
+
 ## Check the LED circuit
 
 Activate the Python environment at the project root per the [installation guide](../docs/GettingStarted.md#local-installation). The first command reads two local inputs without opening Pro.

@@ -108,14 +108,15 @@ def dispatch_pcb(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         return {"log": route_log(args.out)}, 0
     if args.action == "route-apply":
         return route_apply(candidate=args.candidate, out=args.out), 0
-    result = route_pcb(
-        Client(args.client),
-        source=args.source,
-        board=args.board,
-        pcb=args.pcb,
-        net=args.net,
-        out=args.out,
-        freerouting=args.freerouting,
-        timeout=args.timeout,
-    )
-    return result, 0
+    with Client(args.client).task() as client:
+        result = route_pcb(
+            client,
+            source=args.source,
+            board=args.board,
+            pcb=args.pcb,
+            net=args.net,
+            out=args.out,
+            freerouting=args.freerouting,
+            timeout=args.timeout,
+        )
+        return result, 0

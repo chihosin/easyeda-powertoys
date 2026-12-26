@@ -8,6 +8,7 @@ import os
 import re
 import sys
 from contextlib import contextmanager
+from copy import copy
 from importlib.resources import as_file, files
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -20,6 +21,7 @@ from ._desktop import (
     object_value,
     string_value,
 )
+from ._server import TaskDesktop
 from ._snapshot import snapshot_result
 from .routing import freerouting_info
 
@@ -117,6 +119,37 @@ class Client:
 
     def __init__(self, client: str | Path | None = None) -> None:
         self._desktop = Desktop(client)
+
+    @contextmanager
+    def task(self):
+        """Yield a task-local client and release its headless sessions on exit."""
+        if isinstance(self._desktop, TaskDesktop):
+            yield self
+            return
+        client = copy(self)
+        desktop = client._desktop = TaskDesktop(self._desktop.path)
+        failure = None
+        try:
+            yield client
+        except BaseException as error:
+            failure = error
+            raise
+        finally:
+            errors = []
+            try:
+                if os.getpid() == desktop.owner:
+                    for session in tuple(desktop.pending):
+                        try:
+                            client.close_project(session)
+                        except (EasyEDAError, OSError) as error:
+                            errors.append(error)
+            finally:
+                desktop.finish()
+            if errors:
+                if failure is None:
+                    raise errors[0]
+                for error in errors:
+                    failure.add_note(f"Session cleanup failed. {error}")
 
     @staticmethod
     def installations() -> list[dict[str, str]]:
@@ -476,6 +509,8 @@ class Client:
                 "SESSION_RECORD_FAILED",
                 f"Could not record ownership of session {session}. {error}",
             ) from error
+        if isinstance(self._desktop, TaskDesktop):
+            self._desktop.pending.add(session)
         return result
 
     def _owned_project_path(self, session: str) -> Path:
@@ -521,7 +556,7 @@ class Client:
             or current.get("headless") is not headless
             or type(current.get("renderId")) is not int
             or (
-                not headless
+                (not headless or isinstance(self._desktop, TaskDesktop))
                 and any(
                     key != session and row.get("renderId") == receipt["render_id"]
                     for key, row in rows.items()
@@ -542,6 +577,13 @@ class Client:
 
     def close_project(self, session: str) -> dict[str, Any]:
         """Close a headless session created by this package and still matching its receipt."""
+        if (
+            isinstance(self._desktop, TaskDesktop)
+            and session not in self._desktop.pending
+        ):
+            raise EasyEDAError(
+                "SESSION_NOT_OWNED", "The session belongs to another task."
+            )
         self._owned_project_path(session)
         self._close_session(session, destroy=True)
         return {"session": session, "status": "closed"}
@@ -569,6 +611,8 @@ class Client:
                     "PROJECT_STILL_OPEN", "The CLI binding is still listed."
                 )
             receipt = receipt.with_suffix(".visible.json")
+        if isinstance(self._desktop, TaskDesktop):
+            self._desktop.pending.discard(session)
         receipt.unlink(missing_ok=True)
         self._receipt_path(session).with_suffix(".pcb.json").unlink(missing_ok=True)
 

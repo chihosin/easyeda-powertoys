@@ -15,6 +15,12 @@ Record independent expectations before reading tool output. Repeated regressions
 
 See [project operations](../../packages/easyeda_cruncher/Desktop.md), [manufacturing readback](../../docs/Fabrication.md) and the [bundled guide](../../src/py/easyeda_powertoys/skills/easyeda-powertoys/SKILL.md) for tool usage.
 
+## Headless task cleanup
+
+- Record the pre-existing bridge socket and peer PID on macOS. Run a scoped inspection on a fresh copy, then repeat with cancellation. Verify the same service survives even when there were no other sessions. Check unrelated session identities and the source digest again.
+- In a separate test environment with Pro closed, test success, startup failure and cancellation. Record the private socket, server PID and final session list. Verify the private server exits gracefully only after the task releases its sessions. Verify the default endpoint never receives a stop.
+- In an isolated fixture, introduce a second agent, a visible window or a replacement socket before cleanup. Confirm the service and unrelated sessions survive. Never use a real user window for this test. Record skipped or inconclusive checks separately.
+
 ## Bind evidence to the revision
 
 Run native verification separately. Keep save and reopen records, two distinct session IDs, reopened directory digest, artwork record and independent geometry comparison together under one controlled run. See [release checks](../../RELEASING.md) for entry points. Matching design names from another run cannot substitute for same-run evidence.

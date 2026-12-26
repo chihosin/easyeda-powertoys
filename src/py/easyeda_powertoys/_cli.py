@@ -5,9 +5,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
 
@@ -179,7 +182,10 @@ def _write_snapshot(path: Path, snapshot: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+def _dispatch(args: argparse.Namespace, stack: ExitStack) -> tuple[dict[str, Any], int]:
+    def task_client():
+        return stack.enter_context(Client(args.client).task())
+
     if args.command == "feedback":
         return _feedback.draft(args.kind), 0
     if args.command in ("native-index", "native-display", "native-pair-holes"):
@@ -201,7 +207,7 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                     sheet=args.sheet,
                     placements=placements,
                     destination=args.apply,
-                    client=Client(args.client) if args.apply else None,
+                    client=task_client() if args.apply else None,
                 )
                 return result, 3 if result["status"] == "failed" else 0
             project = Project.read(args.path)
@@ -212,7 +218,7 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                 result = edit.preview()
                 if args.apply:
                     result["manifest"] = str(
-                        edit.write_copy(args.apply, client=Client(args.client))
+                        edit.write_copy(args.apply, client=task_client())
                     )
                 return result, 0
             return native_index(project, board=args.board, net=args.net), 0
@@ -232,18 +238,22 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             raise EasyEDAError("INSTALLATION_ERROR", str(exc)) from exc
 
     if args.command == "export":
-        return export_cli.dispatch(None if args.verify else Client(args.client), args)
+        return export_cli.dispatch(None if args.verify else task_client(), args)
     if args.command == "pcb":
         if args.action == "setup":
-            return board_setup_cli.dispatch(Client(args.client), args)
+            return board_setup_cli.dispatch(task_client(), args)
         return dispatch_pcb(args)
     if args.command == "layout":
         offline = args.action == "render-snapshot" or (
             args.action == "place" and args.preview
         )
-        client = None if offline else Client(args.client)
+        client = None if offline else task_client()
         return layout_cli.dispatch(client, args, _write_snapshot)
-    client = Client(args.client)
+    client = (
+        task_client()
+        if args.command in {"circuit", "native-check", "native-films"}
+        else Client(args.client)
+    )
     if args.command in {"lib", "circuit"}:
         return circuit_cli.dispatch(client, args)
     if args.command == "native-films":
@@ -276,6 +286,10 @@ def _dispatch(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     return result, 0 if result["status"] == "complete" else 3
 
 
+def _terminate(signum, frame):
+    raise SystemExit(128 + signum)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the public console command and return its exit status."""
     argv = sys.argv[1:] if argv is None else argv
@@ -283,7 +297,14 @@ def main(argv: list[str] | None = None) -> int:
         return subprocess.call([sys.executable, *argv[1:]])
     args = _parser().parse_args(argv)
     try:
-        result, status = _dispatch(args)
+        with ExitStack() as stack:
+            if (
+                threading.current_thread() is threading.main_thread()
+                and signal.getsignal(signal.SIGTERM) == signal.SIG_DFL
+            ):
+                previous = signal.signal(signal.SIGTERM, _terminate)
+                stack.callback(signal.signal, signal.SIGTERM, previous)
+            result, status = _dispatch(args, stack)
         sys.stdout.write(_json(result))
         return status
     except (EasyEDAError, OSError) as error:
