@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from math import pi
+from dataclasses import dataclass
+from math import isfinite, pi
 from zipfile import ZipFile
 
 from gerbonara import graphic_primitives as gp
@@ -177,3 +178,76 @@ def overlap_patches(intersection):
             }
 
     return sorted(patches(intersection), key=lambda row: row["bounds"])
+
+
+@dataclass(frozen=True)
+class Drill:
+    """Physical tool sweep in board mm, independent of Excellon record order."""
+
+    source: str
+    plated: bool
+    diameter: float
+    ends: tuple[tuple[float, float], ...]
+
+    def __post_init__(self):
+        if (
+            len(self.ends) not in (1, 2)
+            or len(set(self.ends)) != len(self.ends)
+            or type(self.plated) is not bool
+            or not isfinite(self.diameter)
+            or self.diameter <= 0
+            or any(len(p) != 2 or not all(map(isfinite, p)) for p in self.ends)
+        ):
+            raise ValueError(f"Invalid drill {self.source}")
+
+    @property
+    def sweep(self):
+        axis = Point(self.ends[0]) if len(self.ends) == 1 else LineString(self.ends)
+        return axis.buffer(self.diameter / 2, quad_segs=96)
+
+
+def drill_operations(archive, role):
+    """Decode round hits and individual straight routes. Reject curved routes."""
+    from gerbonara.graphic_objects import Flash, Line
+
+    from .native_films import _DRILL_FILMS
+
+    with ZipFile(archive) as z:
+        film, _ = _drill(z, role)
+    result = []
+    for i, raw in enumerate(film.objects):
+        source = f"{_DRILL_FILMS[role][0]}:{i + 1}"
+        item = raw.converted(MM)
+        if isinstance(item, Flash):
+            ends = ((item.x, -item.y),)
+        elif isinstance(item, Line):
+            ends = ((item.x1, -item.y1), (item.x2, -item.y2))
+        else:
+            raise ValueError(f"Unsupported drill route {source}")  # noqa: TRY004
+        result.append(
+            Drill(
+                source, item.aperture.plated, item.aperture.equivalent_width(MM), ends
+            )
+        )
+    return result
+
+
+def design_drills(project):
+    """Recover exact transformed axes from the saved pad and cutout paths."""
+    from .fab import FabView
+
+    return _view_drills(FabView.from_project(project))
+
+
+def _view_drills(view):
+    from .fab.films import drill
+
+    groups = {"plated": [], "non_plated": [], "via_subset": []}
+    for layer in ("DRILLS", "SLOTS"):
+        for item in view.layers[layer]:
+            diameter, ends = drill(item)
+            hit = Drill(item.source, item.plated, diameter, tuple(ends))
+            groups["plated" if item.plated else "non_plated"].append(hit)
+            if item.kind == "via":
+                groups["via_subset"].append(hit)
+    return groups

@@ -237,3 +237,45 @@ def route_sizes(rule_set, net: str) -> dict:
         return result
     except (TypeError, AttributeError, KeyError, IndexError) as exc:
         raise ValueError("Incomplete native route size data") from exc
+
+
+def thermal_defaults(rule_set, net, *, multi, pad=None, regions=()):
+    """Read all-layer Pro copper settings in mm and an optional saved PAD override."""
+    from ._assessment import dimension
+    from .design import MIL
+
+    try:
+        rule = resolve_rule(rule_set, "Plane", "Copper Zone", net, regions=regions)
+        key = "multiLayerPadModel" if multi else "singleLayerPadModel"
+        plan = rule["definition"]["form"][key]
+        if rule["unit"] != "mm" or plan["status"] != 1 or set(plan["data"]) != {"1"}:
+            raise ValueError("Unsupported units or layer-specific copper defaults")
+        model = plan["data"]["1"]
+        mode = model["connectMode"]
+        if type(mode) is not int or mode not in (0, 1):
+            raise ValueError("Unknown copper connection mode")
+        zone = {
+            "scope": "zone",
+            "rule": rule["rule"],
+            "attachment": ("relieved", "solid")[mode],
+            "gap": dimension(model["lineClearance"], positive=True),
+        }
+        if mode == 0:
+            zone["width"] = dimension(model["lineWidth"], positive=True)
+        override = (pad or {}).get("connectMode")
+        if override is None:
+            return [zone]
+        local = {
+            "scope": "pad",
+            "attachment": {
+                "DIRECT": "solid",
+                "DIVERGENCE": "relieved",
+                "NON_CONNECT": "isolated",
+            }[override],
+        }
+        if override == "DIVERGENCE":
+            local["gap"] = dimension(pad["spokeSpace"], positive=True) * MIL
+            local["width"] = dimension(pad["spokeWidth"], positive=True) * MIL
+        return [zone, local]
+    except (KeyError, TypeError, AttributeError) as error:
+        raise ValueError("Incomplete thermal controls") from error

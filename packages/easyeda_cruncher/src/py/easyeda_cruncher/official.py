@@ -232,7 +232,7 @@ def _formats(executable, project):
 
 
 def _local(project):
-    from easyeda_powertoys.copper import CopperBoard, CopperEvidenceError
+    from easyeda_powertoys.copper import CopperBoard, CopperEvidenceError, copper_issues
     from shapely.errors import GEOSException
 
     try:
@@ -248,16 +248,9 @@ def _local(project):
         GEOSException,
     ) as error:
         return {"status": "unverified", "message": str(error)}
-    issues = (
-        "shorts",
-        "open_ends",
-        "disconnected",
-        "isolated_fills",
-        "point_contacts",
-        "inside_drill",
-    )
+    failed, missing = copper_issues(audit)
     return {
-        "status": "findings" if any(audit[k] for k in issues) else "clear",
+        "status": "findings" if failed else "unverified" if missing else "clear",
         "audit": audit,
     }
 

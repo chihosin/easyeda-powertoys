@@ -151,3 +151,26 @@ def test_diagnose_rejects_project_output_and_modified_runtime(
     with pytest.raises(ValueError, match="pinned files"):
         diagnose(tmp_path / "out")
     assert not (tmp_path / "out").exists()
+
+
+def test_diagnostic_copper_needs_every_key(monkeypatch):
+    from types import SimpleNamespace
+
+    from easyeda_cruncher import official
+    from easyeda_powertoys.copper import CopperBoard
+
+    audit = {
+        "shorts": [],
+        "open_ends": [],
+        "disconnected": {},
+        "isolated_fills": [],
+        "inside_drill": [],
+    }
+    monkeypatch.setattr(
+        CopperBoard, "from_project", lambda p: SimpleNamespace(audit=lambda: audit)
+    )
+    assert official._local(None)["status"] == "unverified"
+    audit["point_contacts"] = []
+    assert official._local(None)["status"] == "clear"
+    audit["inside_drill"] = ["track"]
+    assert official._local(None)["status"] == "findings"

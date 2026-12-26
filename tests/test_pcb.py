@@ -419,3 +419,215 @@ def test_native_check_reader_distinguishes_summary_and_receipt(tmp_path):
         check.write_text(json.dumps(wrong))
         with pytest.raises(ValueError):
             read_check(check, project)
+
+
+def test_compare_saved_rules_and_scope_approval(tmp_path, monkeypatch):
+    from easyeda_powertoys.pcb_rules import compare_rules
+
+    def revision(folder, limit):
+        return PCB(
+            board(
+                tmp_path / folder,
+                row(
+                    "RULE",
+                    ("SAFE", "standard"),
+                    ruleState="DEFAULT",
+                    ruleContext={
+                        "safeSpacing": [{"layerId": 1, "content": [[0.2 / 0.0254]]}]
+                    },
+                ),
+                row(
+                    "RULE",
+                    ("SAFE", "special"),
+                    ruleState="NORMAL",
+                    ruleContext={
+                        "safeSpacing": [{"layerId": 1, "content": [[limit / 0.0254]]}]
+                    },
+                ),
+                row("NET_CLASS", ("fast",), nets=["D+"]),
+                row(
+                    "RULE_SELECTOR",
+                    (["NET_CLASS", "fast"],),
+                    ruleOrder=1,
+                    ruleKeyValue={"SAFE": "special"},
+                ),
+            )
+        )
+
+    a, b = revision("old", 0.2), revision("new", 0.15)
+    pins = {"baseline": a.project.digest, "final": b.project.digest}
+    result = compare_rules(a, b, **pins)
+    (change,) = result["failed"]
+    assert change["net"] == "D+"
+    assert change["after"]["limits_mm"]["spacing"][0]["table"][0][0] == pytest.approx(
+        0.15
+    )
+    approval = dict(change["approval"], reason="test relaxation")
+    assert not a.compare_rules(b, approvals=[approval], **pins)["failed"]
+    tables = {
+        i: [
+            {"name": "D+", "Safe Spacing": "special"},
+            {"name": "D-", "Safe Spacing": "default"},
+        ]
+        for i in (0, 1)
+    }
+    monkeypatch.setattr(
+        "easyeda_powertoys.native.read_check",
+        lambda index, project: {"report": {"ruleSet": {"net": tables[index]}}},
+    )
+    opts = dict(pins, approvals=[approval], native_checks=(0, 1))
+    assert a.compare_rules(b, **opts)["status"] == "measured"
+    tables[1][0]["Safe Spacing"] = "default"
+    conflict = a.compare_rules(b, **opts)
+    assert conflict["status"] == "incomplete"
+    (gap,) = conflict["unresolved"]
+    assert (gap["net"], gap["revision"], gap["saved"], gap["native"]) == (
+        "D+",
+        1,
+        "special",
+        "default",
+    )
+    tables[1].clear()
+    assert len(a.compare_rules(b, **opts)["unresolved"]) == 2
+
+    assert compare_rules(a, b, approvals=[dict(approval, net="D-")], **pins)["failed"]
+    with pytest.raises(ValueError):
+        compare_rules(a, b, baseline="old", final=b.project.digest)
+
+
+def test_pair_override_does_not_hide_a_changed_default(tmp_path):
+    def revision(name, limit):
+        def rule(label, value, state):
+            return row(
+                "RULE",
+                ("SAFE", label),
+                ruleState=state,
+                ruleContext={
+                    "safeSpacing": [{"layerId": 1, "content": [[value / 0.0254]]}]
+                },
+            )
+
+        return PCB(
+            board(
+                tmp_path / name,
+                rule("default_rule", limit, "DEFAULT"),
+                rule("pair_rule", 0.25, "NORMAL"),
+                row(
+                    "RULE_SELECTOR",
+                    (["NET_TO_NET", "D+", "D-"],),
+                    ruleOrder=1,
+                    ruleKeyValue={"SAFE": "pair_rule"},
+                ),
+            )
+        )
+
+    a, b = revision("old", 0.20), revision("new", 0.15)
+    changes = a.compare_rules(b, baseline=a.project.digest, final=b.project.digest)
+    assert not changes["unresolved"]
+    assert {(r["net"], r["peer"]) for r in changes["failed"]} == {
+        ("D+", None),
+        ("D-", None),
+    }
+
+
+def test_compare_membership_priority_and_disabled_rule(tmp_path):
+    def revision(name, member="D+", order=1, enabled=True, reverse=False):
+        records = [
+            row(
+                "RULE",
+                ("SAFE", label),
+                ruleState=state,
+                enabled=enabled,
+                ruleContext={"safeSpacing": [{"layerId": 1, "content": [[10]]}]},
+            )
+            for label, state in (("base", "DEFAULT"), ("usb", "NORMAL"))
+        ]
+        records.extend(
+            [
+                row("NET_CLASS", ("speed",), nets=[member]),
+                row(
+                    "RULE_SELECTOR",
+                    (["NET_CLASS", "speed"],),
+                    ruleOrder=order,
+                    ruleKeyValue={"SAFE": "usb"},
+                ),
+            ]
+        )
+        return PCB(board(tmp_path / name, *(reversed(records) if reverse else records)))
+
+    base = revision("before")
+
+    def compare(after):
+        return base.compare_rules(
+            after, baseline=base.project.digest, final=after.project.digest
+        )
+
+    reordered = compare(revision("reordered", reverse=True))
+    assert reordered["status"] == "measured" and not reordered["definitions"]
+    assert {
+        r["net"]
+        for r in compare(revision("moved", member="D-"))["failed"]
+        if r["check"] == "membership"
+    } == {"D+", "D-"}
+    assert {r["net"] for r in compare(revision("order", order=2))["failed"]} == {"D+"}
+    assert {r["net"] for r in compare(revision("off", enabled=False))["failed"]} == {
+        "D+",
+        "D-",
+    }
+    assert compare(revision("unknown", member="typo"))["unresolved"]
+
+
+def test_compare_regions_layer_order_and_unknown_impact(tmp_path):
+    def revision(name, *, reverse=False, limit=0.2, extra=None):
+        def rule(label, width, default=False):
+            layers = [{"layerId": k, "content": [[width / 0.0254]]} for k in (1, 2)]
+            return row(
+                "RULE",
+                ("SAFE", label),
+                ruleState="DEFAULT" if default else "NORMAL",
+                ruleContext={
+                    "unit": "mil" if reverse else "mm",
+                    "safeSpacing": list(reversed(layers)) if reverse else layers,
+                },
+            )
+
+        records = [rule("base", 0.25, True), rule("local", limit), rule("test", 0.3)]
+        for k, target in (("A", "local"), ("B", "test")):
+            records.extend(
+                [
+                    row("REGION", k, name=k),
+                    row(
+                        "RULE_SELECTOR",
+                        (["REGION", k],),
+                        ruleOrder=1,
+                        ruleKeyValue={"SAFE": target},
+                    ),
+                ]
+            )
+        if extra:
+            records.append(
+                row(
+                    "RULE",
+                    ("OTHER", "opaque"),
+                    ruleState="DEFAULT",
+                    ruleContext={"unknown": extra},
+                )
+            )
+        return PCB(board(tmp_path / name, *records))
+
+    a = revision("a")
+
+    def check(a, b, **options):
+        return a.compare_rules(
+            b, baseline=a.project.digest, final=b.project.digest, **options
+        )
+
+    equal = check(a, revision("b", reverse=True))
+    assert not equal["failed"] and equal["definitions"]
+    altered = check(a, revision("c", limit=0.15), region_sets=[["A", "B"]])
+    assert {tuple(r["regions"]) for r in altered["failed"]} == {("A",)}
+    assert any(r["regions"] == ["A", "B"] for r in altered["unresolved"])
+    future = check(revision("old", extra=1), revision("new", extra=2))
+    assert future["status"] == "incomplete"
+    with pytest.raises(ValueError, match="region"):
+        check(a, a, region_sets=[["absent"]])

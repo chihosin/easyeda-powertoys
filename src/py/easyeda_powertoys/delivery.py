@@ -15,6 +15,13 @@ def verify_bundle(manifest: Path, check: Path, films: Path):
     from .eprj3 import decode
 
     proof = verified(decode(check.read_bytes()), "native-check/2")
+    docs = read_documents(next((manifest.parent / "pcb").glob("*.epcb2")))
+    return _bound_report(manifest, proof, films, design_digest(docs))
+
+
+def _bound_report(manifest, proof, films, design_sha256):
+    from .eprj3 import decode
+
     receipt = verified(decode((films / "receipt.json").read_bytes()), "native-films/2")
     report = proof["report"]
     if not (
@@ -23,10 +30,7 @@ def verify_bundle(manifest: Path, check: Path, films: Path):
         and report["project_sha256"]
         == receipt["project_sha256"]
         == project_digest(manifest)
-        and report["design_sha256"]
-        == design_digest(
-            read_documents(next((manifest.parent / "pcb").glob("*.epcb2")))
-        )
+        and report["design_sha256"] == design_sha256
         and set(receipt["files"])
         in (
             {"gerber.zip", "bom.csv", "placements.csv"},
@@ -45,19 +49,101 @@ def verify_bundle(manifest: Path, check: Path, films: Path):
     return report
 
 
-def match_drills(expected, observed, tolerance=0.003):
+def _drill_error(a, b):
+    if isinstance(a, tuple) and isinstance(b, tuple):
+        return math.dist(a, b)
+    if a.plated != b.plated or len(a.ends) != len(b.ends):
+        return math.inf
+    axis = min(
+        max(math.dist(p, q) for p, q in zip(a.ends, ends, strict=True))
+        for ends in (b.ends, b.ends[::-1])
+    )
+    return max(abs(a.diameter - b.diameter), axis)
+
+
+def _match_operations(expected, observed, tolerance, *, unique_sources=False):
+    from collections import defaultdict, deque
+
+    if not math.isfinite(tolerance) or tolerance < 0:
+        raise ValueError("Invalid drill tolerance")
     if len(expected) != len(observed):
         raise ValueError(f"Drill count {len(observed)}, expected {len(expected)}")
-    remaining = list(observed)
-    errors = []
-    for hole in expected:
-        match = min(remaining, key=lambda h: math.dist(h, hole))
-        error = math.dist(match, hole)
-        if not math.isfinite(error) or error > tolerance:
-            raise ValueError(f"Drill mismatch {hole} / {match}")
-        errors.append(error)
-        remaining.remove(match)
-    return {"count": len(expected), "maximum_mm": max(errors, default=0)}
+
+    def cell(hit):
+        x, y = (
+            hit[:2]
+            if isinstance(hit, tuple)
+            else tuple(sum(v) / len(v) for v in zip(*hit.ends))
+        )
+        return math.floor(x / step), math.floor(y / step)
+
+    step = max(tolerance + 1e-12, 1e-9)
+    bins = defaultdict(list)
+    for j, hit in enumerate(observed):
+        bins[cell(hit)].append(j)
+    edges = []
+    owner = {}
+    assigned = {}
+    for i, hole in enumerate(expected):
+        x, y = cell(hole)
+        nearby = [
+            j
+            for u in range(x - 1, x + 2)
+            for v in range(y - 1, y + 2)
+            for j in bins.get((u, v), ())
+        ]
+        distances = sorted((_drill_error(hole, observed[j]), j) for j in nearby)
+        edges.append([j for error, j in distances if error <= tolerance + 1e-12])
+        queue = deque([i])
+        parent = {}
+        while queue:
+            current = queue.popleft()
+            for j in edges[current]:
+                if j in parent:
+                    continue
+                parent[j] = current
+                if j not in owner:
+                    while True:
+                        k = parent[j]
+                        old = assigned.get(k)
+                        owner[j] = k
+                        assigned[k] = j
+                        if old is None:
+                            break
+                        j = old
+                    queue.clear()
+                    break
+                queue.append(owner[j])
+        if i not in assigned:
+            nearest = min(observed, key=lambda h: _drill_error(hole, h))
+            raise ValueError(f"Drill mismatch {hole} / {nearest}")
+    if unique_sources:
+        # Alternating cycles admit another assignment of the same physical hits.
+        from graphlib import CycleError, TopologicalSorter
+
+        alternatives = {
+            i: {owner[j] for j in choices if owner[j] != i}
+            for i, choices in enumerate(edges)
+        }
+        try:
+            TopologicalSorter(alternatives).prepare()
+        except CycleError as error:
+            raise ValueError(
+                f"Drill source ambiguity {[expected[i].source for i in error.args[1]]}"
+            ) from error
+    return [observed[assigned[i]] for i in range(len(expected))]
+
+
+def match_drills(expected, observed, tolerance=0.003):
+    """Match physical operations one-to-one. Legacy extent tuples compare extents only."""
+    matches = _match_operations(expected, observed, tolerance)
+    return {
+        "count": len(expected),
+        "maximum_mm": max(
+            (_drill_error(a, b) for a, b in zip(expected, matches, strict=True)),
+            default=0,
+        ),
+    }
 
 
 def assembly(design, report, films, *, dnp, mechanical):
@@ -127,42 +213,62 @@ def assembly(design, report, films, *, dnp, mechanical):
     }
 
 
+def _pre_drill_copper(board, layer):
+    """Include complete lands even where an unplated drill later removes the copper."""
+    from shapely import Point, union_all
+
+    from .geometry import stroke
+
+    return union_all(
+        [p.land(layer) for p in board.pads if layer in p.layers]
+        + [stroke(t) for t in board.traces if t.layer == layer]
+        + [
+            Point(v.at).buffer(v.diameter / 2)
+            for v in board.vias
+            if layer not in v.unused
+        ]
+        + [g for _, l, g in board.zones if l == layer]
+    )
+
+
 def review(manifest, check, films, *, dnp=(), mechanical=()):
     """Return measurements and discrepancies. No implicit fabrication approval."""
-    from shapely import Point, union_all
+    from .eprj3 import Project, decode
+    from .fab import FabView
+
+    project = Project.read(manifest)
+    proof = verified(decode(check.read_bytes()), "native-check/2")
+    view = FabView.from_project(project)
+    return _review(project, proof, films, view, dnp, mechanical, strict=False)
+
+
+def _review(project, proof, films, view, dnp, mechanical, *, strict):
+    from shapely import Point
 
     from . import EasyEDAError
     from .artwork import (
+        _view_drills,
         aperture_map,
-        drill_geometry,
+        drill_operations,
         film_geometry,
         inner_copper,
         overlap_patches,
     )
     from .copper import CopperBoard, Design
-    from .design import MIL, records
     from .geometry import stroke
+    from .native import _require_clean_copper
     from .native_films import _DRILL_FILMS, _LAYER_FILMS
 
-    report = verify_bundle(manifest, check, films)
-    d = Design(read_documents(next((manifest.parent / "pcb").glob("*.epcb2"))))
+    pcb = project.board().pcb
+    d = Design._from_stream(project.streams[pcb.atoms[0].path])
+    report = _bound_report(project.manifest, proof, films, design_digest(d.docs))
+    if project.digest != report["project_sha256"]:
+        raise ValueError("Changed review project")
     board = CopperBoard.from_report(d, report)
+    if strict:
+        _require_clean_copper(proof, board)
     archive = films / "gerber.zip"
-    vias = [(*v.at, v.drill, v.drill) for v in board.vias]
-    drills = {"via_subset": vias, "plated": list(vias), "non_plated": []}
-    for p in board.pads:
-        if p.hole.is_empty:
-            continue
-        x, y, u, v = p.hole.bounds
-        drills["plated" if p.plated else "non_plated"].append(
-            ((x + u) / 2, (y + v) / 2, u - x, v - y)
-        )
-    for _, r in records(d.doc, "FILL"):
-        if r["layerId"] == 12:
-            ((_, x, y, radius),) = r["path"]
-            drills["non_plated"].append(
-                (x * MIL, -y * MIL, 2 * radius * MIL, 2 * radius * MIL)
-            )
+    drills = _view_drills(view)
     with ZipFile(archive) as z:
         names = z.namelist()
         if len(names) != len(set(names)):
@@ -170,7 +276,7 @@ def review(manifest, check, films, *, dnp=(), mechanical=()):
     result = {
         "assembly": assembly(d, report, films, dnp=dnp, mechanical=mechanical),
         "drills": {
-            k: match_drills(v, drill_geometry(archive, k))
+            k: match_drills(v, drill_operations(archive, k))
             for k, v in drills.items()
             if v or _DRILL_FILMS[k][0] in names
         },
@@ -197,14 +303,7 @@ def review(manifest, check, films, *, dnp=(), mechanical=()):
             for p in board.pads
             if layer not in inner and p.pin and p.layers == (layer,)
         }
-        # Compare the pre-drill film with complete lands, including unnumbered
-        # and plated mechanical pads, and the actual saved pours.
-        expected = union_all(
-            [p.land(layer) for p in board.pads if layer in p.layers]
-            + [stroke(t) for t in board.traces if t.layer == layer]
-            + [Point(v.at).buffer(v.diameter / 2) for v in vias]
-            + [g for _, l, g in board.zones if l == layer]
-        )
+        expected = _pre_drill_copper(board, layer)
         overlap = (
             images["silk"].intersection(images["mask"]) if "silk" in images else None
         )
@@ -346,10 +445,6 @@ def checked_artwork(
             for page in report["sheets"].values()
             for e in page["erc"]
         )
-        or any(
-            summary["geometry"][k]
-            for k in ("shorts", "disconnected", "open_ends", "isolated_fills")
-        )
     ):
         raise ValueError("Incomplete or failing native check")
     stack = Stackup.read(
@@ -371,7 +466,7 @@ def checked_artwork(
     view = FabView._from_project(project, silk_font=silk_font)
     if view.diagnostics:
         raise ValueError(view.diagnostics[0])
-    result = review(project.manifest, check, films, dnp=dnp, mechanical=mechanical)
+    result = _review(project, proof, films, view, dnp, mechanical, strict=True)
     require_clean_layers(result["layers"])
     if silk_font:
         from .artwork import film_geometry
@@ -514,3 +609,151 @@ def variant_review(films, parts):
         "missing_both": missing,
         "supplier_differences": differences,
     }
+
+
+def orientation_review(
+    parts, *, legend, masks, placements, cpl, tolerance, angle_tolerance
+):
+    """Register drawing templates to real board-space legend and two normalized pose maps."""
+    from shapely import get_parts
+    from shapely.affinity import translate
+
+    from ._assembly_geometry import transform
+    from ._assessment import assessment, dimension
+
+    dimension(tolerance)
+    dimension(angle_tolerance)
+    rows, missing, excluded = [], [], []
+    for part in parts:
+        ref = part["ref"]
+        layer = part["layer"]
+        base = {"check": "orientation", "objects": [ref], "layer": layer}
+        if part.get("fit") == "dnp":
+            excluded.append(dict(base, reason="dnp"))
+            continue
+        if (
+            not all(
+                part.get(k)
+                for k in (
+                    "part",
+                    "package",
+                    "revision",
+                    "role",
+                    "pin",
+                    "body",
+                    "region",
+                    "template",
+                )
+            )
+            or legend.get(layer) is None
+            or masks.get(layer) is None
+        ):
+            missing.append(dict(base, reason="drawing or registered films unavailable"))
+            continue
+        limit = dimension(part["minimum_iou"], positive=True)
+        if limit > 1:
+            raise ValueError("Invalid template IoU")
+        region, body, template = [
+            transform(part[k], layer, part["angle"], part["center"])
+            for k in ("region", "body", "template")
+        ]
+        wrong = [
+            transform(r, layer, part["angle"], part["center"])
+            for r in part.get("wrong_regions", ())
+        ]
+        matches = []
+        for g in get_parts(legend[layer]):
+            if not region.covers(g) and not any(r.covers(g) for r in wrong):
+                continue
+            shape = translate(
+                template,
+                g.centroid.x - template.centroid.x,
+                g.centroid.y - template.centroid.y,
+            )
+            iou = shape.intersection(g).area / shape.union(g).area
+            if iou >= limit:
+                matches.append(
+                    {
+                        "iou": iou,
+                        "wrong": not region.covers(g),
+                        "bounds": g.bounds,
+                        "visible_mm2": g.difference(body).area,
+                        "opening_mm": g.distance(masks[layer]),
+                    }
+                )
+        mark = "missing"
+        if len(matches) > 1:
+            mark = "ambiguous"
+        elif matches:
+            mark = (
+                "wrong"
+                if matches[0]["wrong"]
+                else "hidden"
+                if matches[0]["visible_mm2"] == 0
+                else "masked"
+                if matches[0]["opening_mm"] <= dimension(part.get("minimum_mask", 0))
+                else "visible"
+            )
+        differences = []
+        incomplete = False
+        for key, poses, offset in (
+            ("native", placements, 0),
+            ("cpl", cpl, part.get("offset")),
+        ):
+            pose = poses.get(ref)
+            if not pose or offset is None or not pose.get("pin"):
+                incomplete = True
+                missing.append(
+                    dict(
+                        base,
+                        reason=f"missing {key} pose, marked pin or zero correction",
+                    )
+                )
+                continue
+            angle = math.remainder(pose["angle"] - part["angle"] - offset, 360)
+            distance = math.dist(pose["center"], part["center"])
+            if (
+                not math.isfinite(angle)
+                or not math.isfinite(distance)
+                or any(
+                    field in pose and pose[field] != part[field]
+                    for field in ("part", "package", "revision")
+                )
+                or pose["pin"] != part["pin"]
+                or pose["layer"] != layer
+                or abs(angle) > angle_tolerance
+                or distance > tolerance
+            ):
+                differences.append(
+                    {
+                        "source": key,
+                        "angle_deg": angle,
+                        "distance_mm": distance,
+                        "pin": pose["pin"],
+                        "layer": pose["layer"],
+                    }
+                )
+        rows.append(
+            dict(
+                base,
+                part=part["part"],
+                revision=part["revision"],
+                role=part["role"],
+                mark=mark,
+                matches=matches,
+                differences=differences,
+                offset=part.get("offset"),
+                status="failed"
+                if differences or mark in ("missing", "wrong", "hidden", "masked")
+                else "unresolved"
+                if mark == "ambiguous" or incomplete
+                else "measured",
+            )
+        )
+    return assessment(
+        "registered native legend and supplied poses",
+        [p["ref"] for p in parts],
+        rows,
+        unresolved=missing,
+        excluded=excluded,
+    )

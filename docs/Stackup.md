@@ -88,3 +88,7 @@ Omit `--readback` to borrow only the stackup. If saved data is complete, also om
 - Count only enabled TOP, SIGNAL, PLANE and BOTTOM layers. Require positive thicknesses, dielectric between copper layers and strictly increasing copper indices. Disk records alone cannot order equal `zIndex` values. If dielectric shares the next copper index, independent `getStackup` readback can resolve ties when copper and dielectric alternate and saved positions and thicknesses agree. Thickness precision is 0.001 mil with 0.0005 mil rounding tolerance.
 - Clip metal to the outline and subtract through holes, slots and unplated mounting holes. Only plated barrels join layers. Removing a land on one layer leaves drill span unchanged.
 - Coverage includes through holes, positive solid fills and explicit lines. Blind and buried vias, implicit negative planes, multi-board writes and electrical testing of physical boards remain outside scope.
+
+## Trace local return paths
+
+Use [the inspection guide](sdk/pcb-inspection.md) to select pad occurrences, supply domains, reference layers and fitted links. `quality.bypass_paths` measures local routes before the first layer transition. A globally connected plane can join a nearer via without a local surface route. Review the returned via IDs and plane names. Use `quality.emc_review` to examine coverage, explicitly identified transitions, perimeter stitching, projected loops and cable filters. Confirm each reference region and switch state independently.

@@ -288,7 +288,7 @@ def reference_details(board, traces, reference, *, reference_layers=None):
     return _coverage(board, list(traces), reference, reference_layers, details=True)
 
 
-def _coverage(board, traces, reference, reference_layers, *, details):
+def _coverage(board, traces, reference, reference_layers, *, details, conductors=None):
     _require_physical(board)
     if not reference or any(t.net == reference for t in traces):
         raise ValueError("Expected a distinct reference net")
@@ -306,7 +306,9 @@ def _coverage(board, traces, reference, reference_layers, *, details):
         if target not in board.layers or target == layer:
             raise ValueError(f"Invalid reference for layer {layer}")
     pieces = {targets[layer]: [] for layer in shapes}
-    for net, layer, geom, name, _ in board.conductors():
+    if conductors is None:
+        conductors = board.conductors()
+    for net, layer, geom, name, _ in conductors:
         if net == reference and layer in pieces:
             pieces[layer].append((name, geom))
     refs = {

@@ -60,3 +60,9 @@ Record thresholds and sources before generating branches per the [local planning
 | `--minimum-rail-mm2 NET LAYER AREA` | Repeatable. Check union area of poured copper after hole subtraction independently per net and layer. Layers cannot compensate for each other. |
 
 For returns, also supply `--signal`, `--reference-net` and `--reference-layer` for each signal layer. List copper gap locations and obstacles. Explain warnings individually. Missing evidence, failures and skipped measurements never count as passes.
+
+## Review assembled access
+
+Use `quality.route_inventory` before judging duplicate runs or vias. Follow local connections with `quality.bypass_paths`. Measure fitted hardware on both faces with `quality.mounting_clearance`, package edges with `quality.body_clearance` and actual post-refill reliefs with `quality.pad_connections`. Check explicit fixture requirements with `inspection.probe_access` and each assembled boot mode with `inspection.programming_paths`. Use `quality.emc_review` for reference transitions, perimeter stitching, ordered loops and cables. Retain unknown paths, missing drawings and outstanding bench work. See [inputs and examples](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/sdk/pcb-inspection.md).
+
+Use `electrical.thermal_defaults(rule_set, net, multi=multi, pad=pad_body)` for supported all-layer copper settings and saved pad overrides. Supply the returned list as `defaults` on the corresponding pad request. Verify the layer and region separately. For split return planes, identify the connected region by ID and a board-space `anchor`.

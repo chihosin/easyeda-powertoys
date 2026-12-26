@@ -179,3 +179,44 @@ def test_strict_review_locates_each_failing_side_without_issuing_artwork():
         "top": {"silk_mask_overlap": 1, "silk_mask_hits": patches},
         "bottom": {"missing_traces": ["t"], "stencil_missing": ["R1.2"]},
     }
+
+
+def test_slot_axes_survive_excellon_and_competing_matches():
+    from dataclasses import replace
+
+    from easyeda_powertoys.artwork import drill_geometry, drill_operations
+    from easyeda_powertoys.delivery import match_drills
+
+    def slot(row, unit="METRIC,LZ,0000.00000", tool="0.600"):
+        data = BytesIO()
+        with ZipFile(data, "w") as z:
+            z.writestr(
+                "Drill_PTH_Through.DRL",
+                f";TYPE=PLATED\n;Layer: PTH_Through\nM48\n{unit}\nT01C{tool}\n%\nT01\n{row}\nM30\n",
+            )
+        return drill_geometry(data, "plated"), drill_operations(data, "plated")[0]
+
+    bounds, a = slot("X1.0Y1.0G85X2.0Y2.0")
+    other, b = slot("X1.0Y2.0G85X2.0Y1.0")
+    assert bounds == other
+    assert a.ends == ((1, -1), (2, -2))
+    assert match_drills([a], [slot("X2.0Y2.0G85X1.0Y1.0")[1]])["count"] == 1
+    inch = slot("X1.0Y1.0", "INCH,LZ,00.0000", "0.020")[1]
+    assert inch.ends == ((25.4, -25.4),)
+    assert inch.diameter == pytest.approx(0.508)
+
+    def shift(dx):
+        return replace(a, ends=tuple((x + dx, y) for x, y in a.ends))
+
+    for hits in [
+        [],
+        [a, a],
+        [b],
+        [shift(0.1)],
+        [replace(a, plated=False)],
+        [replace(a, diameter=0.61)],
+        [replace(a, ends=((1.5, -1.5),), diameter=1.6)],
+    ]:
+        with pytest.raises(ValueError, match="Drill"):
+            match_drills([a], hits)
+    assert match_drills([a, shift(0.003)], [shift(0.001), shift(-0.003)])["count"] == 2

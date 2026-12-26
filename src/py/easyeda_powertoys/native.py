@@ -301,7 +301,7 @@ def check_project(client: Client, path: Path, out: Path) -> tuple[dict, int]:
     report field contains the session, ruleSet, DRC, sheets and copper.
     """
     try:
-        from .copper import CopperBoard, Design
+        from .copper import CopperBoard, Design, copper_issues
     except ModuleNotFoundError as error:
         raise EasyEDAError(
             "MISSING_EXTRA", "Install easyeda-powertoys[design]."
@@ -342,10 +342,7 @@ def check_project(client: Client, path: Path, out: Path) -> tuple[dict, int]:
             drc_passed(drc)
             and not connection["differences"]
             and all(e["type"] == "warn" for e in erc)
-            and not any(
-                geometry[x]
-                for x in ("open_ends", "shorts", "disconnected", "isolated_fills")
-            )
+            and not any(copper_issues(geometry))
         )
     except (IndexError, KeyError, TypeError, ValueError) as error:
         raise EasyEDAError("INCOMPLETE_DESIGN", str(error)) from error
@@ -428,6 +425,29 @@ def project_digest(manifest: Path):
     return digest(inventory(root))
 
 
+def require_copper(project, proof):
+    """A sealed historical success cannot authorize release of a newly detected defect."""
+    from .copper import CopperBoard
+
+    if proof.get("files") != project.files:
+        raise ValueError("Changed project files")
+    _require_clean_copper(proof, CopperBoard.from_project(project, evidence=proof))
+
+
+def _require_clean_copper(proof, board):
+    from .copper import copper_issues
+
+    for source, audit in (
+        ("receipt", proof["summary"].get("geometry")),
+        ("readback", board.audit()),
+    ):
+        failed, missing = copper_issues(audit)
+        if failed or missing:
+            raise ValueError(
+                f"Invalid copper {source}, failed {failed}, missing {missing}. Repeat native-check."
+            )
+
+
 def export_native(
     client: Client, manifest: Path, against: Path, out: Path, *, ipc2581c=False
 ):
@@ -477,6 +497,14 @@ def export_native(
                 raise EasyEDAError(
                     "TARGET_MISMATCH", "Native check belongs to a different project."
                 )
+            project = Project.read(manifest)
+            require_copper(project, evidence)
+            if not drc_passed(report["drc"]) or any(
+                e["type"] != "warn"
+                for page in report["sheets"].values()
+                for e in page["erc"]
+            ):
+                raise ValueError("Invalid DRC or ERC evidence")
             native = client._invoke(
                 session,
                 "native_films.js",
@@ -754,6 +782,7 @@ def verify_refill_bundle(directory: Path, *, expected_digest: str) -> dict:
         or compare_connections(reopened)["differences"]
     ):
         raise ValueError("Inconsistent refill binding")
+    require_copper(final, evidence)
     if verify_refill(before, final, saved, reopened) != delta:
         raise ValueError("Inconsistent refill comparison")
     return receipt

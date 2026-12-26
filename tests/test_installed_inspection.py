@@ -193,3 +193,53 @@ def test_design_limits_have_cli_and_api_parity(tmp_path):
     with pytest.raises(SystemExit) as error:
         parse(["p", "c", "f", "--minimum-rail-mm2", "N", "1", "nan"])
     assert error.value.code == 2
+
+
+def test_installed_inspection_recipe():
+    from pathlib import Path
+
+    source = Path(__file__).parents[1] / "examples/pcb_inspection.py"
+    run = subprocess.run(
+        [sys.executable, "-IB", str(source)], capture_output=True, text=True, check=True
+    )
+    report = json.loads(run.stdout)
+    assert len(report["gap"]) == 1 and abs(report["gap"][0]["actual"] - 0.05) < 1e-8
+    assert report["bypass"][0]["first"][0]["length_mm"] == 3
+
+
+def test_non_strict_review_separates_missing_and_failed_receipt_copper(monkeypatch):
+    from easyeda_powertoys import inspection
+
+    monkeypatch.setattr(
+        inspection, "compare_connections", lambda r: {"differences": []}
+    )
+    proof = {
+        "sha256": "test",
+        "summary": {
+            "status": "warnings",
+            "pcb_drc": 0,
+            "geometry": {
+                "shorts": [],
+                "isolated_fills": [],
+                "open_ends": [],
+                "disconnected": {},
+                "inside_drill": ["buried"],
+            },
+        },
+        "report": {
+            "pcb": "P",
+            "sheets": {},
+            "drc": {
+                "state": "passed",
+                "failedItems": 0,
+                "totalCount": 0,
+                "violations": [],
+                "groups": [{"count": 0}],
+            },
+        },
+    }
+    result = {"missing": [], "failed": [], "warnings": []}
+    inspection.inspect_native(result, proof)
+    assert result["failed"] == ["native.copper.inside_drill"]
+    assert result["missing"] == ["native.copper.point_contacts"]
+    assert result["warnings"] == ["native.status"]

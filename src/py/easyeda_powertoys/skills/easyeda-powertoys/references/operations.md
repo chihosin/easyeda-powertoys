@@ -118,3 +118,5 @@ easyeda-powertoys circuit check --path "$MANIFEST" --project "$PROJECT" --board 
 ```
 
 Verify reopened `verification.observed`, schematic pins and physical pads. Rebuilding an already matched project should return `already_matched` with zero imports.
+
+A reversed or nested trace cannot close an exposed collinear endpoint. Compare the owned-session scan with `CopperBoard.audit_findings()` on reopened copper. Retain every source ID. Use `quality.route_inventory` to review intervals and contacted via layers before proposing an edit.

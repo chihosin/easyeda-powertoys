@@ -318,6 +318,22 @@ class PCB:
 
         return {**self._base(), **inspect_rules(self.doc, net, peer, regions)}
 
+    def compare_rules(
+        self, other, *, baseline, final, approvals=(), native_checks=(), region_sets=()
+    ):
+        """Compare pinned saved rule revisions with explicitly scoped approvals."""
+        from .pcb_rules import compare_rules
+
+        return compare_rules(
+            self,
+            other,
+            baseline=baseline,
+            final=final,
+            approvals=approvals,
+            native_checks=native_checks,
+            region_sets=region_sets,
+        )
+
     def _editable(self, refs, digest):
         if not refs or self.project.digest != digest:
             raise ValueError(

@@ -711,7 +711,13 @@ class CopperBoard:
         self._audit(findings)
         return tuple(findings)
 
-    def _audit(self, findings):
+    def connectivity(self):
+        """Return the exact drilled fragments, contacts and component IDs from audit."""
+        graph = {"contacts": [], "walls": {}}
+        graph["audit"] = self._audit(None, graph)
+        return graph
+
+    def _audit(self, findings, graph=None):
         from shapely.ops import nearest_points
 
         covered = []
@@ -757,8 +763,8 @@ class CopperBoard:
                 net, side, other, name, _ = items[j]
                 if layer != side:
                     continue
-                d = g.distance(other)
                 if n != net or not n:
+                    d = g.distance(other)
                     if d <= 1e-8:
                         shorts.append((tag, name))
                         if findings is not None:
@@ -767,9 +773,16 @@ class CopperBoard:
                     if closest is None or pair < closest:
                         closest = pair
                 elif g.intersects(other):
-                    common = g.intersection(other)
-                    if common.area > 0 or common.length > 1e-8:
+                    # A positive interior intersection already proves contact.
+                    common = (
+                        None
+                        if g.relate_pattern(other, "2********")
+                        else g.intersection(other)
+                    )
+                    if common is None or common.length > 1e-8:
                         parent[root(i)] = root(int(j))
+                        if graph is not None:
+                            graph["contacts"].append((i, int(j)))
                     else:
                         if findings is not None:
                             pair_finding("POINT_CONTACT", items[i], items[j])
@@ -782,19 +795,15 @@ class CopperBoard:
                             ]
                         )
         walls = list(self.walls())
+        wall_tree = STRtree([g for _, g, _ in walls])
+        unplated = STRtree(
+            [p.hole for p in self.pads if not p.plated and not p.hole.is_empty]
+        )
         for n, hole, tag in walls:
             if (
                 not self.edge.covers(hole)
-                or any(
-                    hole.intersects(other)
-                    for _, other, key in walls
-                    if other is not hole
-                )
-                or any(
-                    hole.intersects(p.hole)
-                    for p in self.pads
-                    if not p.plated and not p.hole.is_empty
-                )
+                or len(wall_tree.query(hole, predicate="intersects")) != 1
+                or len(unplated.query(hole, predicate="intersects"))
             ):
                 raise ValueError("Interrupted plated wall " + tag)
             linked = []
@@ -812,25 +821,53 @@ class CopperBoard:
                     linked.append(int(j))
             if not {self.layers[0], self.layers[-1]} <= {items[i][1] for i in linked}:
                 raise ValueError("Incomplete plated wall " + tag)
+            if graph is not None:
+                graph["walls"].setdefault(tag, []).extend(linked)
             for j in linked[1:]:
                 parent[root(j)] = root(linked[0])
+        if graph is not None:
+            graph["fragments"] = items
+            graph["components"] = [root(i) for i in range(len(items))]
+        from .dangling import continues
+
+        traces = {t.primitive_id or f"track:{i}": t for i, t in enumerate(self.traces)}
+        exposed = defaultdict(list)
         for i, t in enumerate(self.traces):
             if not t.net:
                 raise ValueError("Invalid trace")
-            for at in (t.a, t.b):
+            tag = t.primitive_id or f"track:{i}"
+            for at, back in ((t.a, t.b), (t.b, t.a)):
                 pt = Point(at)
-                tag = t.primitive_id or f"track:{i}"
-                if any(n == t.net and h.covers(pt) for n, h, _ in walls):
-                    continue
-                if not any(
-                    items[j][3] != tag
-                    and items[j][0] == t.net
-                    and items[j][1] == t.layer
-                    for j in tree.query(pt, predicate="dwithin", distance=0.003)
+                if any(
+                    walls[j][0] == t.net
+                    for j in wall_tree.query(pt, predicate="covered_by")
                 ):
-                    ends.append((t.net, i, at))
-                    if findings is not None:
-                        single_finding("OPEN_END", t.net, tag, t.layer, at)
+                    continue
+                for j in tree.query(pt, predicate="dwithin", distance=0.003):
+                    n, side, _, name, kind = items[j]
+                    if n != t.net or side != t.layer or name == tag:
+                        continue
+                    if kind != "track" or continues(
+                        at, back, traces[name].a, traces[name].b, 0.003
+                    ):
+                        break
+                else:
+                    exposed[t.net, t.layer, at].append((i, tag))
+        for (net, layer, at), sources in exposed.items():
+            ends.append((net, sources[0][0], at))
+            if findings is not None:
+                names = tuple(sorted(tag for _, tag in sources))
+                count = len(names)
+                findings.append(
+                    CopperFinding(
+                        "OPEN_END",
+                        (net,) * count,
+                        names,
+                        (layer,) * count,
+                        (tuple(at),) * count,
+                        origin,
+                    )
+                )
         groups = defaultdict(lambda: defaultdict(list))
         for i, (n, _, _, _, _) in enumerate(items):
             if n:
@@ -875,16 +912,17 @@ class CopperBoard:
                     list(p.coords[0]) for p in nearest_points(items[i][2], items[j][2])
                 ],
             }
+        openings = [p for p in self.pads if not p.opening.is_empty]
+        mask = STRtree([p.opening for p in openings])
         nearest = min(
             (
                 (
-                    p.opening.distance(Point(v.at)) - v.diameter / 2,
+                    openings[j].opening.distance(Point(v.at)) - v.diameter / 2,
                     i,
-                    p.ref + "." + p.pin,
+                    openings[j].ref + "." + openings[j].pin,
                 )
                 for i, v in enumerate(self.vias)
-                for p in self.pads
-                if not p.opening.is_empty
+                for j in mask.query_nearest(Point(v.at))
             ),
             default=None,
         )
@@ -978,3 +1016,22 @@ def reopen_delta(design: Design, saved: dict, reopened: dict) -> dict:
             for k, g in left.items()
         ],
     }
+
+
+def copper_issues(audit):
+    """Separate demonstrated physical failures from missing evidence."""
+    failed, missing = [], []
+    for key in (
+        "shorts",
+        "disconnected",
+        "open_ends",
+        "isolated_fills",
+        "point_contacts",
+        "inside_drill",
+    ):
+        value = audit.get(key) if isinstance(audit, dict) else None
+        if not isinstance(value, dict if key == "disconnected" else list):
+            missing.append(key)
+        elif value:
+            failed.append(key)
+    return failed, missing

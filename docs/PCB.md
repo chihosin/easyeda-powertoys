@@ -45,3 +45,7 @@ cargo run --locked --release -p easyeda-powertoys-core --example saved_design --
 ```
 
 `Project::pcb(board)` returns poses, pads, slots, holes, layers, objects and properties. `Pcb::pads(reference, net, layer)` combines filters. `Pcb::preview_silk(reference, digest, offset_mm, angle_deg)` checks digests and component, layer and record locks for in-memory preview only. `Project::rules(board, net, peer, regions)` returns rules and measurements. See [native design](NativeDesign.md) for candidates and actual fills.
+
+## Compare saved rules
+
+Call `before.compare_rules(after, baseline=approved_digest, final=current_digest)` on two saved PCB views of the same Board and PCB. Keep both folders intact. Inspect `definitions` for raw edits, `failed` for changed effective rules and memberships, and `unresolved` for uncertain selectors. An unused rule edit can change the first list alone. A project approval copies the exact `approval` dictionary from a reviewed finding and adds a nonempty `reason`. Supply the resulting list as `approvals`. A new digest or value invalidates that approval. Supply two bound check paths as `native_checks` to retain native rule sets for comparison. The method never imports rules.

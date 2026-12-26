@@ -63,3 +63,11 @@ Prepare a closed single-board two-layer project, Pro in HALF_OFFLINE mode and a 
 `native-fab` verifies the active target, runs full PCB DRC and captures the native Gerber ZIP, BOM, placement table and `native-films/2` receipt. `--ipc2581c` requests Rev C from Pro. Empty responses or `{}` stop publication. Never substitute independently generated Rev B.
 
 `export` checks receipt binding, schematic and PCB connections, copper, holes, outline, mask, paste, silk overlap, BOM coverage, placement sides and angles. Output includes audited films, grouped JLC BOM, placements, original plan, optional verified Rev C and `manifest.json`. Resolve manual assembly, DNP, mechanical exclusions, missing codes and ERC warnings before ordering. The SDK supports [per-layer multilayer through-hole review](Stackup.md) separately. This package accepts two layers only. Legacy routing jobs retain their own export flow.
+
+## Inspect an order against a process profile
+
+Run [the Python inspection recipe](../examples/pcb_inspection.py) with the same manifest, native check and films as the order. Use the [profile and measurement guide](sdk/pcb-inspection.md) to select limits. A process report applies only to the bound revision, profile, panel sections and assembly option. Resolve every missing item and review each exception before placing an order.
+
+Delivery compares the two endpoints of each straight slot in either order, its tool diameter and plating. It requires a one-to-one match within 0.003 mm. `artwork.drill_operations` returns these records. `drill_geometry` retains the legacy display bounds. A mirrored oblique slot can have identical bounds. Curved tool paths require separate review. The via file duplicates part of the plated drill file.
+
+Native export, verified refill and strict packaging check shorts, disconnected copper, open ends, isolated pours, point contacts and traces swallowed by drills. They check the saved summary and recalculate the physical evidence. Run a fresh native check on a verified copy when evidence is incomplete. A new receipt cannot correct a physical defect. Locate the affected primitives before revising the board.

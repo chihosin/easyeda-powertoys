@@ -39,3 +39,9 @@ Check whether candidates cover the reference layout. If all deviate in one direc
 Exclude hard constraint failures first and list unverified items separately. Compare gains and regressions against vendor recommendations and user goals. Rank by length, bends or via counts only when they have engineering significance. Retaining the original is acceptable.
 
 After repouring, saving and reopening independently, remeasure actual copper by the same methods. At delivery distinguish circuit and native rule checks, reference layout compliance, manufacturing consistency, simulations and physical tests. State the scope of findings and the most important outstanding checks.
+
+## Confirm access after assembly
+
+Use `quality.mounting_clearance` on both faces with actual hardware sections and mask openings. Use `quality.body_clearance` with fitted outlines and labeled break lines. Retain copper and exposed lands even where a part is omitted.
+
+Check `inspection.probe_access` for the signal and its simultaneous return with contact, shaft, alignment and height limits. Resolve sheet instances and pad IDs before `inspection.programming_paths`. Declare which fitted links conduct in each boot mode. Reconcile the same variant with BOM, placement and paste. Keep unknown enclosure, firmware and recovery conditions open. See [production](production.md) for film evidence and [quality](quality.md) for electrical checks.

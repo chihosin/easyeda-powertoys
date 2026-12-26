@@ -151,3 +151,38 @@ def test_bound_bundle_rejects_partial_or_changed_inputs(tmp_path, case):
         native.verify_refill_bundle(
             folder, expected_digest="different" if case == "stale" else "original"
         )
+
+
+@pytest.mark.parametrize("field", ["point_contacts", "inside_drill", "open_ends"])
+def test_old_positive_cannot_override_current_copper(field, monkeypatch):
+    from easyeda_powertoys.copper import CopperBoard
+
+    project = SimpleNamespace(files={"pcb": "a"})
+    clean = {
+        "shorts": [],
+        "disconnected": {},
+        "open_ends": [],
+        "isolated_fills": [],
+        "point_contacts": [],
+        "inside_drill": [],
+    }
+    proof = native.seal(
+        {
+            "schema": "native-check/2",
+            "files": project.files,
+            "summary": {"geometry": clean, "status": "warnings"},
+        }
+    )
+    current = clean.copy()
+    monkeypatch.setattr(
+        CopperBoard,
+        "from_project",
+        lambda p, evidence: SimpleNamespace(audit=lambda: current),
+    )
+    native.require_copper(project, proof)
+    current[field] = ["new failure"]
+    with pytest.raises(ValueError, match="readback.*" + field):
+        native.require_copper(project, proof)
+    del clean[field]
+    with pytest.raises(ValueError, match="receipt.*" + field):
+        native.require_copper(project, proof)

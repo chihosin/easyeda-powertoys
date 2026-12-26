@@ -67,3 +67,14 @@ for link in design.connections():
 `pad.center` uses board coordinates. `at_x` and `at_y` use footprint-local coordinates. Units are mm with Y down and positive angles counterclockwise in degrees. `pad.at_angle` gives board orientation with bottom mirroring already applied. Layer aliases include F.Cu, B.Cu and In1.Cu. `layer_ids` preserves native numbers and physical order. Common `shape.value` values include circle, rect, roundrect, oval and custom. Native noncircular ellipses retain ELLIPSE and both dimensions. Net numbers are local to the current board snapshot. Resolve them again by provenance and name across projects. `pcb_net_name` is None for logical terminals without board components. Unassigned board nets use an empty string. Trace collections match by net name. Verify copper connectivity separately.
 
 Install `easyeda-powertoys[design]` for geometry queries. Use `pad.land(1)` and `pad.opening_on(1)` for nominal top copper and openings. `pad.opening` retains the legacy envelope. Two Gerber trials on Pro 4.1.128 showed noncircular ellipses rendered as circles using width as diameter, and corner diameters calculated as percentages of the shorter side. Use `film_land(1)` and `film_opening_on(1)` for artwork predictions on that version. Source geometry rejects nominal corner radii exceeding half the shorter side. Check final shapes against native artwork. `zone.native_contours` holds cached centerline contours. `filled_polygons` expands closed shapes using saved pour precision. See `fill_strokes` for stroke-only records. Saved caches can be stale.
+
+## Review copper, slots and probe access
+
+With the SDK design and films extras installed, run the [inspection recipe](pcb_inspection.py) from the repository root.
+
+```sh
+python -IB examples/pcb_inspection.py
+python -IB examples/pcb_inspection.py --bundle "$MANIFEST" "$CHECK" "$FILMS" "$PROFILE" "$VARIANT"
+```
+
+The first run uses synthetic geometry. It reports a 0.05 mm slit, a via 0.50 mm away and a reachable exit 3.00 mm along a trace. For the second run supply the saved manifest, check JSON, native film directory, process JSON and named assembly option JSON. See [the SDK guide](../docs/sdk/pcb-inspection.md) for the input fields and decision boundaries. Keep all five inputs outside the checkout.

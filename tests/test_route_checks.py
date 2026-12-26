@@ -212,3 +212,46 @@ def test_track_end_contacts_pad_barrel_via_and_filled_copper_but_not_pour_cutout
     assert result["uncertain_groups"] == [
         {"layer": 2, "net": "SIG", "primitive_ids": ["bottom"]}
     ]
+
+
+def test_partial_reverse_copy_has_one_native_open_end():
+    _, board = boards()
+    for pad, x in zip(board["pads"], [0, 200], strict=True):
+        pad.update(X=x, Pad=["ELLIPSE", 10, 10], Rotation=0)
+    trunk = line("SIG", 0, 200)
+    leg = dict(line("SIG", 100, 100), EndY=100, PrimitiveId="full")
+    copy = dict(leg, StartY=100, EndY=50, LineWidth=8, PrimitiveId="partial")
+    for tracks in [[trunk, leg], [copy, leg, trunk], [trunk, leg, copy]]:
+        board["lines"] = tracks
+        result = scan_dangling(board)
+        assert result["status"] == "complete"
+        assert result["checked_lines"] == len(tracks)
+        assert [issue["open_ends_mil"] for issue in result["issues"]] == [[[100, 100]]]
+
+
+@pytest.mark.parametrize("split", [True, False])
+@pytest.mark.parametrize("end", [0, 50])
+def test_scanner_matches_tip_on_two_layer_tee_and_flags_unsupported_stack(split, end):
+    _, board = boards()
+    for x, target in zip((0, 200), board["pads"], strict=True):
+        target.update(X=x, Pad=["ELLIPSE", 8, 8], Rotation=0)
+    trunk = (
+        [line("SIG", 0, 100), line("SIG", 100, 200)] if split else [line("SIG", 0, 200)]
+    )
+    leg = dict(line("SIG", 100, 100), EndY=-100, PrimitiveId="leg")
+    copy = dict(leg, StartY=-100, EndY=-end, LineWidth=6, PrimitiveId="rev")
+    for extras in ([], [copy], [dict(copy, Layer=2)]):
+        board["lines"] = trunk + [leg, *extras]
+        before = deepcopy(board)
+        r = scan_dangling(board)
+        assert r["status"] == "complete"
+        assert [x["open_ends_mil"] for x in r["issues"] if x["layer"] == 1] == [
+            [[100, -100]]
+        ]
+        assert board == before
+    board["stackup"]["layers"] = [
+        {"kind": "copper", "layerId": k} for k in (1, 15, 16, 2)
+    ]
+    result = scan_dangling(board)
+    assert result["status"] == "partial"
+    assert result["unsupported"]["copper_layers"] == [1, 15, 16, 2]

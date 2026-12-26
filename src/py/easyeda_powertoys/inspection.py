@@ -9,7 +9,11 @@ from pathlib import Path
 from zipfile import BadZipFile
 
 from easyeda_powertoys import EasyEDAError, Project, __version__
-from easyeda_powertoys.copper import CopperBoard, CopperEvidenceError
+from easyeda_powertoys._access import (
+    probe_access,  # noqa: F401 - public SDK entry point
+    programming_paths,  # noqa: F401 - public SDK entry point
+)
+from easyeda_powertoys.copper import CopperBoard, CopperEvidenceError, copper_issues
 from easyeda_powertoys.delivery import ArtworkConflict, checked_artwork, review
 from easyeda_powertoys.eprj3 import decode, inventory
 from easyeda_powertoys.geometry import reference_details, reference_obstacles
@@ -200,19 +204,9 @@ def _validate(args):
 
 def measure(board, args, *, design=None):
     audit = board.audit()
-    failed = [
-        f"copper.{k}"
-        for k in (
-            "shorts",
-            "disconnected",
-            "open_ends",
-            "isolated_fills",
-            "point_contacts",
-            "inside_drill",
-        )
-        if audit[k]
-    ]
-    missing = []
+    failures, gaps = copper_issues(audit)
+    failed = [f"copper.{k}" for k in failures]
+    missing = [f"copper.{k}" for k in gaps]
     result = {
         "copper": audit,
         "evidence": board.evidence,
@@ -222,7 +216,7 @@ def measure(board, args, *, design=None):
         "missing": missing,
         "diagnostics": {},
     }
-    if audit["minimum"] is None:
+    if audit.get("minimum") is None:
         missing.append("copper.minimum")
     elif (
         args.minimum_gap_mm is not None and audit["minimum"]["mm"] < args.minimum_gap_mm
@@ -330,6 +324,9 @@ def inspect_native(result, proof):
         "connections": compare_connections(report),
         "erc": {key: page["erc"] for key, page in report["sheets"].items()},
     }
+    failures, gaps = copper_issues(summary.get("geometry"))
+    result["failed"].extend(f"native.copper.{key}" for key in failures)
+    result["missing"].extend(f"native.copper.{key}" for key in gaps)
     if summary["status"] not in ("passed", "warnings"):
         result["failed"].append("native.status")
     if summary["status"] == "warnings":
@@ -594,6 +591,107 @@ def inspect_design(
     if args.pair is not None and len(args.pair) != 4:
         raise ValueError("expected four endpoints")
     return inspect_bundle(_validate(args))
+
+
+def inspect_process(manifest, check, films, *, profile, variant, sections=None):
+    """Review an identity-bound native export against a project-supplied profile."""
+    from zipfile import ZipFile
+
+    from ._assessment import _describe, digest
+    from .artwork import (
+        design_drills,
+        drill_operations,
+        film_geometry,
+        gerber_geometry,
+        inner_copper,
+    )
+    from .delivery import _match_operations, verify_bundle
+    from .dfm import inspect_layers
+    from .native_films import (
+        _DRILL_FILMS,
+        _LAYER_FILMS,
+        _OUTLINE,
+        _check_outline,
+        _gerber,
+    )
+
+    if not isinstance(variant, dict) or not variant.get("name"):
+        raise ValueError("Missing variant")
+    manifest, check, films = map(Path, (manifest, check, films))
+    project = Project.read(manifest)
+    proof = read_check(check, project)
+    report = verify_bundle(manifest, check, films)
+    board = CopperBoard.from_project(project, evidence=proof)
+    receipt = verified(decode((films / "receipt.json").read_bytes()), "native-films/2")
+    archive = films / "gerber.zip"
+    images = {
+        layer: {"copper": g} for layer, g in inner_copper(archive, board.layers).items()
+    }
+    with ZipFile(archive) as z:
+        names = z.namelist()
+        if len(names) != len(set(names)) or any(
+            n.lower().endswith(".drl")
+            and n not in {s[0] for s in _DRILL_FILMS.values()}
+            for n in names
+        ):
+            raise ValueError("Duplicate or unsupported films")
+        outline, _ = _gerber(z, _OUTLINE)
+        _check_outline(outline)
+        profile_image = gerber_geometry(outline)
+        if not profile_image.buffer(0.003).covers(board.edge.exterior):
+            raise ValueError("Unregistered board outline")
+    for layer, side in ((1, "top"), (2, "bottom")):
+        images[layer] = {}
+        for kind, (name, _) in _LAYER_FILMS[side].items():
+            if name in names and kind != "paste":
+                try:
+                    images[layer][kind] = film_geometry(archive, side, kind)
+                except EasyEDAError as exc:
+                    if kind != "silk" or "no graphical objects" not in str(exc):
+                        raise
+    hits = []
+    sources = {}
+    for role, expected in design_drills(project).items():
+        if expected or _DRILL_FILMS[role][0] in names:
+            observed = drill_operations(archive, role)
+            matches = _match_operations(expected, observed, 0.003, unique_sources=True)
+            if role != "via_subset":
+                hits.extend(matches)
+                sources.update(
+                    {o.source: e.source for e, o in zip(expected, matches, strict=True)}
+                )
+    from .delivery import _pre_drill_copper
+
+    for layer in board.layers:
+        expected = _pre_drill_copper(board, layer)
+        image = images[layer].get("copper")
+        if (
+            image is None
+            or not image.buffer(0.003).covers(expected)
+            or not expected.buffer(0.003).covers(image)
+        ):
+            raise ValueError(f"Unregistered copper on layer {layer}")
+    result = inspect_layers(board, images, hits, profile, sections=sections)
+    result["evidence"].update(
+        project_sha256=project.digest,
+        board=project.board().uuid,
+        pcb=report["pcb"],
+        check_sha256=proof["sha256"],
+        films_sha256=receipt["sha256"],
+        variant_sha256=digest(variant),
+        drills=len(hits),
+        drill_sources=sources,
+        sections_sha256=digest(_describe(sections or {})),
+        layers=board.layers,
+    )
+    if (
+        inventory(manifest.parent) != project.files
+        or verify_bundle(manifest, check, films) != report
+        or decode((films / "receipt.json").read_bytes()) != receipt
+        or decode(check.read_bytes()) != proof
+    ):
+        raise ValueError("Changed inspection inputs")
+    return result
 
 
 def main(argv=None):

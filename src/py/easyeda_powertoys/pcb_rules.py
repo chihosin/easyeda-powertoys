@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import dataclass
 from math import dist
 
 from .eprj3 import decode
@@ -104,20 +105,30 @@ def _limits(kind, context):
     return limits
 
 
-def _resolve(doc, settings, classes, net, peer, regions):
+def _rules(doc):
     rules = defaultdict(dict)
-    selected = defaultdict(list)
-    unresolved = []
-    blocked = set()
     for atom in doc.of("RULE"):
         record, kind, name = decode(atom.key[2])
         if record != "RULE" or name in rules[kind]:
             raise ValueError(f"Invalid rule identity {atom.location()}")
         rules[kind][name] = atom
+    return rules
+
+
+def _resolve(doc, settings, classes, net, peer, regions):
+    selectors = ((a, _selector(a)) for a in doc.of("RULE_SELECTOR"))
+    return _resolve_scopes(
+        _rules(doc), selectors, settings, classes, net, peer, regions
+    )
+
+
+def _resolve_scopes(rules, selectors, settings, classes, net, peer, regions):
+    selected = defaultdict(list)
+    unresolved = []
+    blocked = set()
     if not rules:
         unresolved.append({"reason": "no saved rules"})
-    for a in doc.of("RULE_SELECTOR"):
-        scope = _selector(a)
+    for a, scope in selectors:
         match = _matches(scope, net, peer, regions, classes, settings.get(net, {}))
         if match is False:
             continue
@@ -471,3 +482,311 @@ def inspect_rules(doc, net, peer, regions):
         "equal_length": length_checks,
         "comparison": comparison,
     }
+
+
+@dataclass
+class _RuleInputs:
+    settings: dict
+    classes: dict
+    definitions: dict
+    rules: dict
+    membership: dict
+    shared: list
+    nets: dict
+    pairs: dict
+    regions: set
+
+
+def _rule_inputs(pcb):
+    doc = pcb.doc
+    settings = {decode(a.key[2])[1]: a.body for a in doc.of("NET")}
+    classes = {decode(a.key[2])[1]: sorted(a.body["nets"]) for a in doc.of("NET_CLASS")}
+    definitions = {}
+    for kind in ("RULE", "RULE_SELECTOR", "NET_CLASS", "NET", "REGION"):
+        for a in doc.of(kind):
+            data = dict(a.body)
+            if kind == "NET_CLASS":
+                data["nets"] = sorted(data["nets"])
+            definitions[kind, a.key[2]] = data
+    membership = defaultdict(set)
+    for name, members in classes.items():
+        for net in members:
+            membership[net].add(name)
+
+    # Compare the general case independently of explicit pair exceptions.
+    # Restrict local selectors to their owners, retaining unknown scopes for diagnosis.
+    shared, nets, pairs, regions = [], defaultdict(list), defaultdict(list), set()
+    for atom in doc.of("RULE_SELECTOR"):
+        scope = _selector(atom)
+        entry = (atom, scope)
+        match scope:
+            case ["NET_TO_NET" | "NET_BY_NET", str(x), str(y)]:
+                pairs[x, y].append(entry)
+                pairs[y, x].append(entry)
+            case ["NET", str(net)]:
+                nets[net].append(entry)
+            case ["NET_CLASS", str(name)] if name in classes:
+                for net in set(classes[name]):
+                    nets[net].append(entry)
+            case ["REGION", str(region)]:
+                regions.add((region,))
+                shared.append(entry)
+            case _:
+                shared.append(entry)
+    return _RuleInputs(
+        settings,
+        classes,
+        definitions,
+        _rules(doc),
+        membership,
+        shared,
+        nets,
+        pairs,
+        regions,
+    )
+
+
+def compare_rules(
+    before, after, *, baseline, final, approvals=(), native_checks=(), region_sets=()
+):
+    """Compare effective saved rules for pinned PCB revisions without importing either."""
+    from ._assessment import assessment
+    from .eprj3 import inventory
+
+    if (before.board.uuid, before.doc.uuid) != (after.board.uuid, after.doc.uuid):
+        raise ValueError("Different Board or PCB")
+    evidence = {
+        "baseline": baseline,
+        "final": final,
+        "board": before.board.uuid,
+        "pcb": before.doc.uuid,
+    }
+    pair = (before, after)
+    for pcb, pin in zip(pair, (baseline, final), strict=True):
+        if (
+            pcb.project.digest != pin
+            or inventory(pcb.project.manifest.parent) != pcb.project.files
+        ):
+            raise ValueError("Changed rule comparison input")
+    if native_checks:
+        from .native import read_check
+
+        evidence["native"] = [
+            read_check(path, pcb.project)["report"]["ruleSet"]
+            for path, pcb in zip(native_checks, pair, strict=True)
+        ]
+    native_nets = []
+    for table in evidence.get("native", ()):
+        indexed = defaultdict(list)
+        for row in table.get("net") or ():
+            indexed[row["name"]].append(row)
+        native_nets.append(indexed)
+    inputs = [_rule_inputs(pcb) for pcb in pair]
+    a, b = [r.definitions for r in inputs]
+    definitions = [
+        {"kind": k[0], "identity": k[1], "before": a.get(k), "after": b.get(k)}
+        for k in sorted(a.keys() | b.keys())
+        if a.get(k) != b.get(k)
+    ]
+    peers = defaultdict(set)
+    regions = {()}
+    for info in inputs:
+        for x, y in info.pairs:
+            peers[x].add(y)
+        regions.update(info.regions)
+    known = {
+        v
+        for pcb in pair
+        for atom in pcb.doc.of("REGION")
+        for v in (atom.key[2], atom.body.get("name"))
+        if v
+    }
+    for group in region_sets:
+        if isinstance(group, str) or not group or set(group) - known:
+            raise ValueError("Unknown or empty region combination")
+        regions.add(tuple(sorted(set(group))))
+    evidence["region_sets"] = [list(group) for group in sorted(regions)]
+    nets = sorted((inputs[0].settings.keys() | inputs[1].settings.keys()) - {""})
+    changes, unknown, approved = [], [], []
+
+    for side, info in enumerate(inputs):
+        for net in sorted(
+            (info.membership.keys() | info.nets.keys() | {x for x, _ in info.pairs})
+            - info.settings.keys()
+        ):
+            unknown.append(
+                {
+                    "net": net,
+                    "revision": side,
+                    "reason": "unknown class or selector net",
+                }
+            )
+
+    def comparable(entry):
+        if entry is None:
+            return None
+        limits = {}
+        for name, value in entry["limits_mm"].items():
+            if isinstance(value, list) and all("layer" in row for row in value):
+                value = sorted(value, key=lambda row: row["layer"])
+            limits[name] = value
+        return {
+            "limits_mm": limits,
+            **{
+                key: entry[key]
+                for key in (
+                    "rule",
+                    "order",
+                    "priority_status",
+                    "target",
+                    "state",
+                )
+            },
+        }
+
+    for net in nets:
+        for peer in [None, *sorted(peers[net])]:
+            for selected in sorted(regions):
+                scope = {"net": net, "peer": peer, "regions": list(selected)}
+                results = []
+                for side, info in enumerate(inputs):
+                    settings = info.settings
+                    if net not in settings or (peer and peer not in settings):
+                        results.append({})
+                        continue
+                    selectors = (
+                        info.shared
+                        + info.nets.get(net, [])
+                        + info.pairs.get((net, peer), [])
+                    )
+                    effective, gaps = _resolve_scopes(
+                        info.rules,
+                        selectors,
+                        settings,
+                        info.classes,
+                        net,
+                        peer,
+                        selected,
+                    )
+                    for kind, entry in effective.items():
+                        body = info.definitions["RULE", entry["source"]["id"]]
+                        entry["raw"] = body["ruleContext"]
+                        entry["state"] = {
+                            k: v
+                            for k, v in body.items()
+                            if k in ("ruleState", "enable", "enabled", "isEnabled")
+                        }
+                        entry["state"].update(
+                            {
+                                k: v
+                                for k, v in body["ruleContext"].items()
+                                if k in ("enable", "enabled", "isEnabled")
+                            }
+                        )
+                    if native_nets and peer is None and not selected:
+                        rows = native_nets[side][net]
+                        for kind, column in (
+                            ("SAFE", "Safe Spacing"),
+                            ("TRACK", "Track"),
+                            ("RADIUS", "Via Size"),
+                        ):
+                            if kind not in effective:
+                                continue
+                            entry = effective[kind]
+                            saved = (
+                                "default" if entry["order"] is None else entry["rule"]
+                            )
+                            observed = rows[0].get(column) if len(rows) == 1 else None
+                            if saved != observed:
+                                unknown.append(
+                                    dict(
+                                        scope,
+                                        revision=side,
+                                        check=kind,
+                                        reason="native net assignment missing or inconsistent",
+                                        saved=saved,
+                                        native=observed,
+                                    )
+                                )
+                    for gap in gaps:
+                        unknown.append(dict(scope, revision=side, **gap))
+                    effective["membership"] = {
+                        "net": settings[net],
+                        "classes": sorted(info.membership[net]),
+                    }
+                    results.append(effective)
+                old, new = results
+                for kind in sorted(old.keys() | new.keys()):
+                    x, y = old.get(kind), new.get(kind)
+                    left, right = (
+                        (x, y)
+                        if kind == "membership"
+                        else (comparable(x), comparable(y))
+                    )
+                    if left == right:
+                        if (
+                            kind != "membership"
+                            and not left["limits_mm"]
+                            and x["raw"] != y["raw"]
+                        ):
+                            unknown.append(
+                                dict(
+                                    scope,
+                                    check=kind,
+                                    reason="changed rule with unparsed limits",
+                                    before=x,
+                                    after=y,
+                                )
+                            )
+                        continue
+                    approval = dict(
+                        scope,
+                        baseline=baseline,
+                        final=final,
+                        kind=kind,
+                        before=left,
+                        after=right,
+                    )
+                    reason = next(
+                        (
+                            v["reason"]
+                            for v in approvals
+                            if isinstance(v.get("reason"), str)
+                            and v["reason"].strip()
+                            and {k: z for k, z in v.items() if k != "reason"}
+                            == approval
+                        ),
+                        None,
+                    )
+                    row = dict(
+                        scope,
+                        check=kind,
+                        before=x,
+                        after=y,
+                        approval=approval,
+                        status="excluded" if reason else "failed",
+                        reason=reason,
+                    )
+                    (approved if reason else changes).append(row)
+    changed = {r["net"] for r in changes + approved}
+    unchanged = [
+        {"check": "unchanged", "net": net, "status": "measured"}
+        for net in nets
+        if net not in changed
+    ]
+    report = assessment(
+        evidence, nets, changes + unchanged, unresolved=unknown, excluded=approved
+    )
+    report["definitions"] = definitions
+    affected = {
+        r[side]["source"]["id"]
+        for r in changes + approved + unknown
+        for side in ("before", "after")
+        if r.get(side) and "source" in r[side]
+    }
+    report["unaffected_definitions"] = [
+        row
+        for row in definitions
+        if row["kind"] == "RULE" and row["identity"] not in affected
+    ]
+    return report

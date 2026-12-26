@@ -28,13 +28,18 @@ def _continues(point: tuple, back: tuple, other: dict) -> bool:
     a, b = _ends(other)
     if _point_segment_distance(point, a, b) > other["LineWidth"] / 2 + _TOLERANCE_MIL:
         return False
+    return continues(point, back, a, b, _TOLERANCE_MIL)
+
+
+def continues(point, back, a, b, tolerance):
+    """After contact is established, reject a collinear run confined to the incoming ray."""
     dx, dy = point[0] - back[0], point[1] - back[1]
     length = math.hypot(dx, dy)
     offsets = [(x - point[0], y - point[1]) for x, y in (a, b)]
-    if all(abs(x * dy - y * dx) <= _TOLERANCE_MIL * length for x, y in offsets):
+    if all(abs(x * dy - y * dx) <= tolerance * length for x, y in offsets):
         # Coincident or overlapping copper pointing back into the same track
         # provides no continuation at its exposed end.
-        return any(x * dx + y * dy > _TOLERANCE_MIL * length for x, y in offsets)
+        return any(x * dx + y * dy > tolerance * length for x, y in offsets)
     return True
 
 
@@ -196,6 +201,7 @@ def scan_dangling(board: dict) -> dict:
             lines, key=lambda line: (-line["LineWidth"], line["PrimitiveId"])
         ):
             unique.setdefault(tuple(sorted(_ends(line))), line)
+        reported = set()
         for line in unique.values():
             a, b = _ends(line)
             margin = line["LineWidth"] / 2 + _TOLERANCE_MIL
@@ -215,7 +221,9 @@ def scan_dangling(board: dict) -> dict:
                     or any(_pour_contact(end, margin, rings) for rings in pours[key])
                 ):
                     continue
-                open_ends.append(end)
+                if end not in reported:
+                    open_ends.append(end)
+                    reported.add(end)
             if open_ends:
                 issues.append(
                     {

@@ -74,3 +74,11 @@ Call `native.examine(client, manifest, repour=True)` on the controlled copy. Ref
 Align fabrication origins first. Raw solid-fill contours represent boundary stroke centerlines. `CopperBoard.actual_pours` restores half the saved pour precision on either side, including voids. Explicit lines use their own width. Without a precision argument `poured_shapes` uses raw contours only. Include unnumbered pads in pre-drill copper. Inspect excess and missing copper separately with 0.003 mm registration tolerance.
 
 `artwork.film_geometry` processes dark and clear shapes in order and returns board coordinates in mm with Y down for both faces. Gerber rectangle macros use counterclockwise Y-up angles. Gerbonara supplies radians. Rotate about each rectangle center, compose polarities, then reflect the whole image once in Y. Mirror separately for bottom viewing. Default arc error is 0.001 mm. `drill_geometry` reads drill and slot extents. `aperture_map` checks shared openings, missing and excess areas. Keep parser warnings such as drill header G90 placement and verify units and origin. Check cutouts, tenting, silk over openings, shared stencil apertures and fitted parts separately. Raw capture ignores variants. See [verified fabrication packages](Fabrication.md).
+
+## Diagnose repeated copper
+
+`CopperBoard.audit_findings()` groups coincident open endpoints by net, layer and location. Its object list retains duplicate primitive IDs. A second line pointing back over the incoming line supplies no exit. An outgoing branch, connected land, plated wall or filled copper can close the endpoint. The lightweight session scan retains its own native tolerance and unsupported-layer diagnostics.
+
+Use `quality.route_inventory(board, nets=...)` to review overlapping intervals, terminal branches, cycles and via contacts. Check the original net connections before considering edits. The inventory never deletes objects. [Inspection and production](Fabrication.md#inspect-an-order-against-a-process-profile) apply the same six physical failure categories.
+
+Inspection reports receipt evidence under `native.copper.*` and fresh geometry under `copper.*`. A missing receipt key keeps the review incomplete even when a fresh measurement is clear. A proven failure in either source takes precedence. Capture a new native check and matching films after correcting the cause.

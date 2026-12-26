@@ -6,6 +6,16 @@ from math import dist, isfinite
 
 from shapely import union_all
 
+from ._assembly_geometry import (
+    body_clearance,  # noqa: F401 - public SDK entry point
+    mounting_clearance,  # noqa: F401 - public SDK entry point
+    pad_connections,  # noqa: F401 - public SDK entry point
+)
+from ._routes import (
+    bypass_paths,  # noqa: F401 - public SDK entry point
+    emc_review,  # noqa: F401 - public SDK entry point
+    route_inventory,  # noqa: F401 - public SDK entry point
+)
 from .geometry import parallel_sections, track_details
 from .measurements import _require_physical, path_details
 

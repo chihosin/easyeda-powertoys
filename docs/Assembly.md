@@ -50,3 +50,9 @@ BIN=target/release/easyeda-cruncher-cli
 ```
 
 Rust exposes `easyeda_powertoys_fab::assembly`. See [Python workflows](../packages/easyeda_cruncher/README.md) for spreadsheets, filename options and variant edits. `jlc --gerbers` adds independently generated films. For original Pro films follow [fabrication review](Fabrication.md). Legacy routing production ZIPs still require a valid LCSC code for every reference and verification of native assembly tables.
+
+## Check access and orientation for each population
+
+Use the [PCB inspection recipes](sdk/pcb-inspection.md) after resolving fitted parts. Pass the same variant and reviewed films to `inspection.programming_paths`. Name initial load, normal update and recovery separately. A DNP jumper removes its electrical link. Its pads and paste still need review. Check every declared probe against actual mask openings and installed obstacles.
+
+For `delivery.orientation_review`, normalize the native placement and supplier CPL to the same board coordinates and physical side. Preserve the drawing revision, marked terminal and supplier rotation correction. Confirm the result against the factory preview.

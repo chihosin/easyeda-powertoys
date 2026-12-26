@@ -32,6 +32,7 @@ When a missing capability, a confusing workflow or a reproducible error affects 
 | Task | First step |
 | --- | --- |
 | Inspect a circuit, design a PCB or compare options | Check actual part numbers, reference layouts and process constraints per [design evidence and selection](references/pcb-design.md). For review alone, measure the current state. For agreed blind trials, isolate completed controls first. |
+| Check manufacturing tolerances, solderability, probes or return paths | Use [final geometry](references/production.md#inspect-final-geometry) and [assembled access](references/quality.md#review-assembled-access). Keep project limits and known exceptions with the review. |
 | Fetch an LCSC part or verify a supplier variant against a saved device | Follow [Wavenumber parts and Pro library evidence](references/parts.md). Use cached data unless a refresh is requested. Keep relinking separate. |
 | Generate an offline draft or request the official EasyEDA checks | Read [official drafts and diagnostics](references/official.md). Use a new directory and keep all results advisory. For edits to an existing board use the SDK. |
 | Write project scripts, move components, remove traces, repour or inspect copper | Read [native design and verification](references/native-design.md). Project scripts choose component groups, topology, search scope and scoring. Keep inputs, differences and copper evidence for each iteration. |

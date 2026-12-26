@@ -94,3 +94,9 @@ For two-layer boards add `--artwork` or `artwork=True` to generate outline, mask
 For assembly plans pass --variant factory.json alongside --dnp and --mechanical. Check variant.groups, missing_both, supplier_differences and non_smt_paste. Paste records cover numbered single-layer pads. Confirm openings individually for manual and omitted parts. Check mounting slots and custom footprint graphics separately. Never automatically mask paste or override native BOM from these results.
 
 On strict artwork failure, check side and type in film_conflicts. silk_mask_hits gives bounds, xy in board mm and area_mm2 for each overlap with an opening. Fix conflicts even with zero native DRC findings and recheck using a fresh project and artwork. Also inspect copper point_contacts.
+
+## Inspect final geometry
+
+Use `inspection.inspect_process(manifest, check, films, profile=profile, variant=variant)` on a verified export. Supply the process identity, service, revision, source, stack, finish, mask, milling method and selected limits. Review same-net gaps, necks, fragments, plated slots, rings, mask dams, legend and board edges. Keep every failed and unresolved item. Use `delivery.orientation_review` with registered real legend, drawings and normalized placement maps. Follow [the inspection recipes](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/sdk/pcb-inspection.md).
+
+Compare tool diameter, plating and both slot endpoints. Extents alone cannot verify a slot. Native acceptance and strict delivery require clean shorts, disconnected, open_ends, isolated_fills, point_contacts and inside_drill. A historical success needs a matching current readback. Retain failed receipts and rerun native-check on the verified copy after correcting defects.

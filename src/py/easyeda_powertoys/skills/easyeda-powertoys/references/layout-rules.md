@@ -68,3 +68,7 @@ Pass `reserved` to [placement planning](planning.md). Resolve affected nets, via
 - Track clearance covers track against track, SMD pad, through-hole pad and via. Pour clearance covers copper/plane zone against those objects and other zones. Thermal relief applies to same-net pads separately.
 - Import targets an unrouted project. It retains the target's maxima, layer stack, remaining spacing cells, individual pad settings, plane rules, thermal angles and net selectors. Review special nets separately. The personal file contains ordinary defaults only.
 - Mixed clearances within a profile field, layer-specific defaults, net classes, regions and pair selectors require separate review. Keep the original values when a profile cannot represent them. A successful import checks rule readback only. Verify manufacturability independently.
+
+Compare pinned saved revisions with `before.compare_rules(after, baseline=approved_digest, final=current_digest)`. Check effective values, membership, unresolved selectors and raw definition edits. Each approval binds the exact change, scope and digests with a reason. A new digest requires a new review.
+
+Pass `region_sets` for known overlapping regions and `native_checks=(old_check, new_check)` to compare saved per-net spacing, track and via assignments with the native tables. Missing or conflicting assignments remain unresolved even after approval.
