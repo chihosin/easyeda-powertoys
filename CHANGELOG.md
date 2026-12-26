@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Check [openEMS build dependencies](docs/GettingStarted.md#optional-native-tools) before downloading sources, including the HDF5 C and HL components. Preview with `install openems --check-deps`. Install missing packages with approval through Homebrew on macOS or APT on Debian and Ubuntu, then check again before compiling.
+
 ## [v0.5.1](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.1) — 2026-12-24
 
 Install on [Linux, macOS or Windows x64](docs/GettingStarted.md#managed-installation).

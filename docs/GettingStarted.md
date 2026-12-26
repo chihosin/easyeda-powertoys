@@ -70,10 +70,34 @@ Use a regular desktop account. Linux needs `unzip`, the desktop runtime librarie
 
 **openEMS.** The manager reuses a trusted `openems-python` on PATH or builds openEMS 0.37.0 and CSXCAD 0.7.0 in their own environment. To register another existing interpreter, use `easyeda-powertoys install openems --python /absolute/path/to/python`. The probe loads the solver, CSXCAD, NumPy and h5py. The [openEMS adapter](../packages/easyeda_openems/README.md) uses the registered interpreter for `geometry` and `run`. An explicit `--python` overrides it for one command.
 
-To build from source even with a wrapper on PATH, use `easyeda-powertoys install openems --build` on the first run. The build verifies the downloaded source archives and takes several minutes. Install system prerequisites first.
+To build from source even with a wrapper on PATH, use `easyeda-powertoys install openems --build` on the first run. The build verifies the downloaded source archives and takes several minutes. For the published v0.5.1 installer, install the system prerequisites first.
 
 - On macOS, install the Xcode Command Line Tools and run `brew install cmake boost cgal vtk hdf5`.
 - On Ubuntu 24.04, install `build-essential cmake libboost-all-dev libcgal-dev libvtk9-dev libhdf5-dev libtinyxml-dev`.
+
+**Automatic dependency checks (development build).** Before downloading solver sources, the installer checks the C/C++ toolchain, Make, CMake, Boost, CGAL, VTK and the HDF5 C and HL components. Linux also needs TinyXML. Reusing an existing solver skips the build checks.
+
+On macOS, install Homebrew and the Xcode Command Line Tools first. On Debian and Ubuntu, the installer uses APT. Other Linux distributions get diagnostics for manual installation. In a terminal the installer shows the proposed commands and waits for approval. Press Enter to decline. The package manager can install transitive dependencies, upgrade packages and consume several GB. APT refreshes its package lists and may request sudo authentication. Only the APT commands use sudo. System packages remain installed after PowerToys removal.
+
+Choose one command for your workflow.
+
+| Command | Behavior |
+| --- | --- |
+| `easyeda-powertoys install openems --check-deps` | Check build dependencies only. Exit with a nonzero status if anything is missing. |
+| `easyeda-powertoys install openems` | Reuse an existing interpreter or ask before installing missing system packages for a build. |
+| `easyeda-powertoys install openems --install-deps` | Authorize the listed package manager operations for this build. Recheck dependencies before compiling. |
+| `easyeda-powertoys install openems --no-install-deps` | Build only if dependencies are ready. Never prompt or install system packages. |
+
+Without an interactive terminal the default is to stop and print the proposed commands if dependencies are missing. Use `--install-deps` only when authorized. Non-interactive sudo requires permission without a password prompt. Combine either installation policy with `--build` to skip automatic interpreter discovery. Use `--python` separately to register an existing interpreter.
+
+**If CMake cannot find HDF5 on macOS.** When the CSXCAD configuration reports `Could NOT find HDF5` with missing `C HL` components, check the Homebrew dependencies and point this build at the HDF5 installation. The Python package `h5py` alone cannot supply these native development files.
+
+```sh
+brew install cmake boost cgal vtk hdf5
+HDF5_ROOT="$(brew --prefix hdf5)" easyeda-powertoys install openems --build
+```
+
+This sets the path for one command. For a custom HDF5 build, use its installation prefix instead. A failed managed build cleans up its temporary files automatically.
 
 **Checks and removal.** `doctor --all` checks the suite, Pro executable and solver bindings. Use `doctor --native-only` separately to test the running desktop bridge. On Linux ARM64 the pinned Gmsh wheel is unavailable. The installer keeps KiTherm conversion available and warns about unavailable mesh solving. The full check reports this as a problem.
 

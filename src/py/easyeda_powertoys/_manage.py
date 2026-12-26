@@ -507,6 +507,27 @@ def register(commands, probes):
     solver = tools.add_parser(
         "openems", help="Register openems-python or build a private solver."
     )
+    deps = solver.add_mutually_exclusive_group()
+    deps.add_argument(
+        "--check-deps",
+        action="store_true",
+        help="Check source build prerequisites without installing anything.",
+    )
+    deps.add_argument(
+        "--install-deps",
+        dest="deps",
+        action="store_const",
+        const="install",
+        help="Authorize missing Homebrew or APT packages for a source build.",
+    )
+    deps.add_argument(
+        "--no-install-deps",
+        dest="deps",
+        action="store_const",
+        const="never",
+        help="Never prompt for or install system packages.",
+    )
+    solver.set_defaults(deps="ask")
     choice = solver.add_mutually_exclusive_group()
     choice.add_argument(
         "--python", type=Path, help="Register an existing trusted solver interpreter."
@@ -565,6 +586,18 @@ def _status(root, managed):
 def dispatch(args):
     root = _root()
     managed = _active(root)
+    if args.command == "install" and args.component == "openems":
+        if args.python and (args.check_deps or args.deps != "ask"):
+            raise ValueError("Build dependency options cannot be used with --python.")
+        if args.check_deps:
+            from ._openems_deps import prepare
+
+            prepare(root / "openems", "never")
+            return {
+                "status": "ready",
+                "component": "openems",
+                "check": "build dependencies",
+            }, 0
     if args.command == "status":
         return _status(root, managed), 0
     if args.command == "doctor":

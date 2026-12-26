@@ -80,22 +80,13 @@ def _source(work, name, url, digest):
     return src
 
 
-def _build_solver(root, prefix, work):
+def _build_solver(root, prefix, work, deps):
+    from ._openems_deps import prepare
+
     mac = sys.platform == "darwin"
-    packages = (
-        "brew install cmake boost cgal vtk hdf5"
-        if mac
-        else "Install build-essential cmake libboost-all-dev libcgal-dev libvtk9-dev libhdf5-dev libtinyxml-dev on Ubuntu"
-    )
-    if not all(shutil.which(x) for x in ("cmake", "c++", "make")):
-        raise ValueError(f"Missing build tools. {packages}")
-    print(f"Building openEMS 0.37.0. Prerequisites: {packages}", file=sys.stderr)
-    search = [str(prefix)]
+    paths = prepare(prefix, deps)
+    print("Building openEMS 0.37.0", file=sys.stderr)
     if mac:
-        brew = shutil.which("brew")
-        if not brew:
-            raise ValueError(f"Missing Homebrew. {packages}")
-        search.append(subprocess.check_output([brew, "--prefix"], text=True).strip())
         tiny = _source(
             work,
             "tinyxml",
@@ -141,7 +132,7 @@ def _build_solver(root, prefix, work):
             "-B",
             build,
             f"-DCMAKE_INSTALL_PREFIX={prefix}",
-            "-DCMAKE_PREFIX_PATH=" + ";".join(search),
+            paths,
             f"-DFPARSER_ROOT_DIR={prefix}",
             f"-DCSXCAD_ROOT_DIR={prefix}",
             "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
@@ -202,7 +193,7 @@ print(json.dumps({"openEMS":openEMS.__version__, "CSXCAD":CSXCAD.__version__}))"
         ) from error
 
 
-def _solver(root, python=None, build=False, check=False):
+def _solver(root, python=None, build=False, check=False, deps="ask"):
     folder = root / "openems"
     selected = folder / "python.json"
     if python:
@@ -243,7 +234,7 @@ def _solver(root, python=None, build=False, check=False):
     with _new_directory(folder):
         if python is None:
             with tempfile.TemporaryDirectory(dir=root) as temp:
-                python = _build_solver(root, folder, Path(temp))
+                python = _build_solver(root, folder, Path(temp), deps)
         result = _probe_solver(python)
         selected.write_text(json.dumps(str(python)))
     return {"status": "configured", **result}
@@ -333,7 +324,7 @@ def install(root, args):
     try:
         if args.component == "easyeda":
             return _client(root, args.edition, client=args.client)
-        return _solver(root, args.python, args.build)
+        return _solver(root, args.python, args.build, deps=args.deps)
     except (tarfile.TarError, zipfile.BadZipFile) as error:
         raise ValueError(f"Invalid download for {args.component}: {error}") from error
 
