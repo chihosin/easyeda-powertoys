@@ -2,9 +2,47 @@
 
 **2026-12-26 · Active.** All 16 SDK and workflow items have software checks. None of the process profiles in this run is a supplier specification. The [remaining gates](#remaining-gates) separate missing inputs from decisions and bench work. This record supersedes the pending list in the [first run](evidence.md). Its T, L, F and O identifiers and dependency versions still apply.
 
+## Reverse review
+
+The review covered all 49 changed paths against the 16 plan entries. It used an isolated checkout of the PCB changes, including only the PCB hunk of the bundled Skill. Installer work was left out. The 29-file source and test manifest `verified.sha256` has SHA-256 `2dcfbc15197348bb57d48a18886d72a664a29d2a5edb3ef8da4fd0adb028c160`. The external run is `reverse.p4R5Uc` under the continuation directory. The results below supersede the earlier software counts.
+
+Run the nine focused suites with the installed SDK and film dependencies from the repository root.
+
+```sh
+python -IB -m pytest -q -p no:cacheprovider \
+    tests/test_{access_review,artwork,dfm,inspection_copper,installed_inspection,pcb,quality_inspection,refill_session,route_checks}.py
+```
+
+The tests at `7d11761` exposed 15 failures on the original implementation in `5979adc`, with 148 passing. After the fixes and two further controls, 165 passed. Three additional negative tests used copies of the closed native export. They independently removed a fit decision, moved a mask flash and added a closed interior cut. Each changed archive had an updated file inventory and receipt. Previously all three reached measurement, where unrelated findings could obscure invalid inputs. All now fail input validation with the expected cause.
+
+| ID | Evidence checked after review |
+| --- | --- |
+| A1 | Reject mixed legacy bounds and physical drill records. Both real controls reproduced their manifests. The mirror failed geometry with valid hashes. |
+| A2 | The original and reversed branch each retained one physical open end with the expected source IDs. The native DRC count was zero in both cases. |
+| A3 | Seven actual design failures blocked capture before desktop access. Each isolated copper key and an incomplete old receipt blocked export. No rejected case created a production directory. |
+| A4 | Require a complete, valid assembly plan before measuring. The 0.05 mm section disappeared on the filled control. The alternate threshold changed only the intended decision. |
+| A5 | An empty plating selection and compensation consuming the entire diameter stay unresolved. Independent reads confirmed both hole counts and inner ring minima. |
+| A6 | Compare both masks and the complete profile in both directions. Reject displaced openings and extra cutouts. A polygon cannot substitute for a score line. |
+| A7 | Keep unknown rule changes, undeclared selector regions and changed region boundaries unresolved. Equivalent layer order remains quiet. Replayed single, double and contradicted native assignments. |
+| A8 | Confirmed the repeated run and actual via contacts against line records and registered copper. |
+| B1 | Reject nonfinite contact rotations and offsets. Nominal clearance on 104 face requests still leaves hardware fit open. |
+| B2 | Reject invalid drawing poses and axes. Only a nonblank reason can exclude a specific edge. |
+| B3 | Count a spoke only when it reaches the land. A copper stub ending short of the land no longer counts. Both independent area checks remained inside tolerance. |
+| B4 | Require physical supply continuity even where a centerline crosses a cutout. Retained four independent return distances and four unresolved supply legs on F. |
+| C1 | Bind probe results to the board geometry and terminal identities. Record the supplied variant and reject negative obstacle heights. |
+| C2 | Check variant and board identity on probe reuse. Require the link’s own distinct pins and match project digests for assembly review. The two populations still distinguished nine accessible from nine blocked paths. |
+| C3 | Missing placement coordinates, angle or side produce an unresolved pose. Existing revision, pin and hidden-mark controls still discriminate. |
+| C4 | Check incident signal traces against their selected reference nets, layers and copper regions. Verify fitted cable endpoints and filter pins. Rechecked all four transitions and the perimeter independently. |
+
+The two export controls each contained four files plus the manifest, nine Gerber archive members, 54 native BOM references and 50 SMT placements. Both passed `ecr export --verify` and matched the earlier manifests byte for byte. Gerbonara warned about G90 after the header. Independent Excellon measurements confirmed the tool and slot coordinates. The four-layer strict delivery guard remained in effect. These were offline replays of the inventories below. No new Pro save, operator approval or physical measurement is claimed.
+
+The code and tests at `4fd75248619ab2f68463f1ca07311ccaba81341b` passed `bash tools/qualify.sh "$T" "$F"` in `easyeda-qualification.mTIdM01x`. Both manifests passed native parity. Installed tests passed for the SDK (1,189 tests and six subtests), Cruncher (123 tests) and both optional packages. All 45 Rust tests, generated contracts, package checks and CLI documentation checks passed. The review used the actual wheels. A preliminary attempt started before the workflow environment had installed Gerbonara. It was discarded and repeated with the complete environment.
+
 ## Reproduction
 
-- Base `a4b602a8926d3fc3e5bcaa92006c0eb2e74cbc13`, branch `pcb-inspection`, uncommitted. The SHA-256 of the 29-file implementation and test manifest `deliver.sha256` is `72f61b9f6b940220b993c769aa0420a7eeb3226cb500def925cd75c1624fcba5`. It excludes documentation and unrelated installer changes.
+These earlier runs provide the original controls and native inputs.
+
+- Base `a4b602a8926d3fc3e5bcaa92006c0eb2e74cbc13`, branch `pcb-inspection` before the reverse review. The SHA-256 of the 29-file implementation and test manifest `deliver.sha256` is `72f61b9f6b940220b993c769aa0420a7eeb3226cb500def925cd75c1624fcba5`. It excludes documentation and unrelated installer changes.
 - External run `inspection.oymkWC/continuation.mT7Nhd` contains seed and final inventories, native session identities, raw saves, reports, scripts, timing samples, protected-scope comparisons and the local visual review. The tables use SHA-256 prefixes. No commercial project or receipt belongs in Git.
 - Run [verification](verification.md) against the two pinned manifest copies. `bash tools/qualify.sh "$T" "$F"` exited 0 in `easyeda-qualification.0yS8DZlF`. The SDK wheel passed 1,167 tests and six subtests, Cruncher 123 and Rust 45. Contracts, parity, optional installations and documentation passed. After adding ten more test cases, rerunning the installed SDK suite with `python -IB -m pytest -c /dev/null -p no:cacheprovider -q -rs tests` passed 1,177 tests and six subtests. The wheel sources were unchanged. The documentation check then passed 75 documents, 769 links and 212 CLI examples.
 - Use the installed interpreters. For each native variation start with a new T copy, verify the directory and target identity, apply only the fixture delta, pin the new seed, copy it again and call the [independent refill procedure](verification.md#exercise-the-live-entry-point). Capture films only after a clean reopen. Recheck source and session inventories. Use `inspection.inspect_process` and the [other calls](../../../../docs/sdk/pcb-inspection.md) on closed projects. A repeated test case always uses another directory.
@@ -109,10 +147,12 @@ Each row shows batch median and range in milliseconds, then peak RSS in MiB. Rat
 
 ### Existing calls on T
 
-The archived base and installed candidate ran the same calls. Reuse D, I, Cu, Rt, Fm and R from the original run for the unchanged control paths. R covers saved lookups. Only the optional revision comparison changed. A6 also uses the C1 mask workload. After the geometry change, the C4 control was repeated on the final wheel. Individual raw runs are named `base<ID>` and `post-C4`.
+The archived base and installed candidate ran the same calls. Use the [original run](evidence.md#performance) for Cu, Rt, Fm and R. The D and I checks below used the final wheel and the archived trunk environment. Use `strictbench` and `bound-inventory` in the review run to inspect raw samples. R covers saved lookups. Only the optional revision comparison changed. A6 also uses the C1 mask workload. After the geometry change, the C4 control was repeated on the continuation wheel. Earlier raw runs are named `base<ID>` and `post-C4`.
 
 | ID | Work per repeat | Budget | Repeats | Base | Candidate | Ratios |
 | --- | --- | --- | --- | --- | --- | --- |
+| D | Strict artwork and verified manufacturing members | P2 | 1 | 1906.99 [1796.70, 1933.15] / 243.9 | 2113.77 [1997.24, 2138.27] / 236.3 | 1.108 / 0.969 |
+| I | Bound inspection, drill counts and film receipt | P2 | 1 | 2651.41 [2641.56, 2692.87] / 249.7 | 2359.72 [2324.97, 2588.61] / 266.6 | 0.890 / 1.068 |
 | A5 | Both drill files and manufacturing minima | P2 | 1 | 524.00 [522.10, 526.25] / 127.8 | 525.86 [522.66, 527.66] / 126.9 | 1.004 / 0.993 |
 | A8 | Routing profile, 313 segments | P1 | 250 | 741.57 [736.59, 745.15] / 130.0 | 740.64 [736.35, 757.20] / 126.6 | 0.999 / 0.974 |
 | B1 | Build feature index and query face | P1 | 90 | 767.78 [755.62, 791.27] / 130.9 | 762.87 [758.18, 777.34] / 126.2 | 0.994 / 0.964 |
@@ -129,19 +169,21 @@ Run the installed candidate in both harness slots separately at each size. Compa
 
 | ID | Checked result per group | Repeats | N | 2N | Ratios |
 | --- | --- | --- | --- | --- | --- |
-| A4 | Slit and neck | 5 | 65.07 [63.90, 65.92] / 44.7 | 126.34 [125.52, 126.97] / 46.6 | 1.942 / 1.044 |
-| A5 | Slot ratio and mixed drill pair | 15 | 82.88 [82.27, 83.48] / 44.0 | 165.48 [164.85, 166.88] / 45.7 | 1.997 / 1.039 |
-| A6 | Four two-sided mask pairs and one score section | 35 | 83.75 [81.66, 93.79] / 44.4 | 161.37 [160.95, 162.93] / 45.4 | 1.927 / 1.021 |
-| A7 | Effective class member and limit | 42 | 41.47 [40.57, 41.99] / 24.2 | 72.55 [71.72, 73.59] / 24.8 | 1.749 / 1.022 |
-| A8 | T junction, overlap and via | 5 | 81.34 [80.70, 84.25] / 45.0 | 167.89 [163.55, 168.58] / 47.1 | 2.064 / 1.047 |
-| B1 | Mounting request and local copper | 15 | 56.72 [55.93, 58.56] / 44.5 | 129.25 [127.29, 144.30] / 46.2 | 2.279 / 1.036 |
-| B2 | Body and segmented edge | 240 | 70.06 [68.95, 71.76] / 43.8 | 139.00 [133.25, 146.90] / 44.9 | 1.984 / 1.025 |
-| B3 | Solid pad and fill | 5 | 70.85 [68.97, 75.54] / 44.9 | 137.75 [134.31, 138.19] / 46.3 | 1.944 / 1.032 |
-| B4 | Load and first return | 5 | 69.03 [64.13, 75.46] / 45.0 | 136.02 [128.30, 144.51] / 46.6 | 1.970 / 1.036 |
-| C1 | Reachable probe pair | 5 | 66.50 [65.79, 69.97] / 44.9 | 129.98 [128.18, 146.95] / 46.7 | 1.955 / 1.040 |
-| C2 | Device, mode and pin | 5 | 61.56 [59.96, 83.29] / 45.1 | 121.10 [117.17, 135.16] / 46.5 | 1.967 / 1.032 |
-| C3 | Visible mark and two poses | 35 | 63.05 [61.10, 64.21] / 43.8 | 144.53 [140.52, 147.95] / 44.5 | 2.292 / 1.014 |
-| C4 | Two sweeps, one transition and one perimeter | 3 | 102.83 [101.71, 106.65] / 45.3 | 218.00 [214.76, 230.75] / 47.9 | 2.120 / 1.057 |
+| A4 | Slit and neck | 5 | 59.98 [58.64, 61.01] / 45.0 | 120.35 [118.23, 120.74] / 46.5 | 2.007 / 1.033 |
+| A5 | Slot ratio and mixed drill pair | 15 | 79.11 [78.88, 83.47] / 44.0 | 156.89 [156.53, 157.92] / 45.7 | 1.983 / 1.038 |
+| A6 | Four two-sided mask pairs and one score section | 35 | 78.99 [77.12, 79.50] / 44.1 | 151.13 [149.14, 152.40] / 45.5 | 1.913 / 1.032 |
+| A7 | Effective class member and limit | 42 | 41.20 [38.02, 43.44] / 24.2 | 70.80 [67.79, 77.01] / 24.8 | 1.718 / 1.022 |
+| A8 | T junction, overlap and via | 5 | 77.34 [76.34, 77.86] / 45.0 | 151.70 [150.68, 153.95] / 46.9 | 1.962 / 1.041 |
+| B1 | Mounting request and local copper | 15 | 51.95 [51.22, 52.38] / 44.2 | 118.37 [117.49, 121.02] / 45.8 | 2.278 / 1.035 |
+| B2 | Body and segmented edge | 240 | 65.63 [64.61, 68.10] / 43.9 | 128.79 [125.70, 129.93] / 44.4 | 1.962 / 1.013 |
+| B3 | Solid pad and fill | 5 | 64.81 [63.98, 67.52] / 44.6 | 125.66 [123.83, 126.06] / 46.1 | 1.939 / 1.034 |
+| B4 | Load and first return | 5 | 64.37 [63.91, 65.02] / 44.5 | 126.97 [126.01, 128.50] / 46.2 | 1.973 / 1.038 |
+| C1 | Reachable probe pair | 5 | 68.77 [67.15, 70.17] / 44.8 | 134.34 [133.48, 135.66] / 46.5 | 1.953 / 1.036 |
+| C2 | Device, mode and pin | 5 | 56.99 [56.56, 57.49] / 44.5 | 110.66 [110.49, 115.94] / 46.1 | 1.942 / 1.035 |
+| C3 | Visible mark and two poses | 35 | 58.00 [57.26, 59.81] / 43.4 | 141.83 [132.86, 155.35] / 44.7 | 2.445 / 1.029 |
+| C4 | Two sweeps, one transition and one perimeter | 6 | 187.12 [182.00, 196.00] / 45.3 | 395.29 [376.95, 420.54] / 47.5 | 2.113 / 1.049 |
+
+The review reran all 13 scaling pairs. For A7 and C4 use `checked<ID>16` and `checked<ID>32` from the last wheel. The other workloads use `timed<ID>16` and `timed<ID>32` from the first review wheel. Their measured operations were unchanged in the final fixes. The original C4 timing control was noisy at 2N and its result check counted a nearest via even if the transition was unresolved. The corrected workload uses 1 mm traces reaching their reference copper and counts only measured transitions. Both sizes passed with six repetitions per sample.
 
 A preliminary C4 run grew from 0.126 to 0.538 seconds. Each selected signal rebuilt every drilled fragment. Reusing the audit fragments indexed by net lowered the measured growth to 2.120. Coverage, missing length, reference IDs and gap witnesses were checked against the single-signal API. A6 indexes nearby copper at each edge instead of emitting a Cartesian product. B2 indexes the segments of each named edge and preserves tangent ties.
 

@@ -112,7 +112,7 @@ The [current record](acceptance.md) separates the automated results below from t
 - [x] **C software** · Probe geometry, two controlled populations, CPL reconciliation, mark fixtures, return transitions and an independent perimeter calculation.
 - [x] **Regression** · Full qualification, installed SDK rerun, individual baselines and enabled scaling measurements.
 
-Use the [per-item ledger](evidence.md#verification-by-item) for partial results. Leave these gates open until the outstanding checks are complete.
+Use the [reverse review](acceptance.md#reverse-review) and the [per-item measurements](acceptance.md#findings-by-item) for current results. Leave these gates open until the outstanding checks are complete.
 
 - [ ] **A** · Match the accepted slot and reject the mirror. Reproduce the duplicate, the masked drill trace, and same-net gap with controls. Review process limits and rule differences independently. Verify the SDK and Cruncher wheels, Pro checks, two-layer export, and four-layer diagnostics. Record operator review for A1, A2, and A3.
 - [ ] **B** · Repeat one hardware and one capacitor case on both faces. Compare against dimension drawings and post-refill copper. Verify each bypass path with an independent layer trace. Separate soldering risk from measured thermal behavior.

@@ -2,7 +2,7 @@
 
 Catch fabrication errors, hidden open ends, and inaccessible connections before a board order. Give the reviewer a location, measured value, rule source, and unresolved assumptions for each finding.
 
-**Status** · Active on `pcb-inspection` over `a4b602a8926d3fc3e5bcaa92006c0eb2e74cbc13`, SDK 0.5.1. All 16 items have software implementations and individual performance evidence. Read the [current acceptance record](acceptance.md), [outstanding inputs, human review and physical checks](acceptance.md#remaining-gates), [initial evidence](evidence.md) and [SDK usage](../../../../docs/sdk/pcb-inspection.md). The four-layer native refill remains blocked. No PR has been opened.
+**Status** · Active on `pcb-inspection` over `a4b602a8926d3fc3e5bcaa92006c0eb2e74cbc13`, SDK 0.5.1. All 16 items have software implementations and individual performance evidence. Read the [reverse review](acceptance.md#reverse-review), [current acceptance record](acceptance.md), [outstanding inputs, human review and physical checks](acceptance.md#remaining-gates), [initial evidence](evidence.md) and [SDK usage](../../../../docs/sdk/pcb-inspection.md). The four-layer native refill remains blocked. No PR has been opened.
 
 ## Landing order and dependencies
 
