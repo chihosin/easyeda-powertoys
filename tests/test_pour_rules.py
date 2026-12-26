@@ -78,7 +78,7 @@ def test_unresolved_pour_rules(settings, case):
     if case == "table":
         safe["tables"]["1"]["content"][-1].pop()
     if case == "unit":
-        safe["unit"] = "mil"
+        safe["unit"] = "inch"
     if case == "class":
         settings["net"].append({"type": "netClass", "name": "x"})
     if case == "custom":

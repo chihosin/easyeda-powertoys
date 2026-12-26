@@ -1,5 +1,6 @@
 """Pre-placement rule review and selective import on a synthetic Pro board."""
 
+from copy import deepcopy
 from dataclasses import asdict, replace
 
 import pytest
@@ -39,9 +40,11 @@ TARGET = replace(
 LABELS = ["Track", "TH Pad", "Via", "SMD Pad", "Copper/Plane Zone"]
 
 
-def _settings(p):
+def _settings(p, unit="mm"):
+    scale = MIL if unit == "mm" else 1
+
     def default(**form):
-        return {"isSetDefault": True, "unit": "mm", "form": form}
+        return {"isSetDefault": True, "unit": unit, "form": form}
 
     def layers(**fields):
         return {"status": 1, "data": {"1": fields}}
@@ -49,12 +52,12 @@ def _settings(p):
     def pad(mode, gap, spoke):
         return layers(
             connectMode=int(mode == "DIRECT"),
-            lineClearance=gap * MIL,
-            lineWidth=spoke * MIL,
+            lineClearance=gap * scale,
+            lineWidth=spoke * scale,
         )
 
-    matrix = [[p.track_clearance_mil * MIL] + [7 * MIL] * i for i in range(4)]
-    matrix.extend([[p.pour_clearance_mil * MIL] * 5, [13 * MIL] * 5])
+    matrix = [[p.track_clearance_mil * scale] + [7 * scale] * i for i in range(4)]
+    matrix.extend([[p.pour_clearance_mil * scale] * 5, [13 * scale] * 5])
     safe = dict(
         default(),
         status=0,
@@ -64,16 +67,18 @@ def _settings(p):
     )
     track = default(
         **layers(
-            minValue=p.track_min_mil * MIL, defaultValue=p.track_mil * MIL, maxValue=2
+            minValue=p.track_min_mil * scale,
+            defaultValue=p.track_mil * scale,
+            maxValue=100 * scale,
         )
     )
     via = default(
-        viaOuterdiameterMin=p.via_min_outer_mil * MIL,
-        viaInnerdiameterMin=p.via_min_drill_mil * MIL,
-        viaOuterdiameterDefault=p.via_outer_mil * MIL,
-        viaInnerdiameterDefault=p.via_drill_mil * MIL,
-        viaOuterdiameterMax=2,
-        viaInnerdiameterMax=1,
+        viaOuterdiameterMin=p.via_min_outer_mil * scale,
+        viaInnerdiameterMin=p.via_min_drill_mil * scale,
+        viaOuterdiameterDefault=p.via_outer_mil * scale,
+        viaInnerdiameterDefault=p.via_drill_mil * scale,
+        viaOuterdiameterMax=80 * scale,
+        viaInnerdiameterMax=40 * scale,
     )
     pads = default(
         singleLayerPadModel=pad(p.smd_connection, p.smd_gap_mil, p.smd_spoke_mil),
@@ -173,6 +178,50 @@ def _report(p=BASE, session="preview"):
         "ruleSet": _settings(p),
         "source": encode_documents({"p": _source()}),
     }
+
+
+def test_mil_preview_keeps_original_values_and_source(seed):
+    project, reports = seed
+    profile = replace(BASE, track_min_mil=5, track_mil=10)
+    report = _report(profile)
+    report["ruleSet"] = _settings(profile, "mil")
+    original = deepcopy(report)
+    reports.append(report)
+    preview = review_layout_rules(None, project)
+    assert preview["current"] == preview["proposed"] == asdict(profile)
+    assert preview["changes"] == {}
+    assert preview["limits_mil"] == {"track": 100, "outer": 80, "drill": 40}
+    assert preview["retained_clearances_mil"]["Hole"]["Track"] == 13
+    assert report == original
+    assert Project.read(project.manifest).files == project.files
+
+
+def test_each_selected_rule_uses_its_own_unit(seed):
+    from easyeda_powertoys.electrical import (
+        route_sizes,
+        spacing_table,
+        thermal_defaults,
+    )
+
+    project, reports = seed
+    report = _report()
+    rules = report["ruleSet"]
+    config = rules["configuration"]["config"]
+    mil = _settings(BASE, "mil")["configuration"]["config"]
+    config["Physics"]["Via Size"] = mil["Physics"]["Via Size"]
+    config["Spacing"] = mil["Spacing"]
+    config["Plane"] = mil["Plane"]
+    rules["net"][0]["Track"] = "default"
+    sizes = route_sizes(rules, "PWR")
+    assert sizes["width_mm"]["default"] == pytest.approx(0.2032)
+    assert sizes["diameter_mm"]["default"] == pytest.approx(0.508)
+    assert sizes["drill_mm"]["default"] == pytest.approx(0.3048)
+    assert spacing_table(rules, "PWR")["mm"]["Via"]["Track"] == pytest.approx(0.1524)
+    (zone,) = thermal_defaults(rules, "PWR", multi=False)
+    assert zone["gap"] == pytest.approx(0.1778)
+    assert zone["width"] == pytest.approx(0.1524)
+    reports.append(report)
+    assert review_layout_rules(None, project)["current"] == asdict(BASE)
 
 
 def test_export_and_confirmed_import(seed, tmp_path):
