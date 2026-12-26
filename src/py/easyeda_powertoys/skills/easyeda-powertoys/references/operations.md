@@ -103,6 +103,10 @@ To inspect actual artwork, install `easyeda-powertoys[films]` and add `--native-
 
 Run `easyeda-powertoys lib inspect --session "$SESSION" --lcsc C2286` when authorized to query component libraries. Verify device, symbol, footprint, pin numbers and polarity. Offline, rely on saved data only and identify unchecked items. This example includes a three-pin header, resistor and LED. Header pin 3 connects to the anode net.
 
+Use `easyeda-powertoys lib inspect --session "$SESSION" --lcsc C1525` to read the official device. Each match includes `properties`, `model_3d` and `missing_source`. Inspect the original manufacturer, supplier, parameters and model transform before choosing a revision.
+
+`circuit build` uses the native device and checks effective schematic and PCB properties again after reopening. `circuit check` also checks existing circuits. A `PROPERTY_CONFLICT` identifies the reference, stage, field and expected and observed values. For an intentional change, add `"property_overrides": {"Value": "22nF"}` to that component's specification. Both documents must already agree with the declared value. This option never edits the device. A missing source field provides no evidence for a binding. Check model availability separately in Pro.
+
 ```sh
 EXAMPLES=$(python -c 'from importlib.resources import files; print(files("easyeda_powertoys").joinpath("examples"))')
 easyeda-powertoys circuit create --name led-demo

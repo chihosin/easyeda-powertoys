@@ -45,7 +45,7 @@ if (scenario === "pin_crossing") {
 let active;
 let attempted = 0;
 const pcbWithExtraPart = scenario === "extra_part";
-const staleFootprint = ["stale_footprint", "model_lost", "wrong_value", "override"].includes(scenario);
+const populated = ["stale_footprint", "model_lost", "wrong_value", "override"].includes(scenario);
 const properties = {Manufacturer: "Example", Value: "10nF", "3D Model": "native-model",
   "3D Model Title": "0402", "3D Model Transform": "39,19,0,0,0,0,0,0,0"};
 if (scenario === "override") spec.components[0].property_overrides = {Value: "22nF"};
@@ -107,16 +107,16 @@ const eda = {
     return {uuid, pads};
   }},
   sch_Document: {waitForAllDocsConsistent: () => ({ok: true}), save: unexpectedWrite},
-  sch_PrimitiveComponent: {getAll: () => staleFootprint ? spec.components.map(part => ({
+  sch_PrimitiveComponent: {getAll: () => populated ? spec.components.map(part => ({
     getState_ComponentType: () => "part", getState_PrimitiveId: () => part.ref,
     getState_Designator: () => part.ref,
   })) : []},
-  sch_PrimitiveWire: {getAll: () => staleFootprint ? wires.map(wire => ({
+  sch_PrimitiveWire: {getAll: () => populated ? wires.map(wire => ({
     getState_PrimitiveId: () => wire.id, getState_Net: () => wire.net, getState_Line: () => wire.line,
   })) : []},
   sch_Netlist: {getNetlist: () => JSON.stringify({
     projectId: target.project,
-    components: staleFootprint ? Object.fromEntries(spec.components.map(part => [part.ref, {
+    components: populated ? Object.fromEntries(spec.components.map(part => [part.ref, {
       props: props(part),
       pinInfoMap: Object.fromEntries(Object.entries(part.pins).map(([number, pin]) => [number, {number, ...pin}])),
     }])) : {},
@@ -140,13 +140,19 @@ const eda = {
     if (active === pcb.uuid && pcbWithExtraPart) {
       return doc + '\n{"type":"COMPONENT","id":"outside"}||{}|';
     }
-    if (!staleFootprint) return doc;
+    if (!populated) return doc;
     const components = spec.components.map(part => record("COMPONENT", part.ref));
     const lines = wires.flatMap(wire => [record("WIRE", wire.id), record("LINE", wire.id + "-line", {lineGroup: wire.id})]);
-    return [doc, ...components, ...(active === pcb.uuid ? [] : lines)].join("\n");
+    const links = spec.components.flatMap(part => Object.entries(part.pins).map(([number, pin]) =>
+      record("PAD_NET", JSON.stringify(["PAD_NET", part.ref, number, number]), {padNet: pin.net})));
+    return [doc, ...components, ...(active === pcb.uuid ? links : lines)].join("\n");
   }},
   pcb_PrimitiveComponent: {
-    getAll: () => pcbWithExtraPart ? [{getState_Designator: () => "X1"}] : staleFootprint
+    getAllPinsByPrimitiveId: ref => Object.entries(partFrom("ref", ref).pins).map(([number, pin]) => ({
+      getState_PrimitiveId: () => ref + number, getState_PadNumber: () => number,
+      getState_ParentComponentPrimitiveId: () => ref, getState_Net: () => pin.net,
+    })),
+    getAll: () => pcbWithExtraPart ? [{getState_Designator: () => "X1"}] : populated
       ? spec.components.map(part => ({
         getState_Designator: () => part.ref, getState_PrimitiveId: () => part.ref,
         getState_UniqueId: () => part.ref, getState_SupplierId: () => part.lcsc,
@@ -157,7 +163,7 @@ const eda = {
         }),
       })) : [],
   },
-  pcb_Net: {getAllNetsName: () => [], getNetlist: () => {
+  pcb_Net: {getAllNetsName: () => populated ? ["VCC", "LED_A", "GND"] : [], getNetlist: () => {
     const data = JSON.parse(eda.sch_Netlist.getNetlist());
     if (scenario === "model_lost") delete data.components.J1.props["3D Model"];
     return JSON.stringify(data);
@@ -270,3 +276,21 @@ def test_exact_device_includes_official_properties_and_model():
         "title": "0402",
         "transform": "39,19,0,0,0,0,0,0,0",
     }
+
+
+@pytest.mark.skipif(NODE is None, reason="Bridge unit tests require Node.js")
+def test_circuit_preserves_an_explicit_override_and_identifies_missing_source_data():
+    result = subprocess.run(
+        [NODE, "-e", RUNNER, str(BRIDGE), str(FIXTURE), "override"],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    response = json.loads(result.stdout)
+    assert response["attempted"] == 0
+    assert response["output"]["status"] == "already_matched", response
+    observed = response["output"]["observed"]
+    assert "Supplier" in observed["schematic"]["components"][0]["missing_source"]
+    for side in ("schematic", "pcb"):
+        assert observed[side]["components"][0]["properties"]["Value"] == "22nF"

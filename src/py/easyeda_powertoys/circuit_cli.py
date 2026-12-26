@@ -22,7 +22,7 @@ def register(commands: argparse._SubParsersAction) -> None:
     library = commands.add_parser("lib", help="look up a native library part")
     lib_commands = library.add_subparsers(dest="action", required=True)
     inspect = lib_commands.add_parser(
-        "inspect", help="read symbol pins and footprint pads by LCSC ID"
+        "inspect", help="read device properties, 3D binding, pins and pads by LCSC ID"
     )
     inspect.add_argument("--session", required=True)
     inspect.add_argument("--lcsc", required=True)

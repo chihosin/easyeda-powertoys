@@ -25,3 +25,13 @@ def test_validates_expected_connection_table_before_opening_project(tmp_path):
     value["components"][2]["pins"]["1"]["net"] = "A_SINGLETON"
     with pytest.raises(EasyEDAError, match="A_SINGLETON"):
         build_circuit(None, tmp_path / "missing.eprj3", target={}, spec=value)
+
+
+@pytest.mark.parametrize(
+    "override", [{"Device": "new"}, {"Value": ""}, {"3D Model": None}]
+)
+def test_invalid_property_overrides_fail_before_a_session_opens(override):
+    value = json.loads(FIXTURE.read_text())
+    value["components"][0]["property_overrides"] = override
+    with pytest.raises(EasyEDAError, match="property overrides"):
+        build_circuit(None, "absent", target={}, spec=value)
