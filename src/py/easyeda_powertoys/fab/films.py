@@ -191,7 +191,26 @@ def write_gerber(view, layer: Layer, *, x2=True, origin=(0, 0), updated_ms=None)
                 out.append("%TD*%")
     out.extend(["%LPD*%", "G75*", "G01*"])
 
-    def draw(path, region=False):
+    def draw(item, path, region=False):
+        try:
+            draw_contour(path, region)
+        except ValueError as error:
+            x, y, u, v = bounds([path])
+            detail = f"{layer.key} {item.source}"
+            if item.pin:
+                detail += f" pin {item.pin}"
+            detail += (
+                f" at board XY ({(x + u) / 2:.9g}, {-(y + v) / 2:.9g}) mm,"
+                f" bounds {u - x:.7g} x {v - y:.7g} mm"
+            )
+            if item.kind == "opening":
+                detail += (
+                    " after expansion. Check the pad expansion against the 1 nm"
+                    " film grid and compare with the native mask"
+                )
+            raise ValueError(f"{error} on {detail}") from error
+
+    def draw_contour(path, region):
         x, y = point(path[0])
         out.append(f"X{x}Y{y}D02*")
         count = 0
@@ -235,14 +254,14 @@ def write_gerber(view, layer: Layer, *, x2=True, origin=(0, 0), updated_ms=None)
                 if index == 1:
                     out.append("%LPC*%")
                 out.append("G36*")
-                draw(path, True)
+                draw(item, path, True)
                 out.append("G37*")
             if len(item.paths) > 1:
                 out.append("%LPD*%")
         if item.width:
             out.append(f"D{tools[n(item.width)]}*")
             for path in item.paths:
-                draw(path)
+                draw(item, path)
         if x2 and (copper or component or item.fill):
             out.append("%TD*%")
     return "\n".join([*out, "M02*", ""])
