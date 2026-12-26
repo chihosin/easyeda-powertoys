@@ -24,6 +24,7 @@ from easyeda_powertoys.native import (
 )
 from easyeda_powertoys.quality import (
     courtyard_clearance,
+    pad_notches,
     pair_geometry,
     rail_profile,
     routing_profile,
@@ -99,6 +100,11 @@ def parse(argv):
         type=int,
         help="Limit acute same-net angle pairs, including branches and crossings",
     )
+    parser.add_argument(
+        "--maximum-pad-notches",
+        type=int,
+        help="Limit exposed acute pad-to-track notches after drilling and pours",
+    )
     parser.add_argument("--minimum-courtyard-mm", type=float)
     parser.add_argument(
         "--courtyard-layer",
@@ -141,10 +147,9 @@ def _validate(args):
         raise ValueError("expected a reference net name")
     if args.maximum_pair_mm is not None and not args.pair:
         raise ValueError("Supply --pair for the maximum length")
-    if args.maximum_acute is not None and (
-        type(args.maximum_acute) is not int or args.maximum_acute < 0
-    ):
-        raise ValueError("Expected a non-negative acute corner count")
+    for limit in (args.maximum_acute, args.maximum_pad_notches):
+        if limit is not None and (type(limit) is not int or limit < 0):
+            raise ValueError("Expected a non-negative integer routing count")
     if (args.courtyard_layer is None) != (args.minimum_courtyard_mm is None) or (
         args.courtyard_layer is not None
         and (type(args.courtyard_layer) is not int or args.courtyard_layer <= 0)
@@ -270,6 +275,12 @@ def measure(board, args, *, design=None):
             failed.append("routing.acute")
     elif args.maximum_acute is not None:
         missing.append("routing.acute")
+    result["pad_notches"] = pad_notches(board)
+    if args.maximum_pad_notches is not None:
+        if not board.traces:
+            missing.append("routing.pad_notches")
+        elif len(result["pad_notches"]["exposed"]) > args.maximum_pad_notches:
+            failed.append("routing.pad_notches")
     if args.minimum_courtyard_mm is not None:
         try:
             if design is None:
@@ -437,6 +448,7 @@ def inspect_bundle(args):
                     "pair_geometry",
                     "maximum_pair_mm",
                     "maximum_acute",
+                    "maximum_pad_notches",
                     "courtyard_layer",
                     "minimum_courtyard_mm",
                 )
@@ -480,6 +492,8 @@ def inspect_bundle(args):
         metrics = measure(board, args, design=design)
         if args.maximum_acute is None and metrics.get("acute"):
             result["warnings"].append("routing.acute")
+        if args.maximum_pad_notches is None and metrics["pad_notches"]["exposed"]:
+            result["warnings"].append("routing.pad_notches")
         for key in ("failed", "missing"):
             result[key].extend(metrics.pop(key))
         result.update(metrics)
@@ -560,6 +574,7 @@ def inspect_design(
     pair_geometry=None,
     maximum_pair_mm=None,
     maximum_acute=None,
+    maximum_pad_notches=None,
     minimum_courtyard_mm=None,
     courtyard_layer=None,
     minimum_rail_mm2=(),
@@ -574,8 +589,8 @@ def inspect_design(
     Pass a variant JSON path in addition to explicit DNP and mechanical lists.
     Supply four REF.PIN strings in positive start/end, negative start/end order.
     Optional pair_geometry is (width_mm, gap_mm, band_mm, minimum_fraction).
-    Optional limits cover the longer path, acute angles including branches, closed
-    same-side courtyards and (net, layer, mm²) drilled rail fill minima.
+    Optional limits cover the longer path, acute centerline angles, exposed
+    pad-to-track notches, same-side courtyards and drilled rail fill minima.
     Layer IDs map each signal layer to a different reference layer.
     The application-check/1 report includes failures and missing evidence.
     No result grants production approval.
@@ -600,6 +615,7 @@ def inspect_design(
         pair_geometry=pair_geometry,
         maximum_pair_mm=maximum_pair_mm,
         maximum_acute=maximum_acute,
+        maximum_pad_notches=maximum_pad_notches,
         minimum_courtyard_mm=minimum_courtyard_mm,
         courtyard_layer=courtyard_layer,
         minimum_rail_mm2=list(minimum_rail_mm2),

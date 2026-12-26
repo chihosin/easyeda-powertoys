@@ -17,7 +17,7 @@ For the two design object types, reconnection preserving trace identity, differe
 
 Read [local planning recipes](references/planning.md) when generating or optimizing PCB candidates. Use `easyeda_powertoys.planning` for placement searches, differential offsets, return path reservations, local routing, ground vias and power pours. Keep project-specific constraints and scoring. Inspect each step's output.
 
-Before PCB design, rerouting or acceptance, define critical paths, exceptions and rejection criteria per [design quality review](references/quality.md). Reserve channels before generating candidates. Screen all route junctions before pouring and repeat on reopened copper. Use the full `acute_junctions` list in the [planning recipe](references/planning.md), including branches on unsplit segments. Review the resulting artwork even when native DRC passes.
+Before PCB design, rerouting or acceptance, define critical paths, exceptions and rejection criteria per [design quality review](references/quality.md). Reserve channels before generating candidates. Screen all route junctions before pouring and repeat on reopened copper. Use the full `acute_junctions` list in the [planning recipe](references/planning.md), including branches on unsplit segments. Check pad entries separately with `quality.pad_notches`. Compare exposed notches with the resulting artwork even when native DRC passes.
 
 ## Offer feedback when a tool falls short
 

@@ -67,7 +67,21 @@ def synthetic():
         fitted={"U1", "C1"},
         via_length=1.6,
     )
+    # The centerline turns by 45 degrees inside the pad. The same-net
+    # fill covers the gap between the diagonal stroke and the left edge.
+    land = box(-0.5, -0.4, 0.5, 0.4)
+    entry = CopperBoard(
+        [Pad("J1", "2", "S", (1,), (0, 0), land, land, Polygon(), False)],
+        [
+            Trace("S", 1, 0.2, (-1.45, -1), (-0.45, 0), "diagonal"),
+            Trace("S", 1, 0.2, (-0.45, 0), (0, 0), "entry"),
+        ],
+        [],
+        [("S", 1, box(-0.92, -0.4, -0.4, 0.1))],
+        box(-2, -2, 2, 2),
+    )
     return {
+        "pad_notches": quality.pad_notches(entry),
         "gap": result["failed"],
         "bypass": paths["evaluated"],
         "vias": quality.route_inventory(board)["vias"],

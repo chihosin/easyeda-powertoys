@@ -76,7 +76,11 @@ def _primitives(board, layers):
         yield Feature(
             "track", t.primitive_id or f"track:{i}", t.net, (t.layer,), stroke(t)
         )
-    for i, v in enumerate(board.vias):
+    yield from _via_features(board.vias, layers)
+
+
+def _via_features(vias, layers):
+    for i, v in enumerate(vias):
         name = v.primitive_id or f"via:{i}"
         yield Feature(
             "via",

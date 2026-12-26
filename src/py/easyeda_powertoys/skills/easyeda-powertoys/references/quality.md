@@ -28,6 +28,8 @@ Check deviations from defaults and native registration with `PCB.rules(net=..., 
 
 Use `quality.rail_profile(board, net)` for the whole net and `quality.route_profile(board, start, end)` for specified endpoints. Both accept agreed `minimum_width_mm`. Preserve unresolved findings when paths cross intermediate pads or planes. Use `quality.decoupling(board, load, capacitor, ground, reference=net)` for the load pin and both capacitor terminals. Supply all three as reference and pin number pairs. Check `quality.routing_profile(board.traces, shorter_than=limit)["acute_junctions"]` for every ray pair below 90° on the same net and layer. The legacy `acute` field covers only two-way bends. Look up the reported `primitive_ids` and `xy` in the layer view. Review pad entries and overlapping runs against the actual copper. Prefer a perpendicular takeoff or a fork with angles of 90°, 135° and 135°. Check clearances and the power path again after any edit. Use only reopened copper board objects for final review.
 
+Check `quality.pad_notches(CopperBoard.plan_geometry(design))["preview"]` for acute gaps where a track meets a pad. A bend inside a land can pass every centerline check. Try extending the perpendicular entry beyond the pad edge, then recheck clearance and reference coverage. After rebuilding pours and reopening, compare `quality.pad_notches(board)["exposed"]` with `report["films"]["layers"][side]["pad_notches"]` from `inspection.inspect_design`. A same-net pour can hide a gap. Thermal relief can leave it open. Inspect the reported layer, pad, position and track IDs.
+
 ## Validate one trace and via combination before the first batch
 
 Obtain native `ruleSet` with `native.examine` on a separate baseline copy. Call `electrical.route_sizes(rule_set, net)` for each net class. Use the returned mm limits to check trace width, outer diameter and **drill diameter**. Validate a representative combination before generating the board. Check every object with `route_checks.plan_size_conflicts(design, rule_set)` and `design.via_keepouts()` before saving. Treat unresolved regions or selectors as blockers. Never borrow drill sizes from another board.
@@ -56,6 +58,7 @@ Record thresholds and sources before generating branches per the [local planning
 | --- | --- |
 | `--maximum-pair-mm L` | Use with `--pair` and `--tolerance-mm`. Compare the longer complete path. Check coupled intervals separately with `--pair-geometry`. |
 | `--maximum-acute N` | Limit all same-net, same-layer acute angle pairs, including branches, crossings and unsplit trunks. Use 0 for a design that excludes acute junctions. Without a limit, findings raise a warning. |
+| `--maximum-pad-notches N` | Limit exposed pad-to-track notches independently. Omit for a warning or use 0 to fail on any exposed notch. |
 | `--courtyard-layer ID --minimum-courtyard-mm D` | Clearance between closed same-side courtyards on the specified footprint layer. Missing contours mean incomplete evidence. Contact or overlap fails. |
 | `--minimum-rail-mm2 NET LAYER AREA` | Repeatable. Check union area of poured copper after hole subtraction independently per net and layer. Layers cannot compensate for each other. |
 

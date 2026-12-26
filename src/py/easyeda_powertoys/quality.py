@@ -7,11 +7,13 @@ from math import dist, isfinite
 from shapely import union_all
 
 from ._assembly_geometry import body_clearance, mounting_clearance, pad_connections
+from ._notches import artwork_pad_notches, pad_notches
 from ._routes import bypass_paths, emc_review, route_inventory
 from .geometry import parallel_sections, track_details
 from .measurements import _require_physical, path_details
 
 __all__ = [
+    "artwork_pad_notches",
     "body_clearance",
     "bypass_paths",
     "compare_candidates",
@@ -20,6 +22,7 @@ __all__ = [
     "emc_review",
     "mounting_clearance",
     "pad_connections",
+    "pad_notches",
     "pair_geometry",
     "placement_group",
     "rail_profile",

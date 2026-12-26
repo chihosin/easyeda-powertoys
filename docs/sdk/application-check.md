@@ -24,6 +24,7 @@ python -IB -m easyeda_powertoys.inspection "$MANIFEST" "$CHECK" "$FILMS" \
 |---|---|
 | `native` | Checks receipt digest, PCB, sheets, schematic and board pin groups, DRC and per-sheet ERC. `erc` retains warnings. |
 | `copper` | Recomputes shorts, disconnections, dangling ends, islands, point contacts and conductors inside drills from bound native copper. `minimum` gives spacing in mm, layer, objects and closest points. Only `--minimum-gap-mm` enables minimum spacing enforcement. |
+| `pad_notches` | Compare pad and trace outlines in `preview` with `exposed` copper after vias and fills. Any exposed notch triggers a single `routing.pad_notches` warning by default. Compare with the independent Gerber findings in `films.layers[side].pad_notches`. |
 | `films` | `delivery.review` checks project and file digests, assembly tables, drills and layer copper coverage. Missing or extra copper, omitted primitives, silk over mask openings and missing or shared stencil apertures fail. Missing supplier codes produce separate warnings. |
 | `pair` | Supply four `REF.PIN` values in positive start, positive end, negative start, negative end order. Compare estimated length difference including pad links and layer changes. Missing explicit routes prevent a verdict. |
 | `reference` | Checks reference copper under every trace of each specified net. Map each routing layer to a native layer ID with `--reference-layer SIGNAL_LAYER:REFERENCE_LAYER`. Gaps under the full trace width fail. `missing_length` gives uncovered centerline length in mm and `missing_area` gives uncovered area in mm². |
@@ -93,6 +94,27 @@ Each finding identifies the net, layer, location in mm, degree, angle, trace ind
 
 When both nets resolve to the same differential rule, `PCB.rules(net=..., peer=...)` gives `comparison.width_deviations` and parallel-segment `delta_from_default_mm`. These outer-layer deviations from defaults include branches and distant parallels. Unregistered pairs receive no DRC verdict on that basis. Unresolved defaults stay null. Geometry reports cannot establish impedance, voltage drop, temperature rise or production approval.
 
+## Check acute notches where traces meet pads
+
+A 135° bend inside a rectangular pad can leave a 45° gap along its edge. Check both the route and the copper outline on each layer. Use a candidate `design` for planning and a `board` bound to the reopened native check for acceptance.
+
+```python
+from easyeda_powertoys import quality
+from easyeda_powertoys.copper import CopperBoard
+
+preview = quality.pad_notches(CopperBoard.plan_geometry(design))
+print(preview["preview"])  # A plan has exposed=None.
+final = quality.pad_notches(board, angle_tolerance_deg=0.01, match_tolerance_mm=1e-6)
+for hit in final["exposed"]:
+    print(hit["ref"], hit["pin"], hit["xy"], hit["angle"], hit["primitive_ids"])
+```
+
+The preview combines pad lands and full-width tracks with round caps on each named net. Both passes respect board cutouts and pad drills. The exposed pass adds via lands, via drills and actual fill contours. A thermal clearance can leave the notch exposed inside the pour boundary. Try extending the perpendicular entry past the pad edge, then recheck clearances and reference coverage.
+
+Each hit includes the layer, net, footprint reference, pin, local pad ID, position in board mm, empty angle in degrees, adjacent outline segment lengths (`pad_edge_mm`, `track_edge_mm`) and trace IDs. Curved edges use local tangents when the source chords resolve an arc. The position and lengths still describe polygon vertices and chords. Routed arcs use the SDK's segmented tracks.
+
+For a registered, polarity-resolved Gerber copper image in board mm, use `quality.artwork_pad_notches(board, layer, image, match_tolerance_mm=0.0015)`. The film supplies the pre-drill outline. The design supplies the pad and track identities. Unassigned nets and ambiguous edge matches are skipped. Treat film findings as an independent cross-check. Both functions exclude angles within `angle_tolerance_deg` of 0° or 90°. Matching distances and angular slack control numerical comparisons only.
+
 ## Verify custom glyphs and bottom-side reading direction
 
 Install `design,films,typeface`. Use any of the nine saved anchors, including `LEFT_BOTTOM`. Unsupported text fails review. Check `film_conflicts.silk.unsupported` for the object ID, side and reason. Other layer measurements remain in `films.layers`. For anchored board-level STRING records sharing a static monospaced TrueType font, add `--artwork --silk-font "$TTF" --minimum-silk-iou 0.85` together. The Python parameter is `artwork=True, silk_font=path, minimum_silk_iou=0.85`. Set a minimum intersection-over-union ratio for string outlines. The example checks geometry and gives no fabrication guarantee.
@@ -130,7 +152,8 @@ The CLI and `inspection.inspect_design` share optional parameters. Combine them 
 | --- | --- | --- |
 | `--maximum-pair-mm L` | `maximum_pair_mm=L` | `pair.length` checks `pair.longer_mm` including layer changes and pad connections. Requires four endpoints and a skew limit |
 | `--maximum-acute N` | `maximum_acute=N` | `routing.acute` limits the number of same-net, same-layer angle pairs below 90° at bends, branches and crossings |
+| `--maximum-pad-notches N` | `maximum_pad_notches=N` | `routing.pad_notches` fails above N exposed pad-to-track gaps below 90°. Use 0 to reject any. Preview and Gerber findings remain advisory. |
 | `--courtyard-layer ID --minimum-courtyard-mm D` | `courtyard_layer=ID, minimum_courtyard_mm=D` | `courtyard.spacing` checks closest same-side courtyards and all conflicts. Require one closed POLY per footprint. Contact counts as conflict |
 | `--minimum-rail-mm2 NET LAYER AREA` | `minimum_rail_mm2=[(net, layer, area)]` | `rail.NET.LAYER` checks actual fill union in mm² on the specified net and layer after subtracting drills. Existing net and layer without fill count as zero |
 
-Omitting these options preserves previous output. Unknown nets or layers, unresolved routes and missing courtyards enter `missing`. Explicit nets and reference layers are still required to check return paths. See [local planning](../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/planning.md) for the full workflow.
+Without a routing limit, findings remain warnings. Unknown nets or layers, unresolved routes and missing courtyards enter `missing`. Explicit nets and reference layers are still required to check return paths. See [local planning](../../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/planning.md) for the full workflow.

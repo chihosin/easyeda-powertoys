@@ -21,7 +21,7 @@ Supply an example board with relevant routing removed. Below, A and B belong to 
 ```python
 from easyeda_powertoys import planning as plan
 from easyeda_powertoys.copper import CopperBoard
-from easyeda_powertoys.quality import routing_profile
+from easyeda_powertoys.quality import pad_notches, routing_profile
 
 def compare(source):
     choices = plan.pose_grid(source, "E", dx=[0, 0.5], dy=[0], angles=[0, 90])
@@ -47,8 +47,10 @@ def compare(source):
         via=plan.ViaSpec(0.5, 0.25), width=0.2, clearance=0.1, edge=0.15,
         step=0.1, steps=12, reserved=keep,
     )
-    traces = CopperBoard.plan_geometry(stitch.design).traces
-    if hits := routing_profile(traces, shorter_than=0)["acute_junctions"]:
+    geometry = CopperBoard.plan_geometry(stitch.design)
+    for hit in pad_notches(geometry)["preview"]:
+        print("Review pad entry before pouring", hit)
+    if hits := routing_profile(geometry.traces, shorter_than=0)["acute_junctions"]:
         raise ValueError(f"Review acute junctions before pouring: {hits}")
     return plan.power_pour(
         stitch.design, "G", 1, [(1.2, ["E.1", "F.1"])],

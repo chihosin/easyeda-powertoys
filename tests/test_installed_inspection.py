@@ -151,6 +151,7 @@ def test_design_limits_have_cli_and_api_parity(tmp_path):
 
     options = {
         "maximum_acute": 0,
+        "maximum_pad_notches": 1,
         "minimum_courtyard_mm": 0.15,
         "courtyard_layer": 76,
         "minimum_rail_mm2": [("V", 2, 4.0)],
@@ -162,6 +163,8 @@ def test_design_limits_have_cli_and_api_parity(tmp_path):
             "f",
             "--maximum-acute",
             "0",
+            "--maximum-pad-notches",
+            "1",
             "--minimum-courtyard-mm",
             ".15",
             "--courtyard-layer",
@@ -180,6 +183,8 @@ def test_design_limits_have_cli_and_api_parity(tmp_path):
     for limits in [
         {"maximum_acute": True},
         {"maximum_acute": -1},
+        {"maximum_pad_notches": True},
+        {"maximum_pad_notches": -1},
         {"maximum_pair_mm": 4.0},
         {"minimum_courtyard_mm": 0.1},
         {"courtyard_layer": 0, "minimum_courtyard_mm": 0.1},
@@ -205,6 +210,9 @@ def test_installed_inspection_recipe():
     report = json.loads(run.stdout)
     assert len(report["gap"]) == 1 and abs(report["gap"][0]["actual"] - 0.05) < 1e-8
     assert report["bypass"][0]["first"][0]["length_mm"] == 3
+    (notch,) = report["pad_notches"]["preview"]
+    assert abs(notch["angle"] - 45) < 1e-8
+    assert report["pad_notches"]["exposed"] == []
 
 
 def test_non_strict_review_separates_missing_and_failed_receipt_copper(monkeypatch):

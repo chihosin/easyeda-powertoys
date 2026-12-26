@@ -268,6 +268,7 @@ def _review(project, proof, films, view, dnp, mechanical, *, strict, variant):
     from .geometry import stroke
     from .native import _require_clean_copper
     from .native_films import _DRILL_FILMS, _LAYER_FILMS
+    from .quality import artwork_pad_notches
 
     pcb = project.board().pcb
     d = Design._from_stream(project.streams[pcb.atoms[0].path])
@@ -328,6 +329,7 @@ def _review(project, proof, films, view, dnp, mechanical, *, strict, variant):
             images["silk"].intersection(images["mask"]) if "silk" in images else None
         )
         result["layers"][side] = {
+            "pad_notches": artwork_pad_notches(board, layer, images["copper"]),
             "copper_missing_mm2": expected.difference(metal).area,
             "copper_extra_mm2": images["copper"]
             .difference(expected.buffer(0.003))
