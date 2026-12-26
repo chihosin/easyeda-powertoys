@@ -584,6 +584,11 @@ try {
     stage = "schematic_preflight";
     await selectDocument(project, page);
     let schematic = await readSchematic(target, parts);
+    if (!readOnly && schematic.kind === "blank") {
+        for (const part of parts) {
+            checkProperties(part.ref, "library", part.property_overrides ?? {}, part.library.properties);
+        }
+    }
     stage = "pcb_preflight";
     await selectDocument(project, pcb);
     let board = await readPcb(target, schematic);

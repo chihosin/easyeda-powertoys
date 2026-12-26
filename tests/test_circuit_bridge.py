@@ -48,7 +48,7 @@ const pcbWithExtraPart = scenario === "extra_part";
 const populated = ["stale_footprint", "model_lost", "wrong_value", "override"].includes(scenario);
 const properties = {Manufacturer: "Example", Value: "10nF", "3D Model": "native-model",
   "3D Model Title": "0402", "3D Model Transform": "39,19,0,0,0,0,0,0,0"};
-if (scenario === "override") spec.components[0].property_overrides = {Value: "22nF"};
+if (["override", "blank_override"].includes(scenario)) spec.components[0].property_overrides = {Value: "22nF"};
 const unexpectedWrite = () => {
   attempted++;
   throw new Error("unexpected native write");
@@ -189,6 +189,7 @@ call(eda, {args}).then(output => {
         ("extra_part", "PCB_SCOPE_CONFLICT"),
         ("stale_footprint", "PCB_FOOTPRINT_CONFLICT"),
         ("wrong_value", "PROPERTY_CONFLICT"),
+        ("blank_override", "PROPERTY_CONFLICT"),
         ("model_lost", "PROPERTY_CONFLICT"),
     ],
 )
