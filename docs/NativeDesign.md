@@ -50,6 +50,21 @@ Restart each candidate from the original records. Never share mutable documents 
 
 Inspect `candidate.changes(before, after)` first. Call `candidate.save_candidate(client, manifest, destination, board, expected_digest=project.digest, movable=..., footprint_refs=..., process_ids=...)` with the baseline digest and a new sibling destination. Specify fabrication primitives with `(kind, native_id)`. List all consumers when modifying shared footprints. The function rechecks source constraints, synchronizes matching embedded libraries and validates changed files. The candidate gets a new manifest name. Originals and existing candidates remain intact.
 
+For a board-level `Design` with active pour boundaries, use a fresh directory for native verification. This also handles orphaned POURED records left before you added the first boundary.
+
+```python
+from easyeda_powertoys.candidate import save_candidate
+from easyeda_powertoys.native import verify_refill_bundle
+
+path = save_candidate(
+    client, manifest, destination, board,
+    expected_digest=project.digest, repour=True,
+)
+receipt = verify_refill_bundle(destination, expected_digest=project.digest)
+```
+
+The SDK removes cached fills in the staged copy, runs geometry checks, and asks HALF_OFFLINE Pro to rebuild copper in `project/`. It returns the new manifest only after a separate session verifies the saved result. Review `failure.json` after a failed stage. The default save still rejects stale copper.
+
 Call `native.examine(client, manifest, repour=True)` on the controlled copy. Refill layers containing zones in physical order and save. Close and reread from disk before running these commands independently. Point `MANIFEST` to the candidate manifest and `CLIENT` to Pro. Choose a new file `CHECK` and directory `FILMS` outside the project.
 
 ```sh
