@@ -223,3 +223,35 @@ def test_slot_axes_survive_excellon_and_competing_matches():
         with pytest.raises(ValueError, match="Drill"):
             match_drills([a], hits)
     assert match_drills([a, shift(0.003)], [shift(0.001), shift(-0.003)])["count"] == 2
+
+
+def test_variant_stencil_preserves_window_identity_and_excludes_intentional_gaps():
+    from easyeda_powertoys.delivery import ArtworkConflict, require_clean_layers
+
+    pads = {"R1.1": box(0, 0, 1, 1), "R2.1": box(2, 0, 3, 1), "TP1.1": box(4, 0, 5, 1)}
+    omitted = {"R2.1", "TP1.1"}
+    plain = aperture_map(pads["R1.1"], pads)
+    assert plain["missing"] == ["R2.1", "TP1.1"]
+    good = aperture_map(pads["R1.1"], pads, omitted=omitted)
+    assert good["omitted"] == ["R2.1", "TP1.1"]
+    assert good["missing"] == good["unexpected"] == []
+    assert good["missing_area"] == 0
+    wrong = aperture_map(pads["R2.1"], pads, omitted=omitted)
+    assert wrong["missing"] == ["R1.1"]
+    assert wrong["unexpected"] == ["R2.1"]
+    shared = aperture_map(box(0, 0, 3, 1), pads, omitted=omitted)
+    assert shared["shared"] == [["R1.1", "R2.1"]]
+    assert shared["targets"]["R2.1"]["windows"] == [0]
+    layer = dict(
+        missing_traces=[],
+        missing_pads=[],
+        missing_vias=[],
+        copper_missing_mm2=0,
+        copper_extra_mm2=0,
+        silk_mask_overlap=0,
+    )
+    require_clean_layers({"top": dict(layer, stencil=good)})
+    extra = aperture_map(pads["R1.1"] | pads["TP1.1"], pads, omitted=omitted)
+    with pytest.raises(ArtworkConflict) as conflict:
+        require_clean_layers({"top": dict(layer, stencil=extra)})
+    assert conflict.value.conflicts == {"top": {"stencil_unexpected": ["TP1.1"]}}
