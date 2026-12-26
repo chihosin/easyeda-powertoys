@@ -40,6 +40,8 @@ python examples/layout_rules.py "$DONOR" --export "$PROFILE"
 python examples/layout_rules.py "$MANIFEST" --profile "$PROFILE"
 ```
 
+Run `python examples/layout_rules.py "$MANIFEST"` for a read-only preview. Pro can report each all-layer rule in mm or mil. For a 5 mil minimum, 10 mil default and 6 mil clearance, check `current.track_min_mil`, `current.track_mil` and `current.track_clearance_mil` for 5, 10 and 6.
+
 Review the proposed dimensions in mil, stackup, exceptions and [confirmation checklist](../src/py/easyeda_powertoys/skills/easyeda-powertoys/references/layout-rules.md) with the user. After approval, supply the preview's `review_id` as REVIEW_ID. Choose an unused directory with an existing parent.
 
 ```sh

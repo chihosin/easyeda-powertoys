@@ -254,7 +254,7 @@ def test_pro_diameters_are_not_source_radii():
 def test_unresolved_sizes_cannot_approve_a_candidate():
     from easyeda_powertoys.electrical import route_sizes
 
-    for key, value in (("unit", "mil"), ("isSetDefault", False), ("form", {})):
+    for key, value in (("unit", "inch"), ("isSetDefault", False), ("form", {})):
         rules = route_rules()
         rules["configuration"]["config"]["Physics"]["Via Size"]["default"][key] = value
         with pytest.raises(ValueError):

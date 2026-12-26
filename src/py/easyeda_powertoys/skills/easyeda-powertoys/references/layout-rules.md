@@ -64,7 +64,8 @@ Pass `reserved` to [placement planning](planning.md). Resolve affected nets, via
 
 ## Scope of the profile
 
-- The JSON object contains the fields of `LayoutRules`. All lengths use mil. Via values are diameters. `DIRECT` gives a solid connection and `DIVERGENCE` selects thermal relief. Gap and spoke values remain stored when direct connection is active.
+- Pro can report each all-layer rule in mm or mil. `review_layout_rules` returns all profile lengths in mil. The electrical checks return lengths in mm. Use each value as returned and flag unknown units for review.
+- The JSON object contains the fields of `LayoutRules`. Via values are diameters. `DIRECT` gives a solid connection and `DIVERGENCE` selects thermal relief. Gap and spoke values remain stored when direct connection is active.
 - Track clearance covers track against track, SMD pad, through-hole pad and via. Pour clearance covers copper/plane zone against those objects and other zones. Thermal relief applies to same-net pads separately.
 - Import targets an unrouted project. It retains the target's maxima, layer stack, remaining spacing cells, individual pad settings, plane rules, thermal angles and net selectors. Review special nets separately. The personal file contains ordinary defaults only.
 - Mixed clearances within a profile field, layer-specific defaults, net classes, regions and pair selectors require separate review. Keep the original values when a profile cannot represent them. A successful import checks rule readback only. Verify manufacturability independently.

@@ -408,6 +408,10 @@ def test_thermal_native_control_units_and_layer_selection():
     )
     with pytest.raises(ValueError):
         thermal_defaults(table, "G", multi=False, pad={"connectMode": "unexpected"})
+    rule["unit"] = "inch"
+    with pytest.raises(ValueError):
+        thermal_defaults(table, "G", multi=False)
+    rule["unit"] = "mil"
     rule["form"]["singleLayerPadModel"]["data"]["2"] = model
     with pytest.raises(ValueError):
         thermal_defaults(table, "G", multi=False)
