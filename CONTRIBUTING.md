@@ -49,6 +49,14 @@ bash tools/qualify.sh
 cargo test --locked --release -j 1 -p easyeda-powertoys-core --features copper
 ```
 
+Linux CI runs on pull requests and pushes to main. Use **Run workflow** on
+the branch for a check before opening a PR. Locally the default is serial.
+Set `CARGO_BUILD_JOBS=4` to use the Linux runner's build limit and overlap
+Rust checks with Python wheel tests. Both must pass before product comparisons.
+Qualification and packaging use the same path remapping so Cargo can reuse
+the tested CLI. Linux caches only C++ compiler output for the static GEOS
+tests. The CLI and Python packages are built from the checked-out sources.
+
 Append one or more real project manifest paths to the first command for read-only cross-language regression checks. The default suite uses bundled cases. Cover each new feature with a positive case and a verifiable rejection. Check installed command exit codes, stdout, stderr, artifacts, repeat runs and files left after failure. Verify UI changes on copies with the [native checklist](tests/desktop/DELIVERY_ACCEPTANCE.md) and the actual host. Mocks alone are insufficient.
 
 For targeted tests, activate the environment in the [README](README.md). Run the commands separately to avoid name collisions between package test directories.

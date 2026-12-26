@@ -1,7 +1,7 @@
 name: EasyEDA PowerToys
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -12,6 +12,12 @@ permissions:
 jobs:
   qualify:
     runs-on: ubuntu-latest
+    # Supersede stale main and PR checks. Keep dispatches and Release calls independent.
+    concurrency:
+      group: qualify-${{ github.workflow }}-${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch')) && github.ref || github.run_id }}
+      cancel-in-progress: true
+    env:
+      CARGO_BUILD_JOBS: '4'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,12 +31,32 @@ jobs:
           node-version: '26'
           package-manager-cache: false
       - run: rustup component add clippy rustfmt
-      - name: Install the Gmsh OpenGL runtime
-        run: sudo apt-get update && sudo apt-get install -y libglu1-mesa libgl1 libxcursor1 libxft2 libxinerama1 libgomp1
+      - name: Install the Gmsh runtime and GEOS compiler cache
+        id: compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ccache libglu1-mesa libgl1 libxcursor1 libxft2 libxinerama1 libgomp1
+          echo "version=$(g++ -dumpfullversion)" >> "$GITHUB_OUTPUT"
       - name: Verify distributions and synthetic fixtures
         id: checks
         run: bash tools/qualify.sh
-      - run: cargo test --locked --release -j 1 --features copper -p easyeda-powertoys-core
+      # Cache only the C++ objects for the test-only static GEOS dependency.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/geos-ccache
+          key: geos-v1-${{ runner.os }}-${{ runner.arch }}-gcc${{ steps.compiler.outputs.version }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            geos-v1-${{ runner.os }}-${{ runner.arch }}-gcc${{ steps.compiler.outputs.version }}-
+      - name: Test copper with static GEOS
+        env:
+          CCACHE_DIR: ${{ runner.temp }}/geos-ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+          CCACHE_COMPILERCHECK: content
+        run: |
+          source tools/native-flags.sh
+          ccache --zero-stats
+          cargo test --locked --release --features copper -p easyeda-powertoys-core
+          ccache --show-stats
       - name: Package the verified archives and native executable
         env:
           QUALIFIED: ${{ steps.checks.outputs.qualified }}

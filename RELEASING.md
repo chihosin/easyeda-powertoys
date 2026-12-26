@@ -1,13 +1,15 @@
 # Releasing EasyEDA PowerToys
 
-The [CI workflow](.github/workflows/easyeda-powertoys.yml) runs on branch
-pushes, pull requests and manual requests. CI and Release use Linux x86_64
+The [CI workflow](.github/workflows/easyeda-powertoys.yml) runs on pushes to
+main, pull requests and manual requests. New commits supersede older checks
+on the same PR or main. Manual and tag runs have independent job groups.
+CI and Release use Linux x86_64
 only. The runner uploads the Linux CLI archive with notices and four Python
 distributions, each with one wheel and one source archive. Every upload
 includes checksums. The [macOS build](#optional-macos-build) runs separately.
 
 The [Release workflow](.github/workflows/release.yml) runs the same CI checks
-and collects their artifacts. **Run workflow** in
+and collects their artifacts by default. **Run workflow** in
 [Actions](https://github.com/chihosin/easyeda-powertoys/actions/workflows/release.yml)
 is a rehearsal, including when a tag is selected. It stops after verifying
 and retaining the candidate in Actions. A new matching version tag on
@@ -109,7 +111,12 @@ the diff of every script used by the tag before authorizing a release.
 3. Run the local checks below. For a candidate, validate the proposed name
    with `python3 -IB tools/release.py check --tag "$TAG"`, setting `TAG` to the
    selected version including its leading `v`. This only compares strings against source metadata.
-4. After review and integration, run **Release** manually on main. Check
+4. After review and integration, run **Release** manually on main. To avoid
+   repeating qualification, set `ci_run` to the numeric run ID of a successful
+   **EasyEDA PowerToys** push to main at the same commit. Preflight rejects
+   other workflows, PRs and different commits. Assembly still verifies the
+   file lists and checksums and runs both installation tests. Leave the field
+   blank for a full rebuild or if the artifacts expired. Check
    Linux qualification, the installation log and the downloaded
    `release-assets` checksums. Review the four package descriptions,
    version pins, release notes and [independent acceptance records](#review-independent-acceptance-records).

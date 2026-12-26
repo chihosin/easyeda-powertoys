@@ -7,7 +7,7 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/easyeda-qualification.XXXXXXXX")"
 work="$(cd "$work" && pwd)"
 echo "Qualification results in $work"
 unset PYTHONPATH
-export PYTHONDONTWRITEBYTECODE=1 CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1
+export PYTHONDONTWRITEBYTECODE=1 CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-1}" RUST_TEST_THREADS=1
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/target}"
 uv lock --check --python 3.12
 uv export --locked --python 3.12 --all-packages --all-extras --no-emit-workspace \
@@ -20,17 +20,35 @@ uv run --no-project --python 3.12 python -IB -m unittest discover -s tools -p 't
     npm ci --ignore-scripts --no-audit --no-fund
     npm run check:contracts
 )
+check_native() (
+    source tools/native-flags.sh
+    cargo fmt --all -- --check
+    cargo clippy --locked --workspace --all-targets -- -D warnings
+    cargo test --locked --release --workspace
+    cargo build --locked --release --workspace --examples
+    cargo build --locked --release --bin easyeda-cruncher-cli
+)
+
+# The wheel tests do not use the native CLI. Join before the parity checks.
+native_pid=
+if [[ "$CARGO_BUILD_JOBS" != 1 ]]; then
+    check_native > "$work/native.log" 2>&1 &
+    native_pid=$!
+    trap 'wait "$native_pid" || true; cat "$work/native.log"' EXIT
+fi
 bash tests/wheel.sh "$work/sdk"
 bash packages/easyeda_cruncher/tests/wheel.sh "$root" "$work/workflow"
 py="$work/workflow/env/bin/python"
 uv pip install --python "$py" -r contracts/requirements.txt gerbonara==1.6.3
 uv pip check --python "$py"
 "$py" -IB -m pytest -c /dev/null -p no:cacheprovider -q contracts/test_index.py
-cargo fmt --all -- --check
-cargo clippy --locked --workspace --all-targets -- -D warnings
-cargo test --locked --release --workspace
-cargo build --locked --release --workspace --examples
-cargo build --locked --release --bin easyeda-cruncher-cli
+if [[ -n "${native_pid:-}" ]]; then
+    wait "$native_pid"
+    trap - EXIT
+    cat "$work/native.log"
+else
+    check_native
+fi
 export ECR_NATIVE="$CARGO_TARGET_DIR/release/easyeda-cruncher-cli"
 "$py" -IB -m pytest -c /dev/null -p no:cacheprovider -q packages/easyeda_cruncher/tests/product_parity.py
 "$py" -IB tests/native_parity.py "$ECR_NATIVE" "$@"
