@@ -21,6 +21,7 @@ from .electrical import (
 )
 from .eprj3 import Project, decode
 from .native import examine, parse_documents
+from .stackup import COPPER, Stackup, _layers
 from .transaction import publish_copy
 
 
@@ -87,7 +88,87 @@ def _uniform(distances, peers):
     return values.pop()
 
 
-def _defaults(rules):
+def _check_copper_rows(name, rows, required, declared):
+    # A lone 1 is Pro's all-layer setting. Repeated rows can also include
+    # disabled copper layers, which must agree with the enabled layers.
+    if rows.keys() != {"1"}:
+        missing = sorted(required - rows.keys())
+        unknown = sorted(str(n) for n in rows.keys() - declared)
+        if missing or unknown:
+            raise ValueError(
+                f"{name}: missing layers {missing}, unknown layers {unknown}"
+            )
+
+    required_fields = (
+        {"trackConnectMode"}
+        if name == "trackConnectModel"
+        else {"connectMode", "lineClearance", "lineWidth"}
+    )
+    base = rows["1"]
+    for key in sorted(rows, key=int):
+        row = rows[key]
+        if not isinstance(row, dict) or not row:
+            raise ValueError(f"{name} layer {key}: missing fields")
+        if absent := sorted(required_fields - row.keys()):
+            raise ValueError(f"{name} layer {key}: missing {', '.join(absent)}")
+        if "layerId" in row and (
+            type(row["layerId"]) is not int or row["layerId"] != int(key)
+        ):
+            raise ValueError(f"{name} layer {key}: inconsistent layerId")
+        fields = (base.keys() | row.keys()) - {"layerId"}
+        changed = sorted(
+            k
+            for k in fields
+            if k not in base
+            or k not in row
+            or base[k] != row[k]
+            or isinstance(base[k], bool) != isinstance(row[k], bool)
+        )
+        if changed:
+            raise ValueError(
+                f"{name} layers 1 and {key} differ in {', '.join(changed)}"
+            )
+
+
+def _preview_copper(lookup, report):
+    """Check the selected default on a private lookup used only for preview."""
+    zone = resolve_rule(lookup, "Plane", "Copper Zone", "default")
+    form = zone["definition"]["form"]
+    groups = ["singleLayerPadModel", "multiLayerPadModel"]
+    if "trackConnectModel" in form:
+        groups.append("trackConnectModel")
+    for name in groups:
+        group = form.get(name)
+        if (
+            not isinstance(group, dict)
+            or type(group.get("status")) is not int
+            or group["status"] != 1
+        ):
+            raise ValueError(f"{name}: expected active status 1")
+        if not isinstance(group.get("data"), dict) or not group["data"]:
+            raise ValueError(f"{name}: missing layer data")
+    active = set()
+    declared = set()
+    if any(form[name]["data"].keys() != {"1"} for name in groups):
+        doc = parse_documents(report["source"])[report["pcb"]]
+        stack = Stackup.read(doc, report["stackup"])
+        declared = {
+            str(n)
+            for n, row in _layers(doc, "LAYER").items()
+            if row["layerType"] in COPPER
+        }
+        active = set(map(str, stack.layers))
+    assignments = {}
+    for name in groups:
+        rows = form[name]["data"]
+        required = {"1", "2"} if name == "singleLayerPadModel" else active
+        _check_copper_rows(name, rows, required, declared)
+        assignments[name] = sorted(map(int, rows))
+        form[name]["data"] = {"1": rows["1"]}
+    return assignments if active else {}
+
+
+def _defaults(rules, *, preview=None):
     """Resolve the default slot in isolation, even on a board with no nets."""
     if rules["region"] or any(rules["net_by_net"].values()):
         raise ValueError("Review region and net-pair rules separately")
@@ -109,6 +190,10 @@ def _defaults(rules):
     lookup = dict(rules, net=[{"type": "net", "name": "default"}])
     sizes = route_sizes(lookup, "default")
     spaces = spacing_table(lookup, "default")
+    assignments = {}
+    if preview is not None:
+        lookup = deepcopy(lookup)
+        assignments = _preview_copper(lookup, preview)
     pours = pour_rules(lookup, "default")
     zone = resolve_rule(lookup, "Plane", "Copper Zone", "default")
     pads = zone["definition"]["form"]
@@ -154,11 +239,13 @@ def _defaults(rules):
         },
         "net_overrides": {n: v for n, v in overrides.items() if v},
     }
+    if assignments:
+        context["copper_rule_layers"] = assignments
     return profile, context
 
 
-def _review(project, report, profile):
-    current, context = _defaults(report["ruleSet"])
+def _review(project, report, profile, *, preview=False):
+    current, context = _defaults(report["ruleSet"], preview=report if preview else None)
     target = current if profile is None else profile
     maxima = context["limits_mil"]
     if (
@@ -307,7 +394,7 @@ def review_layout_rules(
         report = _inspect(client, snapshot)
         if Project.read(project.manifest).files != project.files:
             raise ValueError("Source changed during rule inspection")
-        review = _review(project, report, profile)
+        review = _review(project, report, profile, preview=profile is None)
         if profile is None:
             return review
         if destination is not None and approved != review["review_id"]:

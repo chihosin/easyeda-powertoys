@@ -374,3 +374,144 @@ def test_export_allowed_but_reject_routed_target_before_confirmation(seed):
     assert review_layout_rules(None, routed)["current"] == asdict(BASE)
     with pytest.raises(ValueError, match="unrouted target"):
         review_layout_rules(None, routed, TARGET)
+
+
+def layered_report(unit="mil", *, inner=False):
+    """Two outer layers and two declared signal layers, optionally enabled."""
+    r = _report()
+    rules = r["ruleSet"] = _settings(BASE, unit)
+    pads = rules["configuration"]["config"]["Plane"]["Copper Zone"]["zone"]["form"]
+    for name in ("single", "multi"):
+        data = pads[name + "LayerPadModel"]["data"]
+        data["1"]["lineAngle"] = 90
+        for key in ["2"] if name == "single" else ["2", "15", "16"]:
+            data[key] = data["1"].copy()
+    pads["trackConnectModel"] = {
+        "status": 1,
+        "data": {key: {"trackConnectMode": 0} for key in ("1", "2", "15", "16")},
+    }
+    doc = _source()
+    r["stackup"] = {"unit": "mil", "layers": []}
+    for n, kind in [
+        (1, "TOP"),
+        (361, "SUBSTRATE"),
+        (15, "SIGNAL"),
+        (362, "SUBSTRATE"),
+        (16, "SIGNAL"),
+        (363, "SUBSTRATE"),
+        (2, "BOTTOM"),
+    ]:
+        enabled = inner or n in (1, 2, 361)
+        doc.append(
+            (
+                {"type": "LAYER", "id": compact(["LAYER", n])},
+                {"layerType": kind, "use": enabled},
+            )
+        )
+        if enabled:
+            r["stackup"]["layers"].append(
+                {
+                    "layerId": n,
+                    "layerType": kind,
+                    "thickness": 1,
+                    "zIndex": len(r["stackup"]["layers"]),
+                }
+            )
+    r["source"] = encode_documents({"p": doc})
+    return r, pads
+
+
+@pytest.mark.parametrize("unit", ["mil", "mm", "mixed"])
+@pytest.mark.parametrize("inner", [False, True])
+def test_preview_equivalent_copper_rows_preserves_layers_and_units(seed, unit, inner):
+    project, reports = seed
+    r, pads = layered_report("mm" if unit == "mm" else "mil", inner=inner)
+    if unit == "mixed":
+        r["ruleSet"]["configuration"]["config"]["Physics"] = _settings(BASE)[
+            "configuration"
+        ]["config"]["Physics"]
+    original = deepcopy(r)
+    reports.append(r)
+    review = review_layout_rules(None, project)
+    assert review["current"] == asdict(BASE) and not review["changes"]
+    assert review["copper_rule_layers"] == {
+        name: sorted(map(int, group["data"])) for name, group in pads.items()
+    }
+    assert original == r and Project.read(project.manifest).files == project.files
+    reports.append(r)
+    with pytest.raises(ValueError, match="Layer-specific"):
+        review_layout_rules(None, project, TARGET)
+
+
+@pytest.mark.parametrize(
+    "case,match",
+    [
+        ("gap", "multiLayerPadModel.*2.*lineClearance"),
+        ("angle", "singleLayerPadModel.*2.*lineAngle"),
+        ("extra", "multiLayerPadModel.*16.*extra"),
+        ("track", "trackConnectModel.*15.*trackConnectMode"),
+        ("missing", "multiLayerPadModel.*16"),
+        ("bottom", "singleLayerPadModel.*2"),
+        ("unknown", "multiLayerPadModel.*99"),
+        ("inactive", "singleLayerPadModel.*status"),
+        ("track_scope", "trackConnectModel.*status"),
+        ("ambiguous", "multiLayerPadModel.*layerId"),
+        ("mixed_type", "multiLayerPadModel.*2.*connectMode"),
+        ("invalid_base", "multiLayerPadModel.*1.*missing"),
+        ("missing_field", "multiLayerPadModel.*1.*lineClearance"),
+        ("missing_track_mode", "trackConnectModel.*1.*trackConnectMode"),
+    ],
+)
+def test_ambiguous_copper_defaults_name_the_group_and_affected_layers(
+    seed, case, match
+):
+    project, reports = seed
+    report, groups = layered_report(inner=True)
+    smd = groups["singleLayerPadModel"]
+    pth = groups["multiLayerPadModel"]["data"]
+    track = groups["trackConnectModel"]
+    if case == "gap":
+        pth["2"]["lineClearance"] += 1
+    if case == "angle":
+        smd["data"]["2"]["lineAngle"] = 45
+    if case == "extra":
+        pth["16"]["extra"] = 0
+    if case == "track":
+        track["data"]["15"]["trackConnectMode"] = 1
+    if case == "missing":
+        del pth["16"]
+    if case == "bottom":
+        smd["data"]["15"] = smd["data"].pop("2")
+    if case == "unknown":
+        pth["99"] = pth["1"].copy()
+    if case == "inactive":
+        smd["status"] = False
+    if case == "track_scope":
+        track["status"] = 0
+    if case == "ambiguous":
+        pth["2"]["layerId"] = 1
+    if case == "mixed_type":
+        pth["2"]["connectMode"] = True
+    if case == "invalid_base":
+        del pth["1"]
+        pth["1"] = None
+    if case == "missing_field":
+        for row in pth.values():
+            del row["lineClearance"]
+    if case == "missing_track_mode":
+        track["data"] = {"1": {"other": 0}}
+    reports.append(report)
+    with pytest.raises(ValueError, match=match):
+        review_layout_rules(None, project)
+
+
+def test_single_copper_row_must_match_its_layer_key(seed):
+    project, reports = seed
+    report = _report()
+    pads = report["ruleSet"]["configuration"]["config"]["Plane"]["Copper Zone"]["zone"][
+        "form"
+    ]
+    pads["singleLayerPadModel"]["data"]["1"]["layerId"] = 2
+    reports.append(report)
+    with pytest.raises(ValueError, match="singleLayerPadModel.*1.*layerId"):
+        review_layout_rules(None, project)

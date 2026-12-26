@@ -21,13 +21,14 @@ def main():
     args = parser.parse_args()
     project = Project.read(args.manifest)
     profile = LayoutRules(**decode(args.profile.read_bytes())) if args.profile else None
-    review = review_layout_rules(
-        Client(args.client),
-        project,
-        profile,
-        destination=args.out,
-        approved=args.approve,
-    )
+    with Client(args.client).task() as client:
+        review = review_layout_rules(
+            client,
+            project,
+            profile,
+            destination=args.out,
+            approved=args.approve,
+        )
     if args.export:
         if args.export.resolve().is_relative_to(project.manifest.parent.resolve()):
             parser.error("Store profiles outside the project")
