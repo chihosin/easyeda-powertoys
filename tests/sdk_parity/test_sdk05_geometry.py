@@ -160,7 +160,7 @@ def test_pro_41128_measured_roundrect(width, height, radius, diameter):
     assert film_spec(spec)["radius"] == pytest.approx(diameter / 2)
     pad = PlacedPad("U1", "p", "", row(defaultPad=spec, hole=None), Pose(), (1, 2), {})
     area = (width * height - (4 - math.pi) * (diameter / 2) ** 2) * MIL**2
-    assert pad.land(1).area == pytest.approx(area, rel=0.0002)
+    assert pad.land(1).area == pytest.approx(area, abs=0.001 * (diameter * MIL) ** 2)
     assert pad.path_bounds() == pytest.approx(pad.land(1).bounds)
     assert pad.film_land(1).equals(pad.land(1))
     assert pad.film_opening_on(2).equals(pad.opening_on(2))

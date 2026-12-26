@@ -13,6 +13,8 @@ Install `easyeda-powertoys[design,films]` with Python 3.12. Supply `pathlib.Path
 
 ## 1. Query connections
 
+Read `pad.land(layer)` for copper before drilling and `pad.opening_on(layer)` for the mask. A Pro `RECT` pad stores the corner diameter as a percentage of the short side. Keep `pad.native_radius` unchanged. For a rotated PCB `R` path, use the top-left anchor and a corner radius in mil.
+
 `endpoints(d, name)` returns a list. Record logical membership, traces assigned to board nets and verified conductive paths separately. Measure paths with measure in section 4. Inspect actual pad lists per terminal to avoid overwriting by number.
 
 ```python

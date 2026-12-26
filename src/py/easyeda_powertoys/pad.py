@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any, List, Optional, Tuple
 
 from .easyeda_design import SourceLocation
 from .eprj3 import Atom
-from .fab.paths import MIL, PlacedPad, Pose, expansion_mil
+from .fab.paths import MIL, PlacedPad, Pose, expansion_mil, pad_corner_ratio
 from .pcb_graphics import BoundingBox, FillType
 from .pcb_objects import NetRef
 
@@ -385,14 +385,10 @@ def _shape(pad: Pad, spec: dict, pose: Pose) -> None:
     if min(pad.size_x, pad.size_y) <= 0:
         raise ValueError(f"Invalid pad size at {pad.source}")
     if kind == "RECT":
-        radius = spec.get("radius") or 0
-        if radius:
-            if radius < 0:
-                raise ValueError(f"Invalid corner radius at {pad.source}")
+        if ratio := pad_corner_ratio(spec):
             pad.shape = PadShape.ROUNDRECT
-            pad.native_radius = radius
-            if 2 * radius <= min(spec["width"], spec["height"]):
-                pad.roundrect_rratio = radius / min(spec["width"], spec["height"])
+            pad.native_radius = spec["radius"]
+            pad.roundrect_rratio = ratio
         else:
             pad.shape = PadShape.RECT
     elif kind in ("ROUND", "ELLIPSE"):

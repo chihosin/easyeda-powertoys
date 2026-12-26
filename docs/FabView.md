@@ -31,6 +31,8 @@ Document Y points down. Rendering subtracts the canvas origin once and rounds to
 
 In a PCB path `["R", x, y, width, height, angle, radius]`, the top-left corner stays at `(x, y)` during rotation. Positive angles run counterclockwise in native coordinates. The path radius uses mil. This also applies to rectangles inside footprint graphics.
 
+For a rectangular **pad**, Pro expresses the corner diameter as a percentage of the shorter side. A 24 × 12 mil pad with `radius=15` has a corner diameter of 1.8 mil and a radius of 0.9 mil. The SDK retains 15 in `pad.native_radius` and sets `pad.roundrect_rratio` to 0.075. Pro 4.1.128 Gerbers confirm this interpretation. Check the exported artwork when qualifying other versions.
+
 | Key | Contents |
 |---|---|
 | `TOP`, `BOTTOM`, `INNER_N` | Pre-drill copper. N is the native layer ID. SVG subtracts holes and slots by default |

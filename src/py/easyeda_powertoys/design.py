@@ -12,6 +12,7 @@ from shapely import LineString, Point, Polygon, box
 from shapely.affinity import rotate, scale, translate
 
 from .eprj3 import Documents
+from .fab.paths import pad_corner_ratio
 from .layout import _native_path
 from .stackup import Stackup, _layers, copper_ids, through_span
 
@@ -105,8 +106,13 @@ def shape(spec):
     x, y = spec["width"] * MIL / 2, spec["height"] * MIL / 2
     if min(x, y) <= 0:
         raise ValueError("Invalid pad size")
-    if kind == "RECT" and not spec.get("radius"):
-        return box(-x, -y, x, y)
+    if kind == "RECT":
+        r = pad_corner_ratio(spec) * 2 * min(x, y)
+        if not r:
+            return box(-x, -y, x, y)
+        if r < min(x, y):
+            return box(-x + r, -y + r, x - r, y - r).buffer(r, quad_segs=48)
+        kind = "OVAL"
     if kind == "ELLIPSE" or (kind == "ROUND" and x == y):
         return scale(Point(0, 0).buffer(1, quad_segs=48), x, y)
     if kind == "OVAL":
@@ -143,18 +149,6 @@ class Pad:
         if layer not in self.layers:
             raise ValueError("Pad not on this layer")
         return dict(self.layer_shapes).get(layer, self.copper)
-
-
-def _land_shape(spec):
-    if spec["padType"] == "RECT" and spec.get("radius"):
-        w, h = spec["width"] * MIL / 2, spec["height"] * MIL / 2
-        r = spec["radius"] * MIL
-        if not 0 < r <= min(w, h):
-            raise ValueError("Invalid corner radius")
-        if r == min(w, h):
-            return shape({**spec, "padType": "OVAL"})
-        return box(-w + r, -h + r, w - r, h - r).buffer(r, quad_segs=48)
-    return shape(spec)
 
 
 def _world_transform(pose):
@@ -200,7 +194,7 @@ def physical_pad(ref, local_id, net, r, pose, layers, rules):
     world = _world_transform(pose)
 
     def placed(spec):
-        g = _land_shape(spec)
+        g = shape(spec)
         if spec["padType"] != "POLYGON":
             g = translate(rotate(g, -r["padAngle"], origin=(0, 0)), dx, dy)
         elif r["padAngle"]:
