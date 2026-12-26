@@ -45,7 +45,10 @@ if (scenario === "pin_crossing") {
 let active;
 let attempted = 0;
 const pcbWithExtraPart = scenario === "extra_part";
-const staleFootprint = scenario === "stale_footprint";
+const staleFootprint = ["stale_footprint", "model_lost", "wrong_value", "override"].includes(scenario);
+const properties = {Manufacturer: "Example", Value: "10nF", "3D Model": "native-model",
+  "3D Model Title": "0402", "3D Model Transform": "39,19,0,0,0,0,0,0,0"};
+if (scenario === "override") spec.components[0].property_overrides = {Value: "22nF"};
 const unexpectedWrite = () => {
   attempted++;
   throw new Error("unexpected native write");
@@ -57,6 +60,7 @@ const types = {
 };
 function props(part) {
   return {
+    ...properties, Value: ["wrong_value", "override"].includes(scenario) && part.ref === "J1" ? "22nF" : "10nF",
     Designator: part.ref, "Supplier Part": part.lcsc, DeviceName: part.ref,
     "Convert to PCB": "yes", Device: types[part.ref].local, Symbol: types[part.ref].symbol,
     Footprint: types[part.ref].footprint, FootprintName: part.ref + " foo",
@@ -85,7 +89,7 @@ const eda = {
     if (scenario === "missing" && part.ref === "D1") return [];
     return [{uuid: part.device, name: part.ref, libraryUuid: "native",
       symbol: {uuid: part.symbol, libraryUuid: "native"},
-      footprint: {uuid: part.footprint, libraryUuid: "native"}, otherProperty: {"Supplier Part": lcsc}}];
+      footprint: {uuid: part.footprint, libraryUuid: "native"}, otherProperty: {...properties, "Supplier Part": lcsc}}];
   }},
   lib_Symbol: {getGeometry: (uuid, library) => {
     const part = library === "project"
@@ -148,15 +152,21 @@ const eda = {
         getState_UniqueId: () => part.ref, getState_SupplierId: () => part.lcsc,
         getState_Component: () => ({uuid: types[part.ref].local, libraryUuid: target.project}),
         getState_Footprint: () => ({
-          uuid: part.ref === "J1" ? "stale-j1" : types[part.ref].footprint,
+          uuid: scenario === "stale_footprint" && part.ref === "J1" ? "stale-j1" : types[part.ref].footprint,
           name: part.ref + " foo", libraryUuid: target.project,
         }),
       })) : [],
   },
-  pcb_Net: {getAllNetsName: () => []},
+  pcb_Net: {getAllNetsName: () => [], getNetlist: () => {
+    const data = JSON.parse(eda.sch_Netlist.getNetlist());
+    if (scenario === "model_lost") delete data.components.J1.props["3D Model"];
+    return JSON.stringify(data);
+  }},
   pcb_Document: {importChanges: unexpectedWrite},
 };
-call(eda, {args: {operation: "build", target, spec}}).then(output => {
+const args = scenario === "inspect" ? {operation: "library", lcsc: spec.components[0].lcsc}
+  : {operation: "build", target, spec};
+call(eda, {args}).then(output => {
   console.log(JSON.stringify({output, attempted}));
 });
 """
@@ -172,6 +182,8 @@ call(eda, {args: {operation: "build", target, spec}}).then(output => {
         ("pin_crossing", "WIRE_GEOMETRY_CONFLICT"),
         ("extra_part", "PCB_SCOPE_CONFLICT"),
         ("stale_footprint", "PCB_FOOTPRINT_CONFLICT"),
+        ("wrong_value", "PROPERTY_CONFLICT"),
+        ("model_lost", "PROPERTY_CONFLICT"),
     ],
 )
 def test_preflight_stops_before_any_native_write(scenario, error):
@@ -239,3 +251,22 @@ call(eda,{args:{project:"new",operation:"initialise",autoBoard:scenario!=="legac
         assert result["poll"] >= 2
         assert result["value"]["status"] == "created"
         assert result["value"]["target"]["pcb"] == "pcb"
+
+
+@pytest.mark.skipif(NODE is None, reason="Bridge unit tests require Node.js")
+def test_exact_device_includes_official_properties_and_model():
+    result = subprocess.run(
+        [NODE, "-e", RUNNER, str(BRIDGE), str(FIXTURE), "inspect"],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    (item,) = json.loads(result.stdout)["output"]["matches"]
+    assert item["properties"]["Manufacturer"] == "Example"
+    assert item["properties"]["Value"] == "10nF"
+    assert item["model_3d"] == {
+        "uuid": "native-model",
+        "title": "0402",
+        "transform": "39,19,0,0,0,0,0,0,0",
+    }
