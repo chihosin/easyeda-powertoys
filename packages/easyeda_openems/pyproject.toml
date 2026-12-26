@@ -1,6 +1,6 @@
 [project]
 name = "easyeda-openems"
-version = "0.1.1"
+version = "0.1.2"
 description = "Prepare EasyEDA Pro copper for openEMS and inspect electromagnetic simulations offline"
 requires-python = ">=3.11,<3.15"
 license = "MIT"

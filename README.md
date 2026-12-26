@@ -6,7 +6,7 @@
 
 ## Install
 
-The [v0.5.1 installer](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.1) sets up Python 3.12, the SDK, Cruncher, KiTherm and the openEMS adapter under `~/.local` for your user account. If you installed v0.5.0 with the script, run `easyeda-powertoys upgrade`.
+The [v0.5.2 installer](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.2) sets up Python 3.12, the SDK, Cruncher, KiTherm and the openEMS adapter under `~/.local` for your user account. If you used the installer for an earlier version, run `easyeda-powertoys upgrade`.
 
 **Linux and macOS**
 
@@ -37,7 +37,7 @@ Download one example script and run it with the Python runtime you just installe
 
 ```sh
 OUT="$(mktemp -d)"
-curl -fsSL https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.1/examples/orbit.py -o "$OUT/orbit.py"
+curl -fsSL https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.2/examples/orbit.py -o "$OUT/orbit.py"
 easyeda-powertoys python "$OUT/orbit.py" "$OUT/orbit"
 echo "$OUT/orbit"
 ```
@@ -47,7 +47,7 @@ echo "$OUT/orbit"
 ```powershell
 $OUT = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $OUT | Out-Null
-Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.1/examples/orbit.py -OutFile "$OUT\orbit.py"
+Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.2/examples/orbit.py -OutFile "$OUT\orbit.py"
 easyeda-powertoys python "$OUT\orbit.py" "$OUT\orbit"
 Write-Output "$OUT\orbit"
 ```

@@ -21,7 +21,7 @@ Choose a starting point.
 
 ## Managed installation
 
-Choose [Linux or macOS](#linux-and-macos) or [Windows x64](#windows-x64). If you already installed v0.5.0 with the script, run `easyeda-powertoys upgrade` and restart your agent session.
+Choose [Linux or macOS](#linux-and-macos) or [Windows x64](#windows-x64). If you used the installer for an earlier version, run `easyeda-powertoys upgrade` and restart your agent session.
 
 Both installers run as a regular user. They verify a pinned uv archive, download a private Python 3.12 runtime and check all four wheels and the dependency constraints against the release's `SHA256SUMS`. The suite includes the MIT SDK, Cruncher and openEMS adapter plus [KiTherm under GPL-3.0-or-later](../packages/easyeda_kitherm/NOTICE.md). It includes thermal solver dependencies except on Linux ARM64, where KiTherm supports conversion only. [The Pro client and native openEMS solver](#optional-native-tools) and the [standalone Rust CLI](#standalone-executable) are separate.
 
@@ -29,7 +29,7 @@ After installation, run `easyeda-powertoys status` to check package versions. Ru
 
 ### Linux and macOS
 
-Use a POSIX shell with curl, tar, gzip and either sha256sum or shasum. Run the [latest stable installer](https://github.com/chihosin/easyeda-powertoys/releases/latest) or download and review the [v0.5.1 shell script](https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.1/install.sh) and run `sh install.sh`.
+Use a POSIX shell with curl, tar, gzip and either sha256sum or shasum. Run the [latest stable installer](https://github.com/chihosin/easyeda-powertoys/releases/latest) or download and review the [v0.5.2 shell script](https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.2/install.sh) and run `sh install.sh`.
 
 ```sh
 curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.sh | sh
@@ -43,7 +43,7 @@ On minimal Ubuntu 24.04 x86_64 systems, Gmsh also needs graphics libraries and O
 
 ### Windows x64
 
-Use 64-bit Windows PowerShell 5.1 or PowerShell 7 and a local NTFS user profile. Run the following commands for the latest stable release or download and review the [v0.5.1 PowerShell script](https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.1/install.ps1) and run `.\install.ps1`.
+Use 64-bit Windows PowerShell 5.1 or PowerShell 7 and a local NTFS user profile. Run the following commands for the latest stable release or download and review the [v0.5.2 PowerShell script](https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.2/install.ps1) and run `.\install.ps1`.
 
 ```powershell
 irm https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.ps1 | iex
@@ -70,12 +70,12 @@ Use a regular desktop account. Linux needs `unzip`, the desktop runtime librarie
 
 **openEMS.** The manager reuses a trusted `openems-python` on PATH or builds openEMS 0.37.0 and CSXCAD 0.7.0 in their own environment. To register another existing interpreter, use `easyeda-powertoys install openems --python /absolute/path/to/python`. The probe loads the solver, CSXCAD, NumPy and h5py. The [openEMS adapter](../packages/easyeda_openems/README.md) uses the registered interpreter for `geometry` and `run`. An explicit `--python` overrides it for one command.
 
-To build from source even with a wrapper on PATH, use `easyeda-powertoys install openems --build` on the first run. The build verifies the downloaded source archives and takes several minutes. For the published v0.5.1 installer, install the system prerequisites first.
+To build from source even with a wrapper on PATH, use `easyeda-powertoys install openems --build` on the first run. The build verifies the downloaded source archives and takes several minutes. To install the prerequisites manually, use the following packages.
 
 - On macOS, install the Xcode Command Line Tools and run `brew install cmake boost cgal vtk hdf5`.
 - On Ubuntu 24.04, install `build-essential cmake libboost-all-dev libcgal-dev libvtk9-dev libhdf5-dev libtinyxml-dev`.
 
-**Automatic dependency checks (development build).** Before downloading solver sources, the installer checks the C/C++ toolchain, Make, CMake, Boost, CGAL, VTK and the HDF5 C and HL components. Linux also needs TinyXML. Reusing an existing solver skips the build checks.
+**Automatic dependency checks (v0.5.2 and later).** Before downloading solver sources, the installer checks the C/C++ toolchain, Make, CMake, Boost, CGAL, VTK and the HDF5 C and HL components. Linux also needs TinyXML. Reusing an existing solver skips the build checks.
 
 On macOS, install Homebrew and the Xcode Command Line Tools first. On Debian and Ubuntu, the installer uses APT. Other Linux distributions get diagnostics for manual installation. In a terminal the installer shows the proposed commands and waits for approval. Press Enter to decline. The package manager can install transitive dependencies, upgrade packages and consume several GB. APT refreshes its package lists and may request sudo authentication. Only the APT commands use sudo. System packages remain installed after PowerToys removal.
 
@@ -141,7 +141,7 @@ To remove the managed runtime, cached files, version directories and owned comma
 
 The following manual alternative allows selecting individual packages. Python index uploads are paused.
 
-Choose one version from [GitHub Releases](https://github.com/chihosin/easyeda-powertoys/releases). Its notes include commands with exact filenames. Download the attachments into an empty directory. The [v0.5.1 release](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.1) has 13 files including four wheels, four source distributions, the Linux CLI archive, `install.sh`, `install.ps1`, `constraints.txt` and `SHA256SUMS`. Skip GitHub's automatic source archives. Open Bash there and stop if any checksum fails.
+Choose one version from [GitHub Releases](https://github.com/chihosin/easyeda-powertoys/releases). Its notes include commands with exact filenames. Download the attachments into an empty directory. The [v0.5.2 release](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.2) has 13 files including four wheels, four source distributions, the Linux CLI archive, `install.sh`, `install.ps1`, `constraints.txt` and `SHA256SUMS`. Skip GitHub's automatic source archives. Open Bash there and stop if any checksum fails.
 
 ```sh
 shasum -a 256 -c SHA256SUMS

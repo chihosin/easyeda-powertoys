@@ -6,7 +6,7 @@
 
 ## 一键安装
 
-[最新稳定版 v0.5.1](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.1) 将独立的 Python 3.12 环境、SDK、Cruncher、KiTherm 和 openEMS 适配器安装到用户目录下的 `~/.local`。已通过脚本安装 v0.5.0 的用户可直接运行 `easyeda-powertoys upgrade`。
+[最新稳定版 v0.5.2](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.2) 将独立的 Python 3.12 环境、SDK、Cruncher、KiTherm 和 openEMS 适配器安装到用户目录下的 `~/.local`。已通过脚本安装 v0.5.0 / v0.5.1 的用户可直接运行 `easyeda-powertoys upgrade`。
 
 **Linux 和 macOS**
 
@@ -37,7 +37,7 @@ easyeda-powertoys doctor --install
 
 ```sh
 OUT="$(mktemp -d)"
-curl -fsSL https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.1/examples/orbit.py -o "$OUT/orbit.py"
+curl -fsSL https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.2/examples/orbit.py -o "$OUT/orbit.py"
 easyeda-powertoys python "$OUT/orbit.py" "$OUT/orbit"
 echo "$OUT/orbit"
 ```
@@ -47,7 +47,7 @@ echo "$OUT/orbit"
 ```powershell
 $OUT = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $OUT | Out-Null
-Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.1/examples/orbit.py -OutFile "$OUT\orbit.py"
+Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.2/examples/orbit.py -OutFile "$OUT\orbit.py"
 easyeda-powertoys python "$OUT\orbit.py" "$OUT\orbit"
 Write-Output "$OUT\orbit"
 ```

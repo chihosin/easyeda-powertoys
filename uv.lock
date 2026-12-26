@@ -64,7 +64,7 @@ wheels = [
 
 [[package]]
 name = "easyeda-cruncher"
-version = "0.5.1"
+version = "0.5.2"
 source = { editable = "packages/easyeda_cruncher" }
 dependencies = [
     { name = "easyeda-powertoys", extra = ["solid"] },
@@ -79,7 +79,7 @@ requires-dist = [
 
 [[package]]
 name = "easyeda-kitherm"
-version = "0.1.1"
+version = "0.1.2"
 source = { editable = "packages/easyeda_kitherm" }
 dependencies = [
     { name = "easyeda-powertoys", extra = ["design"] },
@@ -103,7 +103,7 @@ provides-extras = ["solver"]
 
 [[package]]
 name = "easyeda-openems"
-version = "0.1.1"
+version = "0.1.2"
 source = { editable = "packages/easyeda_openems" }
 dependencies = [
     { name = "easyeda-powertoys", extra = ["design"] },

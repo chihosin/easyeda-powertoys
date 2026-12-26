@@ -1,8 +1,18 @@
 # Changelog
 
-## Unreleased
+## [v0.5.2](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.2) — 2026-12-26
 
+Run `easyeda-powertoys upgrade` for a managed installation. Restart your agent
+session to load the updated Skill.
+
+- Export board reviews with rotated rectangle paths, including graphics on the bottom silkscreen and inside footprints. The Python and standalone Rust exporters now apply rotation before footprint placement.
+- Read mil and mm rules in the same project. Interpret a rectangular pad's corner percentage against its shorter side in copper checks and artwork.
+- [Inspect physical PCB features](docs/sdk/pcb-inspection.md), including route coverage, test access, assembly geometry and manufacturing limits. Incomplete or mismatched evidence leaves checks unresolved.
 - Check [openEMS build dependencies](docs/GettingStarted.md#optional-native-tools) before downloading sources, including the HDF5 C and HL components. Preview with `install openems --check-deps`. Install missing packages with approval through Homebrew on macOS or APT on Debian and Ubuntu, then check again before compiling.
+
+The SDK and Cruncher use `0.5.2`. Cruncher requires SDK `>=0.5.2,<0.6` for
+the shared copper checks. KiTherm and the openEMS adapter use `0.1.2` and
+retain SDK `>=0.5.0,<0.6`. The Linux CLI uses `0.5.0-dev.2`.
 
 ## [v0.5.1](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.1) — 2026-12-24
 

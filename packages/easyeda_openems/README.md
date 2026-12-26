@@ -26,7 +26,7 @@ easyeda-openems preflight --case "$OUT/case/case.json" --out "$OUT/grid"
 
 The example uses an ideal 2.2 mm wide strip on a 1 mm dielectric with relative permittivity 3.66. The board is 60 × 20 mm. A 50 Ω wave reference and two measurement planes 30 mm apart let you compare the extracted characteristic impedance and transmission delay against a nominal 50 Ω line.
 
-With the v0.5.1 managed installation, [register or build the solver](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#optional-native-tools) using `easyeda-powertoys install openems`. On Windows, register a separately installed solver with `easyeda-powertoys install openems --python PATH`. You can then omit `--python "$SOLVER_PYTHON"` from the commands below. An explicit interpreter always takes precedence.
+With a managed installation of v0.5.1 or later, [register or build the solver](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#optional-native-tools) using `easyeda-powertoys install openems`. On Windows, register a separately installed solver with `easyeda-powertoys install openems --python PATH`. You can then omit `--python "$SOLVER_PYTHON"` from the commands below. An explicit interpreter always takes precedence.
 
 For v0.5.0 or a manual installation, set `SOLVER_PYTHON` to the absolute path of a trusted Python executable that imports openEMS, CSXCAD and NumPy. Frequency-domain field maps also require h5py. The tested bindings were openEMS 0.37.0 and CSXCAD 0.7.0. Follow the [upstream installation guide](https://docs.openems.de/en/latest/install/index.html). The wheel contains the adapter and its worker. Install the native libraries separately. The worker needs neither the EasyEDA SDK nor Shapely.
 

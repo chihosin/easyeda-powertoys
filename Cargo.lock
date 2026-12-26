@@ -243,7 +243,7 @@ dependencies = [
 
 [[package]]
 name = "easyeda-cruncher-cli"
-version = "0.5.0-dev.1"
+version = "0.5.0-dev.2"
 dependencies = [
  "base64",
  "clap",
@@ -262,7 +262,7 @@ dependencies = [
 
 [[package]]
 name = "easyeda-powertoys-contracts"
-version = "0.5.0-dev.1"
+version = "0.5.0-dev.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -270,7 +270,7 @@ dependencies = [
 
 [[package]]
 name = "easyeda-powertoys-core"
-version = "0.5.0-dev.1"
+version = "0.5.0-dev.2"
 dependencies = [
  "easyeda-powertoys-contracts",
  "geos",
@@ -285,7 +285,7 @@ dependencies = [
 
 [[package]]
 name = "easyeda-powertoys-fab"
-version = "0.5.0-dev.1"
+version = "0.5.0-dev.2"
 dependencies = [
  "easyeda-powertoys-core",
  "easyeda-powertoys-text",
@@ -299,7 +299,7 @@ dependencies = [
 
 [[package]]
 name = "easyeda-powertoys-svg"
-version = "0.5.0-dev.1"
+version = "0.5.0-dev.2"
 dependencies = [
  "base64",
  "easyeda-powertoys-core",
@@ -311,7 +311,7 @@ dependencies = [
 
 [[package]]
 name = "easyeda-powertoys-text"
-version = "0.5.0-dev.1"
+version = "0.5.0-dev.2"
 dependencies = [
  "serde_json",
 ]

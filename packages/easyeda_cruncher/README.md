@@ -10,6 +10,7 @@ The [Simcom A7680C Shield case study](https://github.com/chihosin/easyeda-powert
 
 Use the matching SDK and Cruncher wheels from a single
 [GitHub Release](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#install-from-github-releases) or install from source below.
+Cruncher 0.5.2 requires SDK >=0.5.2,<0.6 for the copper checks in `ecr official`.
 Use a Python 3.12 environment. The SDK films extra
 enables manufacturing film readback. Offline commands work without Rust
 or an open editor.
