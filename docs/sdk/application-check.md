@@ -95,11 +95,11 @@ When both nets resolve to the same differential rule, `PCB.rules(net=..., peer=.
 
 ## Verify custom glyphs and bottom-side reading direction
 
-Install `design,films,typeface`. For centered board-level STRING records sharing a static monospaced TrueType font, add `--artwork --silk-font "$TTF" --minimum-silk-iou 0.85` together. The Python parameter is `artwork=True, silk_font=path, minimum_silk_iou=0.85`. Set a minimum intersection-over-union ratio for string outlines. The example checks geometry and gives no fabrication guarantee.
+Install `design,films,typeface`. Use any of the nine saved anchors, including `LEFT_BOTTOM`. Unsupported text fails review. Check `film_conflicts.silk.unsupported` for the object ID, side and reason. Other layer measurements remain in `films.layers`. For anchored board-level STRING records sharing a static monospaced TrueType font, add `--artwork --silk-font "$TTF" --minimum-silk-iou 0.85` together. The Python parameter is `artwork=True, silk_font=path, minimum_silk_iou=0.85`. Set a minimum intersection-over-union ratio for string outlines. The example checks geometry and gives no fabrication guarantee.
 
 Check font family, weight and each glyph against the specified file. Build expected outlines at saved sizes, positions and angles. For physical bottom viewing rotate about the anchor then reflect X. Clip actual silk Gerber to each target box expanded by 0.02 mm and measure ink-to-target intersection over union. Never shift, rescale, choose the better mirror or substitute local fonts for film data. Nearby ink can lower the score. Include directional marks because symmetric glyphs may hide mirroring. The report retains font SHA-256, object boxes, areas and ratios. Find objects below threshold in `film_conflicts.silk`. Outline, mask, paste, drill, copper and silk opening checks still apply.
 
-Coverage requires upright, positive, centered, single-line board STRING records in one font. Footprint text, attributes, native defaults, mixed fonts and substitutions fall outside this guarantee. Retain failures for font mismatches or missing glyphs. Omitting the font keeps previous behavior. Downstream publication requires explicit opt-in. Verify wording, component association, minimum stroke and post-assembly visibility separately.
+Coverage requires upright, positive, single-line board STRING records in one font. Footprint text, attributes, native defaults, mixed fonts and substitutions fall outside this guarantee. Retain failures for font mismatches or missing glyphs. Omitting the font keeps previous behavior. Downstream publication requires explicit opt-in. Verify wording, component association, minimum stroke and post-assembly visibility separately.
 
 ## Group placement and candidate comparison
 

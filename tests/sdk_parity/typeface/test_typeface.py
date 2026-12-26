@@ -205,3 +205,65 @@ def test_new_silk_uses_an_explicit_face_without_storing_file_paths(face):
     with pytest.raises(ValueError, match="glyph"):
         board.add_silk_text("X", (1, 2), font_path=face)
     assert board.docs == before.docs and board.ticket == before.ticket
+
+
+@pytest.mark.parametrize(
+    "horizontal,dx", [("LEFT", 0), ("CENTER", 300), ("RIGHT", 600)]
+)
+@pytest.mark.parametrize("vertical,dy", [("BOTTOM", 0), ("MIDDLE", 500), ("TOP", 1000)])
+def test_silk_anchor_uses_font_metrics_before_rotation(
+    face, horizontal, dx, vertical, dy
+):
+    from easyeda_powertoys.fab.paths import Pose, bounds
+    from easyeda_powertoys.fab.typeface import silk_paths
+
+    label = {
+        "text": "F",
+        "origin": f"{horizontal}_{vertical}",
+        "fontFamily": "Example Bold",
+        "fontSize": 100,
+    }
+    scale = 2.54 / 1000
+    for layer, sign in ((3, -1), (4, 1)):
+        paths = silk_paths(face, {**label, "layerId": layer}, Pose(7, 11, 90))
+        xs = [7 + sign * scale * (y - dy) for y in (100, 800)]
+        ys = [11 - scale * (x - dx) for x in (50, 550)]
+        assert bounds(paths) == pytest.approx((min(xs), min(ys), max(xs), max(ys)))
+
+
+def test_unsupported_label_does_not_drop_other_text_or_copper(face):
+    from easyeda_powertoys.fab import FabView
+
+    label = {
+        "text": "F",
+        "origin": "LEFT_BOTTOM",
+        "fontFamily": "Example Bold",
+        "fontSize": 50,
+        "layerId": 3,
+        "x": 20,
+        "y": 20,
+        "angle": 0,
+    }
+    records = {
+        ("LAYER", '["LAYER",1]'): {"use": True},
+        ("LAYER", '["LAYER",2]'): {"use": True},
+        ("LAYER", '["LAYER",3]'): {"use": True},
+        ("STRING", "good"): label,
+        ("STRING", "bad"): {**label, "text": "X"},
+        ("LINE", "wire"): {
+            "layerId": 1,
+            "width": 3,
+            "startX": 10,
+            "endX": 20,
+            "startY": 0,
+            "endY": 0,
+        },
+    }
+    view = FabView._build(
+        records, {}, footprint=False, allow_missing_outline=True, silk_font=face
+    )
+    assert [item.source for item in view.layers["TOP_SILK"]] == ["good"]
+    assert [item.source for item in view.layers["TOP"]] == ["wire"]
+    (issue,) = view.silk_issues
+    assert issue["id"] == "bad" and issue["side"] == "top"
+    assert "Missing glyph" in issue["reason"]
