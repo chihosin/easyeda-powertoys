@@ -205,3 +205,27 @@ def test_new_silk_uses_an_explicit_face_without_storing_file_paths(face):
     with pytest.raises(ValueError, match="glyph"):
         board.add_silk_text("X", (1, 2), font_path=face)
     assert board.docs == before.docs and board.ticket == before.ticket
+
+
+@pytest.mark.parametrize(
+    "horizontal,dx", [("LEFT", 0), ("CENTER", 300), ("RIGHT", 600)]
+)
+@pytest.mark.parametrize("vertical,dy", [("BOTTOM", 0), ("MIDDLE", 500), ("TOP", 1000)])
+def test_silk_anchor_uses_font_metrics_before_rotation(
+    face, horizontal, dx, vertical, dy
+):
+    from easyeda_powertoys.fab.paths import Pose, bounds
+    from easyeda_powertoys.fab.typeface import silk_paths
+
+    label = {
+        "text": "F",
+        "origin": f"{horizontal}_{vertical}",
+        "fontFamily": "Example Bold",
+        "fontSize": 100,
+    }
+    scale = 2.54 / 1000
+    for layer, sign in ((3, -1), (4, 1)):
+        paths = silk_paths(face, {**label, "layerId": layer}, Pose(7, 11, 90))
+        xs = [7 + sign * scale * (y - dy) for y in (100, 800)]
+        ys = [11 - scale * (x - dx) for x in (50, 550)]
+        assert bounds(paths) == pytest.approx((min(xs), min(ys), max(xs), max(ys)))
