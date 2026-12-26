@@ -106,6 +106,17 @@ def test_native_rectangle_circle_and_solid_fill():
     assert poly.get_bounds() == BoundingBox(0, -2.54, 2.54, 0)
 
 
+def test_diagonal_rectangle_preserves_all_four_edges():
+    raw = ["R", 500, 200, 60, 30, 45, 0]
+    edges = draw("POLY", path=raw)
+    assert [type(p) for p in edges] == [GrLine] * 4
+    assert edges[0].start == pytest.approx((12.7, -5.08))
+    assert edges[0].end == pytest.approx((13.77763, -6.15763), abs=0.000005)
+    (fill,) = draw("FILL", path=[raw])
+    assert isinstance(fill, GrPoly)
+    assert fill.points == [p.start for p in edges] + [edges[-1].end]
+
+
 def test_non_copper_line_arc_and_mirrored_text():
     coords = {"startX": 100, "startY": 0, "endX": 0, "endY": 100}
     (line,) = draw("LINE", "F.SilkS", **coords)

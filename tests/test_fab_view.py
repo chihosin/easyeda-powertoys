@@ -9,6 +9,32 @@ from easyeda_powertoys.fab.svg import write_svg_board
 from easyeda_powertoys.fab.text import strokes
 
 
+@pytest.mark.parametrize(
+    ("angle", "extent"),
+    [(180, (40, -230, 100, -200)), (90, (100, -260, 130, -200))],
+)
+def test_native_rectangle_rotates_about_top_left(angle, extent):
+    from easyeda_powertoys.design import path_points
+    from easyeda_powertoys.fab.paths import native_path
+    from shapely import Polygon
+
+    raw = ["R", 100, 200, 60, 30, angle, 0]
+    expected = tuple(v * 0.0254 for v in extent)
+    assert bounds([native_path(raw)]) == pytest.approx(expected)
+    assert Polygon(path_points(raw)).bounds == pytest.approx(expected)
+
+
+def test_mirrored_rotated_rectangle_keeps_corner_arcs():
+    from easyeda_powertoys.fab.paths import Pose, native_path
+
+    path = native_path(["R", 1, 2, 6, 3, 90, 1], Pose(0, 0, 90, True), scale=10)
+    assert bounds([path]) == pytest.approx((0.508, -1.016, 2.032, -0.254))
+    assert path[0][:2] == path[-1][:2]
+    assert [p.angle for p in path if p.angle] == [-90] * 4
+    with pytest.raises(ValueError):
+        native_path(["R", 1, 2, 6, 3, float("nan"), 0])
+
+
 def artwork():
     pcb = {("LAYER", f'["LAYER",{i}]'): {"use": True} for i in range(1, 12)}
     pcb["CANVAS", "CANVAS"] = {"originX": 10, "originY": -10}

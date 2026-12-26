@@ -13,7 +13,7 @@ from easyeda_powertoys.library import load_bundle
 from test_cli import run
 
 
-def seed(tmp_path):
+def seed(tmp_path, *, silk=None):
     root = tmp_path / "archive-seed"
     root.mkdir()
     manifest = root / "Seed.eprj3"
@@ -114,6 +114,9 @@ def seed(tmp_path):
             locked=False,
         )
     row("POLY", "edge", layerId=11, path=["R", 0, 100, 200, 200, 0, 0], width=1)
+    if silk:
+        row("LAYER", compact(["LAYER", 4]), layerType="BOT_SILK", use=True)
+        row("POLY", "silk", layerId=4, path=silk, width=1)
     for n, uid in enumerate(("a", "z"), 1):
         row(
             "COMPONENT",
@@ -131,6 +134,20 @@ def seed(tmp_path):
             row("PAD_NET", compact(["PAD_NET", uid, "1", f"p{idx}"]), padNet="")
     (root / "pcb.epcb2").write_text("\n".join(lines))
     return manifest
+
+
+def test_rotated_bottom_silk_review(command, tmp_path):
+    manifest = seed(tmp_path, silk=["R", 100, 200, 60, 30, 180, 0])
+    before = Project.read(manifest).digest
+    dest = tmp_path / "review"
+    run(command, "design", manifest, "-o", dest)
+    files = {
+        p.relative_to(dest).as_posix(): p.read_bytes()
+        for p in dest.rglob("*")
+        if p.is_file()
+    }
+    assert len(verify_design(files)["sheets"]) == 2
+    assert Project.read(manifest).digest == before
 
 
 def test_installed_review_zip(command, tmp_path):
