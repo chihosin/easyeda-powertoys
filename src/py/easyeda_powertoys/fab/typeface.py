@@ -119,17 +119,18 @@ def silk_face(font_path):
 def silk_paths(font_path, row, pose):
     """Readable target at the *physical* face, independent of the stored mirror bit.
 
-    A board STRING with centered alignment and a static monospaced face only.
+    Use the saved board STRING anchor and a static monospaced face.
     Coordinates stay in top-view board space, so the bottom target is reflected
     after rotation around its anchor. Never substitute this target for the native film.
     """
-    if (
-        row["layerId"] not in (3, 4)
-        or row["origin"] != "CENTER_MIDDLE"
-        or row.get("italic")
-        or row.get("reverse")
-    ):
-        raise ValueError("Expected ordinary centered silkscreen")
+    if row["layerId"] not in (3, 4) or row.get("italic") or row.get("reverse"):
+        raise ValueError("Expected upright positive silkscreen")
+    try:
+        horizontal, vertical = row["origin"].split("_")
+        ax = {"LEFT": 0, "CENTER": 0.5, "RIGHT": 1}[horizontal]
+        ay = {"BOTTOM": 0, "MIDDLE": 0.5, "TOP": 1}[vertical]
+    except (AttributeError, KeyError, ValueError) as error:
+        raise ValueError(f"Invalid silk origin {row.get('origin')!r}") from error
     family, bold, full = silk_face(font_path)
     if not (
         (row["fontFamily"] == family and bool(row.get("bold")) == bold)
@@ -151,8 +152,8 @@ def silk_paths(font_path, row, pose):
         paths.append(
             tuple(
                 pose.point(
-                    direction * (x * 10 - cache["width"] / 2),
-                    y * 10 - cache["height"] / 2,
+                    direction * (x * 10 - cache["width"] * ax),
+                    y * 10 - cache["height"] * ay,
                 )
                 for x, y in zip(coords[::2], coords[1::2], strict=True)
             )

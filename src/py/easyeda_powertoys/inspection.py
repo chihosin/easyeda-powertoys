@@ -80,7 +80,7 @@ def parse(argv):
     parser.add_argument(
         "--silk-font",
         type=Path,
-        help="Local monospaced TrueType face for centered board STRINGs",
+        help="Local monospaced TrueType face for anchored board STRINGs",
     )
     parser.add_argument("--minimum-silk-iou", type=float)
     parser.add_argument("--tolerance-mm", type=float)
@@ -523,6 +523,8 @@ def inspect_bundle(args):
     ) as exc:
         if isinstance(exc, ArtworkConflict):
             result["film_conflicts"] = exc.conflicts
+            if exc.review is not None:
+                result["films"] = exc.review
         absent = isinstance(exc, (FileNotFoundError, ImportError, KeyError)) or (
             isinstance(exc, CopperEvidenceError) and exc.code == "MISSING_COPPER"
         )

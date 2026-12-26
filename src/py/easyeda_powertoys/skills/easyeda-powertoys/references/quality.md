@@ -40,7 +40,7 @@ Prefer `design.add_silk_text(label, xy, layer=4, font_path=ttf)` for new custom 
 
 `Design.add_silk_text` and `silkscreen` accept explicit boolean `mirror` for board STRING records. Legacy calls still default native mirror to true for new bottom text. In Pro 4.1.128, tested custom TrueType fonts undergo another flip during bottom export. Combining flips may reverse lettering. Test asymmetric strings at actual angles in a fresh copy. Verify the physical top view and the view after flipping the board over before batch generation. Never reverse existing labels independently or conceal export errors with coordinate transforms.
 
-For centered board strings in one static monospaced font, pass `--artwork --silk-font "$TTF" --minimum-silk-iou "$LIMIT"` with the actual font and agreed glyph threshold. Compare against real Gerber and inspect `film_conflicts.silk` on failure. Check content, position, orientation on both sides and strokes separately. For required fonts, retain verifiable font identity and licensing provenance. Never claim a pass using substitute glyphs.
+Use any of the nine saved anchors, including `LEFT_BOTTOM`. Unsupported text fails review. Check `film_conflicts.silk.unsupported` for the object ID, side and reason. Other layer measurements remain in `films.layers`. For anchored board strings in one static monospaced font, pass `--artwork --silk-font "$TTF" --minimum-silk-iou "$LIMIT"` with the actual font and agreed glyph threshold. Compare against real Gerber and inspect `film_conflicts.silk` on failure. Check content, position, orientation on both sides and strokes separately. For required fonts, retain verifiable font identity and licensing provenance. Never claim a pass using substitute glyphs.
 
 ## Decide whether to keep an iteration
 

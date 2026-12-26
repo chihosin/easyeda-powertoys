@@ -229,3 +229,41 @@ def test_silk_anchor_uses_font_metrics_before_rotation(
         xs = [7 + sign * scale * (y - dy) for y in (100, 800)]
         ys = [11 - scale * (x - dx) for x in (50, 550)]
         assert bounds(paths) == pytest.approx((min(xs), min(ys), max(xs), max(ys)))
+
+
+def test_unsupported_label_does_not_drop_other_text_or_copper(face):
+    from easyeda_powertoys.fab import FabView
+
+    label = {
+        "text": "F",
+        "origin": "LEFT_BOTTOM",
+        "fontFamily": "Example Bold",
+        "fontSize": 50,
+        "layerId": 3,
+        "x": 20,
+        "y": 20,
+        "angle": 0,
+    }
+    records = {
+        ("LAYER", '["LAYER",1]'): {"use": True},
+        ("LAYER", '["LAYER",2]'): {"use": True},
+        ("LAYER", '["LAYER",3]'): {"use": True},
+        ("STRING", "good"): label,
+        ("STRING", "bad"): {**label, "text": "X"},
+        ("LINE", "wire"): {
+            "layerId": 1,
+            "width": 3,
+            "startX": 10,
+            "endX": 20,
+            "startY": 0,
+            "endY": 0,
+        },
+    }
+    view = FabView._build(
+        records, {}, footprint=False, allow_missing_outline=True, silk_font=face
+    )
+    assert [item.source for item in view.layers["TOP_SILK"]] == ["good"]
+    assert [item.source for item in view.layers["TOP"]] == ["wire"]
+    (issue,) = view.silk_issues
+    assert issue["id"] == "bad" and issue["side"] == "top"
+    assert "Missing glyph" in issue["reason"]

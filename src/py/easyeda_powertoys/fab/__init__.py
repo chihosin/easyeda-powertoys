@@ -91,6 +91,7 @@ class FabView:
     layers: dict[str, list[Item]]
     origin: tuple[float, float] = (0, 0)
     diagnostics: list[str] = field(default_factory=list)
+    silk_issues: list[dict] = field(default_factory=list)
 
     @classmethod
     def from_project(
@@ -254,8 +255,18 @@ class FabView:
                         family=row["fontFamily"],
                         pose=font,
                     )
-                except ValueError as error:
-                    view.diagnostics.append(f"{key}: {error}")
+                except (ValueError, KeyError) as error:
+                    if silk_font is not None and n in (3, 4):
+                        view.silk_issues.append(
+                            {
+                                "id": key,
+                                "side": "top" if n == 3 else "bottom",
+                                "text": label,
+                                "reason": str(error),
+                            }
+                        )
+                    else:
+                        view.diagnostics.append(f"{key}: {error}")
                     return
                 if paths:
                     emit(

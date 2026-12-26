@@ -389,7 +389,8 @@ def overlay(before, after):
 class ArtworkConflict(ValueError):
     """Native film conflicts. No manufacturing members were approved."""
 
-    def __init__(self, conflicts):
+    def __init__(self, conflicts, *, review=None):
+        self.review = review
         self.conflicts = conflicts
         super().__init__(
             "Copper, stencil or legend conflict on " + ", ".join(conflicts)
@@ -549,11 +550,15 @@ def checked_artwork(
                         **silk_match(item.paths, ink),
                     }
                 )
-        if not labels:
+        if not labels and not view.silk_issues:
             raise ValueError("No board labels for the supplied font")
         if hashlib.sha256(silk_font.read_bytes()).hexdigest() != font_hash:
             raise ValueError("Silk font changed during review")
-        result["silk"] = {"sha256": font_hash, "labels": labels}
+        result["silk"] = {
+            "sha256": font_hash,
+            "labels": labels,
+            "unsupported": view.silk_issues,
+        }
     specs = {
         spec[0].rsplit(".", 1)[1]: spec
         for side in _LAYER_FILMS.values()
@@ -589,8 +594,10 @@ def checked_artwork(
         ]
         if extras:
             raise ValueError(f"Unexpected films {extras}")
-    if silk_font and any(row["iou"] < minimum_silk_iou for row in labels):
-        raise ArtworkConflict({"silk": result["silk"]})
+    if silk_font and (
+        view.silk_issues or any(row["iou"] < minimum_silk_iou for row in labels)
+    ):
+        raise ArtworkConflict({"silk": result["silk"]}, review=result)
     return result, files
 
 
