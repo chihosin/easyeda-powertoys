@@ -130,15 +130,16 @@ pub fn native_path(raw: &Value, pose: Pose, scale: f64) -> Result<Path> {
         );
     }
     if raw[0] == "R" {
-        if get(5)? != 0. {
-            return Err(Invalid("Rotated native rectangle".into()));
-        }
-        let (w, h) = (get(3)?, get(4)?);
+        let (w, h, angle) = (get(3)?, get(4)?, get(5)?);
+        let (s, c) = angle.to_radians().sin_cos();
         return aperture(
-            pose.world((get(1)? + w / 2.) * scale, (get(2)? - h / 2.) * scale),
+            pose.world(
+                (get(1)? + (w * c + h * s) / 2.) * scale,
+                (get(2)? + (w * s - h * c) / 2.) * scale,
+            ),
             w * MIL * scale,
             h * MIL * scale,
-            pose.angle_deg,
+            pose.angle(angle),
             "RECT",
             get(6)? * MIL * scale,
         );
@@ -219,6 +220,16 @@ pub fn profile(mut paths: Vec<Path>) -> Result<Vec<Path>> {
 #[cfg(test)]
 mod drawing_tests {
     use super::*;
+    #[test]
+    fn rotated_bottom_silk_uses_the_top_left_anchor() {
+        let raw = serde_json::json!(["R", 100, 200, 60, 30, 180, 0]);
+        let path = native_path(&raw, Pose::new(0., 0., 0., 1).unwrap(), 1.).unwrap();
+        let expected = [40., -230., 100., -200.];
+        for (actual, mil) in bounds([&path]).unwrap().into_iter().zip(expected) {
+            assert!((actual - mil * MIL).abs() < 1e-9);
+        }
+    }
+
     #[test]
     fn centers_and_lower_arc_extrema() {
         let horizontal = vec![Vertex::new([0., 3.], 0.), Vertex::new([2., 3.], 0.)];

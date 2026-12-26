@@ -238,7 +238,7 @@ def test_arcs_polygons_and_pour_holes():
     with pytest.raises(ValueError):
         poured_shapes(data)
     with pytest.raises(ValueError):
-        shape({"padType": "RECT", "radius": 0.2, "width": 10, "height": 10})
+        shape({"padType": "RECT", "radius": 101, "width": 10, "height": 10})
 
 
 def test_path_across_layers_and_audit(design):

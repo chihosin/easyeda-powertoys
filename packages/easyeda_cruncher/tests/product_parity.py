@@ -168,6 +168,30 @@ def test_shared_assembly_template(command, native, tmp_path, manifest):
     )
 
 
+def test_roundrect_pad_corner_diameter(command, native, tmp_path, fab_board):
+    from math import pi
+
+    from easyeda_powertoys.artwork import gerber_geometry
+    from gerbonara import GerberFile
+
+    pcb = fab_board.parent / "a.epcb2"
+    rows = pcb.read_text().splitlines()
+    head, raw = rows[-1][:-1].split("||")
+    pad = json.loads(raw)
+    pad["defaultPad"] = {"padType": "RECT", "width": 24, "height": 12, "radius": 15}
+    pad["hole"].update(width=4, height=4)
+    rows[-1] = head + "||" + json.dumps(pad) + "|"
+    pcb.write_text("\n".join(rows) + "\n")
+    for exe in (command, native):
+        target = tmp_path / exe.name
+        run(exe, "fab", "--path", fab_board, "--no-drill", "-o", target)
+        film = GerberFile.open(target / "gerbers/seed.GTL")
+        area = gerber_geometry(film, arc_error=0.00001).area
+        assert area == pytest.approx(
+            (24 * 12 - (4 - pi) * 0.9**2) * 0.0254**2, abs=0.000002
+        )
+
+
 def test_film_switches(command, native, tmp_path, fab_board):
     for exe in (command, native):
         target = tmp_path / exe.name

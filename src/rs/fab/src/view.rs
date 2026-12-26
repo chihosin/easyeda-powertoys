@@ -518,12 +518,22 @@ impl Builder {
                     }
                     return Ok(Some((native_path(&spec["path"], pose, 1.)?, 2. * expand)));
                 }
-                let w = num(&spec["width"])? * MIL + 2. * expand;
-                let h = num(&spec["height"])? * MIL + 2. * expand;
+                let width = num(&spec["width"])? * MIL;
+                let height = num(&spec["height"])? * MIL;
+                let w = width + 2. * expand;
+                let h = height + 2. * expand;
                 if w.min(h) <= 0. {
                     return Ok(None);
                 }
-                let radius = spec["radius"].as_f64().unwrap_or_default() * MIL;
+                let radius = if kind == "RECT" && !spec["radius"].is_null() {
+                    let percent = num(&spec["radius"])?;
+                    if !(0.0..=100.0).contains(&percent) {
+                        return Err(Invalid(format!("Invalid pad corner percentage at {key}")));
+                    }
+                    width.min(height) * (percent / 200.)
+                } else {
+                    0.
+                };
                 Ok(Some((
                     aperture(xy, w, h, pose.angle(a), kind, (radius + expand).max(0.))?,
                     0.,

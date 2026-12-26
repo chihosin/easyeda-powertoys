@@ -106,15 +106,20 @@ def native_path(raw, pose=Pose(), scale=1) -> Path:
         return aperture(p.x, p.y, r * 2 * MIL * scale, r * 2 * MIL * scale, 0, "ROUND")
     if raw[0] == "R":
         _, x, y, w, h, a, r = raw
-        if a:
-            raise ValueError("Rotated native rectangle")
-        p = pose.point((x + w / 2) * scale, (y - h / 2) * scale)
+        if type(a) not in (int, float) or not math.isfinite(a):
+            raise ValueError("Invalid rectangle rotation")
+        # Pro anchors R at the top left. Rotate the center offset in native Y-up mil.
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        p = pose.point(
+            (x + (w * c + h * s) / 2) * scale,
+            (y + (w * s - h * c) / 2) * scale,
+        )
         return aperture(
             p.x,
             p.y,
             w * MIL * scale,
             h * MIL * scale,
-            pose.angle,
+            pose.rotation(a),
             "RECT",
             r * MIL * scale,
         )
@@ -237,21 +242,29 @@ def expansion_mil(row, pose, layer, rules, film="SOLDER", via=False):
     return rules.get(film, {}).get(rule)
 
 
-def film_spec(spec):
-    """Pro 4.1.128 Gerber behavior observed on rotated and axis-aligned lands.
+def pad_corner_ratio(spec):
+    """Pro RECT pads store the corner diameter as a percentage of the short side."""
+    value = spec.get("radius")
+    if value is None or spec["padType"] != "RECT":
+        return 0
+    if type(value) not in (int, float) or not 0 <= value <= 100:
+        raise ValueError("Invalid pad corner percentage")
+    return value / 200
 
-    TPadDef describes a radius in mil and two ellipse axes. The Gerber writer
-    uses percent of the short side for the corner diameter and emits a circle
-    from the first axis. Preserve both dimensions in the source model.
-    """
+
+def _film_axes(spec):
+    """Pro 4.1.128 flashes ellipses as circles using the first axis."""
     if spec["padType"] == "ELLIPSE" and spec["height"] != spec["width"]:
         return {**spec, "height": spec["width"]}
-    if spec["padType"] == "RECT" and spec.get("radius"):
-        radius = spec["radius"]
-        if not 0 < radius <= 100:
-            raise ValueError("Unsupported Gerber corner percentage")
-        return {**spec, "radius": min(spec["width"], spec["height"]) * radius / 200}
     return spec
+
+
+def film_spec(spec):
+    """Convert native pad dimensions to aperture dimensions in mil."""
+    if spec["padType"] == "RECT":
+        radius = min(spec["width"], spec["height"]) * pad_corner_ratio(spec)
+        return {**spec, "radius": radius}
+    return _film_axes(spec)
 
 
 class PlacedPad:
@@ -303,7 +316,9 @@ class PlacedPad:
                         spec["height"] * MIL,
                         pose.rotation(angle),
                         spec["padType"],
-                        (spec.get("radius") or 0) * MIL,
+                        min(spec["width"], spec["height"])
+                        * pad_corner_ratio(spec)
+                        * MIL,
                     )
                 )
         hole = row["hole"]
@@ -343,9 +358,9 @@ class PlacedPad:
         from ..design import physical_pad
 
         row = self.row
-        base = film_spec(row["defaultPad"])
+        base = _film_axes(row["defaultPad"])
         special = [
-            {**entry, "pad": film_spec(entry["pad"])} for entry in row["specialPad"]
+            {**entry, "pad": _film_axes(entry["pad"])} for entry in row["specialPad"]
         ]
         if base is row["defaultPad"] and special == row["specialPad"]:
             return self.geometry
