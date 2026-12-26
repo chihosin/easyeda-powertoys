@@ -385,6 +385,62 @@ def test_process_scoping_and_locked_footprint(design):
         changes(seed, design)
 
 
+def test_opt_in_repour_stages_a_clean_copy_without_trusting_orphan_fills(
+    tmp_path, monkeypatch, design
+):
+    from easyeda_powertoys import Project
+    from easyeda_powertoys.candidate import save_candidate
+    from easyeda_powertoys.design import records
+    from easyeda_powertoys.native import project_digest, read_documents
+
+    seed = tmp_path / "seed"
+    (seed / "pcb").mkdir(parents=True)
+    manifest = seed / "seed.eprj3"
+    manifest.write_text(
+        json.dumps(
+            {
+                "profile": {
+                    "boards": {"B": {"uuid": "B", "title": "Board"}},
+                    "pcbs": {"p": {"uuid": "p", "board": "B"}},
+                }
+            }
+        )
+    )
+    design.doc.append(({"type": "POURED", "id": '["POURED","old"]'}, {"pourFill": []}))
+    (seed / "pcb/test.epcb2").write_text(encode_documents(design.docs))
+    baseline = project_digest(manifest)
+    design.trace("N", 1, 0.2, [(1, 0), (2, 0)])
+    design.via("N", 2, 0, 0.6, 0.3)
+    design.pour("N", 2, [(0, 0), (3, 0), (3, 2), (0, 2)], "plane", 1, 0.16)
+    dest = tmp_path / "verified"
+    client = SimpleNamespace(
+        doctor=lambda **kw: {
+            "mode": "HALF_OFFLINE",
+            "bridge": {"connected": True, "versionMatch": True},
+        }
+    )
+    monkeypatch.setattr("easyeda_powertoys.native.validate_source", lambda *args: {})
+
+    def save(**kw):
+        return save_candidate(
+            client, manifest, dest, design, expected_digest=baseline, **kw
+        )
+
+    with pytest.raises(ValueError, match="Stale poured data"):
+        save()
+    assert not dest.exists()
+    with pytest.raises(ValueError):
+        save(repour=True)
+    assert json.loads((dest / "failure.json").read_text())["stage"] == "preflight"
+    assert not (dest / "receipt.json").exists()
+    staged = Project.read(next((dest / "input").glob("*.eprj3")))
+    rows = read_documents(staged.manifest.parent / "pcb/test.epcb2")["p"]
+    assert not records(rows, "POURED")
+    for kind in ("LINE", "VIA", "POUR"):
+        assert records(rows, kind) == records(design.doc, kind)
+    assert project_digest(manifest) == baseline and records(design.doc, "POURED")
+
+
 def test_copy_and_verify_embedded_libraries(tmp_path, monkeypatch, design):
     from easyeda_powertoys.candidate import save_candidate
     from easyeda_powertoys.fabrication import edit_pad
@@ -981,59 +1037,3 @@ def test_native_mirror_flag_explicit_without_resetting_other_labels(design):
     with pytest.raises(ValueError):
         design.add_silk_text("RF", (1, 3), layer=4, mirror=1)
     assert rows[a]["mirror"] is False
-
-
-def test_opt_in_repour_stages_a_clean_copy_without_trusting_orphan_fills(
-    tmp_path, monkeypatch, design
-):
-    from easyeda_powertoys import Project
-    from easyeda_powertoys.candidate import save_candidate
-    from easyeda_powertoys.design import records
-    from easyeda_powertoys.native import project_digest, read_documents
-
-    seed = tmp_path / "seed"
-    (seed / "pcb").mkdir(parents=True)
-    manifest = seed / "seed.eprj3"
-    manifest.write_text(
-        json.dumps(
-            {
-                "profile": {
-                    "boards": {"B": {"uuid": "B", "title": "Board"}},
-                    "pcbs": {"p": {"uuid": "p", "board": "B"}},
-                }
-            }
-        )
-    )
-    design.doc.append(({"type": "POURED", "id": '["POURED","old"]'}, {"pourFill": []}))
-    (seed / "pcb/test.epcb2").write_text(encode_documents(design.docs))
-    baseline = project_digest(manifest)
-    design.trace("N", 1, 0.2, [(1, 0), (2, 0)])
-    design.via("N", 2, 0, 0.6, 0.3)
-    design.pour("N", 2, [(0, 0), (3, 0), (3, 2), (0, 2)], "plane", 1, 0.16)
-    dest = tmp_path / "verified"
-    client = SimpleNamespace(
-        doctor=lambda **kw: {
-            "mode": "HALF_OFFLINE",
-            "bridge": {"connected": True, "versionMatch": True},
-        }
-    )
-    monkeypatch.setattr("easyeda_powertoys.native.validate_source", lambda *args: {})
-
-    def save(**kw):
-        return save_candidate(
-            client, manifest, dest, design, expected_digest=baseline, **kw
-        )
-
-    with pytest.raises(ValueError, match="Stale poured data"):
-        save()
-    assert not dest.exists()
-    with pytest.raises(ValueError):
-        save(repour=True)
-    assert json.loads((dest / "failure.json").read_text())["stage"] == "preflight"
-    assert not (dest / "receipt.json").exists()
-    staged = Project.read(next((dest / "input").glob("*.eprj3")))
-    rows = read_documents(staged.manifest.parent / "pcb/test.epcb2")["p"]
-    assert not records(rows, "POURED")
-    for kind in ("LINE", "VIA", "POUR"):
-        assert records(rows, kind) == records(design.doc, kind)
-    assert project_digest(manifest) == baseline and records(design.doc, "POURED")
