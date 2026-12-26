@@ -7,7 +7,7 @@ import math
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from pathlib import Path, PureWindowsPath
+from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 
 from .eprj3 import Document, Project, Stream, compact, decode, inventory
@@ -50,6 +50,40 @@ def _bindings(doc):
     return _metadata(doc).get("attributes", {}) if doc.kind == "DEVICE" else {}
 
 
+_MODEL_SUFFIXES = {".step", ".stp", ".wrl", ".obj", ".stl", ".glb", ".gltf"}
+
+
+def _external_path(key):
+    return key.startswith("/") or ":" in key or "\\" in key or ".." in key.split("/")
+
+
+def _model_status(key, files):
+    """Classify saved strings against the inventory without probing the host."""
+    # Keep the empty values accepted by schema-1 library archives.
+    if not key:
+        return "unspecified"
+    if not isinstance(key, str):
+        return "invalid"
+    if re.fullmatch("[a-fA-F0-9]{16,64}(?:[|][a-fA-F0-9]{16,64})?", key):
+        return "library_reference"
+    if _external_path(key):
+        return "external"
+
+    # Pro may store a filename followed by an absolute library directory.
+    # Windows drive and UNC paths are already external on every host.
+    name, separator, directory = key.partition("|")
+    path = PurePosixPath(name)
+    if path.suffix.lower() not in _MODEL_SUFFIXES or "\0" in key:
+        return "unverified"
+    if separator:
+        if path.name == name and directory.startswith("/") and "|" not in directory:
+            return "external"
+        return "unverified"
+    if path.as_posix() != key:
+        return "unverified"
+    return "project_file" if key in files else "missing"
+
+
 def _model(uid, props, files):
     key = props.get("3D Model")
     transform = props.get("3D Model Transform")
@@ -67,34 +101,9 @@ def _model(uid, props, files):
             row["values"] = data
         except (ValueError, AttributeError):
             row["invalid_transform"] = True
-    if not key:
-        status = "unspecified"
-    elif not isinstance(key, str):
-        status = "invalid"
-    elif re.fullmatch("[a-fA-F0-9]{16,64}(?:[|][a-fA-F0-9]{16,64})?", key):
-        status = "library_reference"
-    elif (
-        Path(key).is_absolute()
-        or PureWindowsPath(key).drive
-        or ":" in key
-        or "\\" in key
-        or ".." in Path(key).parts
-    ):
-        status = "external"
-    elif key in files and Path(key).suffix.lower() in {
-        ".step",
-        ".stp",
-        ".wrl",
-        ".obj",
-        ".stl",
-        ".glb",
-        ".gltf",
-    }:
-        status = "project_file"
+    row["status"] = _model_status(key, files)
+    if row["status"] == "project_file":
         row["sha256"] = files[key]
-    else:
-        status = "missing"
-    row["status"] = status
     return row
 
 
@@ -155,8 +164,10 @@ class Library:
                 issue("INVALID_TRANSFORM", uid)
             if row["status"] == "missing":
                 issue("MISSING_MODEL", uid)
-            elif row["status"] in {"invalid", "external"}:
-                issue("EXTERNAL_MODEL", uid)
+            elif row["status"] == "external":
+                issue("EXTERNAL_MODEL", uid, availability="unverified")
+            elif row["status"] in {"invalid", "unverified"}:
+                issue("UNVERIFIED_MODEL", uid)
             elif require_embedded:
                 issue("NOT_EMBEDDED", uid)
         for copies in project.documents.values():
@@ -285,6 +296,7 @@ def _read_bundle(directory):
             raise ValueError("Invalid object identity")
         docs[doc.uuid] = doc
     devices = {uid for uid, doc in docs.items() if doc.kind == "DEVICE"}
+    missing = {i["uuid"] for i in report["issues"] if i["code"] == "MISSING_MODEL"}
     for row in report["models"]:
         uid = row["device"]
         if uid not in devices:
@@ -301,7 +313,17 @@ def _read_bundle(directory):
                 if members.get(name) != digest:
                     raise ValueError("Model integrity failure")
                 expected.add(name)
-        if row != _model(uid, _bindings(docs[uid]), files):
+        expected_model = _model(uid, _bindings(docs[uid]), files)
+        # Older schema-1 archives recorded unknown keys as missing. Preserve
+        # that historical diagnosis only for an otherwise identical binding.
+        if (
+            uid in missing
+            and row["status"] == "missing"
+            and expected_model["status"] in {"external", "unverified"}
+            and not _external_path(expected_model["model"])
+        ):
+            expected_model["status"] = "missing"
+        if row != expected_model:
             raise ValueError(f"Model binding mismatch for {uid}")
     if devices:
         raise ValueError("Model metadata missing")

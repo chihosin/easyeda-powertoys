@@ -14,6 +14,8 @@ ecr design --path "$MANIFEST" --board "$BOARD_UUID" --out "$REVIEW"
 
 Offline location returns objects and positions only. Check embedded libraries and models with `ecr health` and trace rules with `ecr pcb rules`. For missing drawings, 3D models or fonts, read diagnostics first. Distribute project materials from review packages only within the authorized scope.
 
+Treat `part.step|/path/to/library` as an external reference. `EXTERNAL_MODEL` leaves availability unverified even after relinking. Only `MISSING_MODEL` indicates a missing project-relative file. For `UNVERIFIED_MODEL`, review the saved key. Never follow a library path from a project automatically. Confirm availability separately with authorized native readback on a copy.
+
 ## Locate a desktop session
 
 Use Pro only when editor state is needed. For local checks and exports, verify `HALF_OFFLINE` on the dedicated session. A global mode reading alone cannot verify a session on Pro 4.1.140. On legacy clients with only a shared mode, require a connected `HALF_OFFLINE` bridge. To inspect an existing window, list sessions, select one and inspect its project tree. Run the second command only to open a closed copy. Assign the returned `session` to `SESSION`.

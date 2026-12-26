@@ -34,17 +34,28 @@ fn classify(model: Option<&str>, files: &BTreeMap<String, String>) -> &'static s
     if key.starts_with('/') || key.contains([':', '\\']) || key.split('/').any(|p| p == "..") {
         return "external";
     }
-    if files.contains_key(key)
-        && key.rsplit_once('.').is_some_and(|(_, s)| {
-            matches!(
-                s.to_ascii_lowercase().as_str(),
-                "step" | "stp" | "wrl" | "obj" | "stl" | "glb" | "gltf"
-            )
-        })
-    {
-        return "project_file";
+    let name = ids[0];
+    let supported = name
+        .rsplit('/')
+        .next()
+        .and_then(|s| s.rsplit_once('.'))
+        .is_some_and(|(stem, ext)| {
+            !stem.is_empty()
+                && matches!(
+                    ext.to_ascii_lowercase().as_str(),
+                    "step" | "stp" | "wrl" | "obj" | "stl" | "glb" | "gltf"
+                )
+        });
+    if !supported || key.contains('\0') {
+        return "unverified";
     }
-    "missing"
+    match ids.as_slice() {
+        [file, dir] if !file.contains('/') && dir.starts_with('/') => "external",
+        [_] if key.split('/').any(|p| p.is_empty() || p == ".") => "unverified",
+        [_] if files.contains_key(key) => "project_file",
+        [_] => "missing",
+        _ => "unverified",
+    }
 }
 
 impl Project {
@@ -146,6 +157,11 @@ mod tests {
         for (key, status) in [
             ("models/a.STEP", "project_file"),
             ("models/b.step", "missing"),
+            ("part.STEP|/local/3D models", "external"),
+            (r"part.stp|C:\library", "external"),
+            ("part.step|relative", "unverified"),
+            ("part.step|/local|other", "unverified"),
+            ("opaque", "unverified"),
             ("/outside/f.step", "external"),
             ("../escape.step", "external"),
             ("C:\\outside.step", "external"),

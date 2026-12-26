@@ -101,3 +101,95 @@ def test_relative_models_are_portable_without_absolute_reads(tmp_path):
     assert Library(q).health()["models"][0]["status"] == "external"
     assert Library(q).health(require_embedded=True)["issues"]
     assert not Library(q).health()["native_embedding"]
+
+
+@pytest.mark.parametrize("present", [True, False])
+def test_step_library_reference_is_external_without_probing(
+    tmp_path, monkeypatch, present
+):
+    from pathlib import Path
+
+    folder = tmp_path / "Local Models"
+    name = "连接器.STEP"
+    if present:
+        folder.mkdir()
+        (folder / name).write_bytes(b"outside")
+    key = f"{name}|{folder}"
+    p = project(tmp_path / "seed", "1", model=key)
+    (p.manifest.parent / name).write_bytes(b"unrelated")
+    lib = Library(Project.read(p.manifest))
+
+    def guard(method):
+        def checked(path, *args, **kwargs):
+            assert path != folder and folder not in path.parents
+            return method(path, *args, **kwargs)
+
+        return checked
+
+    for method in ("stat", "open", "resolve"):
+        monkeypatch.setattr(Path, method, guard(getattr(Path, method)))
+    report = lib.health()
+    (row,) = report["models"]
+    assert row["model"] == key and row["status"] == "external"
+    assert "sha256" not in row and len(row["values"]) == 9
+    assert report["model_status"] == {"external": 1}
+    assert report["issues"] == [
+        {"code": "EXTERNAL_MODEL", "uuid": "d1", "availability": "unverified"}
+    ]
+    assert lib.health(require_embedded=True)["issues"] == report["issues"]
+    dest = tmp_path / "bundle"
+    lib.extract(dest, include_models=True)
+    assert load_bundle(dest)["models"] == [row]
+    assert not (dest / "models").exists()
+
+
+@pytest.mark.parametrize(
+    "key, status, issue",
+    [
+        ("servo.stp|/local/3D models", "external", "EXTERNAL_MODEL"),
+        (r"servo.step|C:\Local Models", "external", "EXTERNAL_MODEL"),
+        (r"servo.STP|\\host\library", "external", "EXTERNAL_MODEL"),
+        ("1234567890abcdef|fedcba0987654321", "library_reference", None),
+        ("1234567890abcdef", "library_reference", None),
+        ("models/servo.STP", "missing", "MISSING_MODEL"),
+        ("servo.step|relative", "unverified", "UNVERIFIED_MODEL"),
+        ("servo.step|", "unverified", "UNVERIFIED_MODEL"),
+        ("servo.step|/local|other", "unverified", "UNVERIFIED_MODEL"),
+        ("unknown-format", "unverified", "UNVERIFIED_MODEL"),
+        ("models//servo.stp", "unverified", "UNVERIFIED_MODEL"),
+        ("unknown|payload.step", "unverified", "UNVERIFIED_MODEL"),
+        ("../servo.stp", "external", "EXTERNAL_MODEL"),
+        ("", "unspecified", None),
+        (False, "unspecified", None),
+        (0, "unspecified", None),
+    ],
+)
+def test_health_distinguishes_missing_and_unverified_models(
+    tmp_path, key, status, issue
+):
+    report = Library(project(tmp_path / "seed", "1", model=key)).health()
+    assert report["model_status"] == {status: 1}
+    assert [r["code"] for r in report["issues"]] == ([issue] if issue else [])
+
+
+def test_legacy_model_diagnosis_preserves_the_exact_binding(tmp_path):
+    key = "part.step|/local/library"
+    lib = Library(project(tmp_path / "seed", "1", model=key))
+    dest = tmp_path / "bundle"
+    lib.extract(dest, include_models=True)
+    report = load_bundle(dest)
+    index = dest / "library.json"
+    report["models"][0]["status"] = "missing"
+    index.write_text(compact(report))
+    with pytest.raises(ValueError, match="Model binding"):
+        load_bundle(dest)
+
+    report["model_status"] = {"missing": 1}
+    report["issues"] = [{"code": "MISSING_MODEL", "uuid": "d1"}]
+    index.write_text(compact(report))
+    assert load_bundle(dest) == report
+    assert lib.health()["model_status"] == {"external": 1}
+    report["models"][0]["model"] = "other.step|/local/library"
+    index.write_text(compact(report))
+    with pytest.raises(ValueError, match="Model binding"):
+        load_bundle(dest)

@@ -12,6 +12,8 @@ ecr pcb embed-models --path "$TARGET" --dry-run
 
 Review `issues`, `same_name`, `assets` and `model_status`. Model references can point to local files, device libraries or inaccessible paths, or be unset. By default, issues are reported only. With `--fail-on-issues`, issues produce exit status 1. `health --require-embedded` tightens model checks. `health --live` requires a [managed session](Desktop.md). `--board` selects the PCB to verify while library inspection covers the entire project.
 
+A saved key such as `socket.step|/opt/library` identifies an external dependency. `EXTERNAL_MODEL` with `availability` set to `unverified` means the offline check did not access the library. This finding can persist after a successful native relink. `MISSING_MODEL` means a supported project-relative file is absent from the inventory. `UNVERIFIED_MODEL` covers ambiguous or unsupported keys. Inspect the [model status table](../../docs/Library.md#interpret-model-evidence) before changing bindings.
+
 ## Extract and verify the target project
 
 ```sh
