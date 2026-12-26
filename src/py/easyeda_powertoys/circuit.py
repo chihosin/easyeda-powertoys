@@ -44,7 +44,9 @@ def _parsed_spec(spec: Any) -> dict[str, Any]:
     refs: set[str] = set()
     nets: Counter[str] = Counter()
     for component in spec["components"]:
-        if not isinstance(component, dict) or set(component) != {
+        if not isinstance(component, dict) or set(component) - {
+            "property_overrides"
+        } != {
             "ref",
             "lcsc",
             "device",
@@ -59,6 +61,25 @@ def _parsed_spec(spec: Any) -> dict[str, Any]:
         ref = component["ref"]
         if not isinstance(ref, str) or not _REF.fullmatch(ref) or ref in refs:
             raise _invalid(f"Invalid or repeated reference {ref!r}.")
+        overrides = component.get("property_overrides", {})
+        if not isinstance(overrides, dict) or any(
+            not isinstance(key, str)
+            or not key.strip()
+            or key
+            in {
+                "Device",
+                "Designator",
+                "Symbol",
+                "Footprint",
+                "Supplier Part",
+                "Convert to PCB",
+                "Name",
+            }
+            or not isinstance(value, str)
+            or not value.strip()
+            for key, value in overrides.items()
+        ):
+            raise _invalid(f"{ref} needs explicit nonempty property overrides.")
         refs.add(ref)
         for key, pattern in (
             ("lcsc", _LCSC),
@@ -141,7 +162,7 @@ def _invoke(client: Client, session: str, **arguments: Any) -> dict[str, Any]:
 
 
 def inspect_library(client: Client, session: str, lcsc: str) -> dict[str, Any]:
-    """Return exact LCSC matches, symbol pins and physical footprint pads."""
+    """Return exact LCSC matches with device properties, 3D bindings, pins and pads."""
     if not isinstance(lcsc, str) or not _LCSC.fullmatch(lcsc):
         raise EasyEDAError(
             "INVALID_LCSC", "Expected an LCSC part number such as C2286."

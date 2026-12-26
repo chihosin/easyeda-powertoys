@@ -59,11 +59,14 @@ def electrical(report, pcb, pages, *, dnp=(), expected_pairs=None):
         for p in c["pads"]
         if p["PadNumber"]
     }
+    mechanical = set(connection.get("mechanical", ()))
     source = {json.loads(a.key[2])[1]: a.body for a in pcb.of("NET")}
     terminals = []
     for name in source:
         for pin in pcb.connections(name)["pins"]:
             key = pin["ref"], pin["pin"]
+            if name and key[0] in mechanical:
+                errors.append(["mechanical terminal", *key, name])
             if key[1] and pins.get(key) != name:
                 errors.append(["terminal", *key, name, pins.get(key)])
             terminals.append(

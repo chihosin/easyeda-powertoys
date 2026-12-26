@@ -30,6 +30,21 @@ function equal(value, expected) {
     return JSON.stringify(canonical(value)) === JSON.stringify(canonical(expected));
 }
 
+const bindingKeys = ["Manufacturer", "Manufacturer Part", "Supplier", "Supplier Part",
+    "3D Model", "3D Model Title", "3D Model Transform"];
+
+function checkProperties(ref, stage, expected, props) {
+    const differences = Object.entries(expected).flatMap(([key, value]) => {
+        const actual = props[key];
+        if (equal(value, actual)) return [];
+        return [{key, expected: value, actual: actual ?? null,
+            reason: actual == null || actual === "" ? "missing" : "changed"}];
+    });
+    requireThat(!differences.length, "PROPERTY_CONFLICT",
+        "Device properties differ on " + stage + " for " + ref, {ref, stage, differences});
+    return Object.fromEntries(Object.keys(expected).map(key => [key, props[key]]));
+}
+
 async function lookup(lcsc) {
     const devices = list(await eda.lib_Device.getByLcscIds(lcsc, undefined, true),
         "Cannot read the library result for " + lcsc);
@@ -46,7 +61,17 @@ async function lookup(lcsc) {
         ]);
         requireThat(!!symbolGeometry && !!footprintGeometry, "PART_GEOMETRY_MISSING",
             "Symbol or footprint geometry is unavailable for " + lcsc, {symbol, footprint});
+        const properties = {...device.otherProperty};
+        if (!properties["3D Model"] && device.model3DUuid) properties["3D Model"] = device.model3DUuid;
+        if (!properties["3D Model Title"] && device.model3DName) properties["3D Model Title"] = device.model3DName;
+        const model_3d = {
+            uuid: properties["3D Model"] || null,
+            title: properties["3D Model Title"] || null,
+            transform: properties["3D Model Transform"] || null,
+        };
         return {
+            properties, model_3d,
+            missing_source: bindingKeys.filter(key => !properties[key]),
             lcsc, device: device.uuid, name: device.name, library: device.libraryUuid,
             symbol: symbol.uuid, footprint: footprint.uuid,
             pins: list(symbolGeometry.pins, "No symbol pins for " + lcsc),
@@ -87,7 +112,15 @@ async function resolveParts(spec) {
             {expected: {symbol: part.symbol, footprint: part.footprint},
                 actual: {symbol: library.symbol, footprint: library.footprint}});
         padMapping(part, library.pins, library.pads);
-        parts.push({...part, library});
+        const expected = Object.fromEntries(Object.entries(library.properties).filter(([key, value]) =>
+            !["Name", "Designator", "Symbol", "Footprint", "Device"].includes(key)
+            && value != null && value !== ""));
+        for (const [key, value] of Object.entries(part.property_overrides ?? {})) {
+            requireThat(Object.hasOwn(expected, key) || bindingKeys.includes(key),
+                "UNKNOWN_PROPERTY", "Unknown property override for " + part.ref, {key});
+            expected[key] = value;
+        }
+        parts.push({...part, library, expected});
     }
     return parts;
 }
@@ -325,6 +358,8 @@ async function readSchematic(target, parts) {
         pinsByRef.set(part.ref, nativePins);
         result.push({
             ref: part.ref, lcsc: part.lcsc, primitive: primitiveId, unique_id: uniqueId,
+            properties: checkProperties(part.ref, "schematic", part.expected, props),
+            missing_source: part.library.missing_source,
             local_device: props.Device, local_footprint: props.Footprint,
             footprint_name: props.FootprintName, library_footprint: part.footprint, pins: observed,
         });
@@ -421,6 +456,7 @@ async function readPcb(target, schematic) {
     "PCB_SCOPE_CONFLICT", "PCB source contains component records with unexpected owners");
     const result = [];
     const netNames = new Set();
+    let pcbNetlist;
     for (const item of expected) {
         const component = components.find(candidate => candidate.getState_Designator() === item.ref);
         const primitive = component.getState_PrimitiveId();
@@ -438,6 +474,12 @@ async function readPcb(target, schematic) {
         requireThat(equal(actual, identity) && device?.libraryUuid === project && footprint?.libraryUuid === project,
             "PCB_FOOTPRINT_CONFLICT", "PCB device or footprint differs for " + item.ref,
             {expected: identity, actual});
+        pcbNetlist ??= JSON.parse(await eda.pcb_Net.getNetlist("JLCEDA"));
+        const props = pcbNetlist.components?.[item.unique_id]?.props;
+        requireThat(pcbNetlist.projectId === project && props?.Designator === item.ref
+            && props.Device === actual.device && props.Footprint === actual.footprint,
+        "PCB_FOOTPRINT_CONFLICT", "PCB netlist identity differs for " + item.ref);
+        actual.properties = checkProperties(item.ref, "PCB", item.properties, props);
         const pads = list(await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(primitive),
             "Cannot read physical pads for " + item.ref).map(pad => ({
             id: pad.getState_PrimitiveId(), number: pad.getState_PadNumber(),
@@ -542,6 +584,11 @@ try {
     stage = "schematic_preflight";
     await selectDocument(project, page);
     let schematic = await readSchematic(target, parts);
+    if (!readOnly && schematic.kind === "blank") {
+        for (const part of parts) {
+            checkProperties(part.ref, "library", part.property_overrides ?? {}, part.library.properties);
+        }
+    }
     stage = "pcb_preflight";
     await selectDocument(project, pcb);
     let board = await readPcb(target, schematic);

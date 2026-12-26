@@ -4,6 +4,21 @@
 
 Identify the function's input type first. High-level `EasyEDADesign` contains the project, sheets and `pcb`. Isolate branches with `fork()` and inspect `preview()` after changes. Board-level `easyeda_powertoys.design.Design` holds only the PCB and embedded definitions. It lacks a `pcb` property. Read saved records for the selected board with `read_documents` and compare before and after with `candidate.changes`. Each type requires its own functions.
 
+For a board-level `Design` with active pour boundaries, use a fresh directory for native verification. This also handles orphaned POURED records left before you added the first boundary.
+
+```python
+from easyeda_powertoys.candidate import save_candidate
+from easyeda_powertoys.native import verify_refill_bundle
+
+path = save_candidate(
+    client, manifest, destination, board,
+    expected_digest=project.digest, repour=True,
+)
+receipt = verify_refill_bundle(destination, expected_digest=project.digest)
+```
+
+The SDK removes cached fills in the staged copy, runs geometry checks, and asks HALF_OFFLINE Pro to rebuild copper in `project/`. It returns the new manifest only after a separate session verifies the saved result. Review `failure.json` after a failed stage. The default save still rejects stale copper.
+
 Identify fixed components, DNP and references authorized to move at the higher level. DNP retains copper pads. Check IDs, nets, widths, layers and locks for every connected primitive. When only straight traces with one endpoint at the pad center are permitted, the following function returns a new branch while preserving the input. Offsets, clearances and widths use mm with Y down and counterclockwise angles. Recheck authorization on every call.
 
 ```python

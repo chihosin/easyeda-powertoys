@@ -50,6 +50,21 @@ Restart each candidate from the original records. Never share mutable documents 
 
 Inspect `candidate.changes(before, after)` first. Call `candidate.save_candidate(client, manifest, destination, board, expected_digest=project.digest, movable=..., footprint_refs=..., process_ids=...)` with the baseline digest and a new sibling destination. Specify fabrication primitives with `(kind, native_id)`. List all consumers when modifying shared footprints. The function rechecks source constraints, synchronizes matching embedded libraries and validates changed files. The candidate gets a new manifest name. Originals and existing candidates remain intact.
 
+For a board-level `Design` with active pour boundaries, use a fresh directory for native verification. This also handles orphaned POURED records left before you added the first boundary.
+
+```python
+from easyeda_powertoys.candidate import save_candidate
+from easyeda_powertoys.native import verify_refill_bundle
+
+path = save_candidate(
+    client, manifest, destination, board,
+    expected_digest=project.digest, repour=True,
+)
+receipt = verify_refill_bundle(destination, expected_digest=project.digest)
+```
+
+The SDK removes cached fills in the staged copy, runs geometry checks, and asks HALF_OFFLINE Pro to rebuild copper in `project/`. It returns the new manifest only after a separate session verifies the saved result. Review `failure.json` after a failed stage. The default save still rejects stale copper.
+
 Call `native.examine(client, manifest, repour=True)` on the controlled copy. Refill layers containing zones in physical order and save. Close and reread from disk before running these commands independently. Point `MANIFEST` to the candidate manifest and `CLIENT` to Pro. Choose a new file `CHECK` and directory `FILMS` outside the project.
 
 ```sh
@@ -59,6 +74,8 @@ Call `native.examine(client, manifest, repour=True)` on the controlled copy. Ref
 ```
 
 `native-check` returns 3 for failed design checks. Review ERC warnings on every sheet even on exit 0. Export only against a current passing receipt. `CopperBoard.from_report` checks actual copper against disk. `copper.reopen_delta` compares sessions, design identity, rules, native results and symmetric difference area per fill. Use old readings without digests only for geometry studies. Recapture before formal export.
+
+For a PCB-only mounting hole, pass `native-check --path "$MANIFEST" --out "$CHECK" --mechanical H1` or `check_project(client, manifest, check, mechanical=["H1"])`. Repeat the flag for each designator. The physical pads and PCB netlist must have no pin numbers or nets. The receipt records the declarations for repeat checks. Native copper and DRC checks still cover these parts. Declare assembly exclusions separately during film review.
 
 ## 4. Measure physical connections
 

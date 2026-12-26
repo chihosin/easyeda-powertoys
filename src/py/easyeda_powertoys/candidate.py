@@ -297,6 +297,7 @@ def save_candidate(
     network_ids=(),
     primitive_ids=(),
     expected_digest=None,
+    repour=False,
 ):
     """Write one new copy and validate its source. No modification of the input.
 
@@ -304,7 +305,11 @@ def save_candidate(
     for hand-edited routing, areas and silk. Design methods declare their own edits.
     Explicit consent is required for changed library users and rule/stackup records.
     Unchanged local library docs are left alone. Refuse inconsistent embedded copies.
+    With repour=True the destination is a new verification directory. Return the
+    manifest under project/ only after a native rebuild and independent reopen.
     """
+    if type(repour) is not bool:
+        raise TypeError("Expected a boolean repour option")
     if manifest.is_symlink() or manifest.parent.is_symlink():
         raise ValueError("Unsafe project path")
     source = manifest.resolve(strict=True)
@@ -377,15 +382,21 @@ def save_candidate(
         if k not in libs and doc is not board.doc
     ):
         raise ValueError("Unexpected embedded library change")
-    if any(
+    cached = records(board.doc, "POURED")
+    if cached and compact(cached) != compact(records(seed.doc, "POURED")):
+        raise ValueError("Modified fill cache")
+    if repour:
+        if project is None or not records(board.doc, "POUR"):
+            raise ValueError(
+                "Native repour requires a project profile and pour boundaries"
+            )
+        _require_edit_client(client)
+        board.doc[:] = [(h, row) for h, row in board.doc if h["type"] != "POURED"]
+    elif cached and any(
         diff[k]
         for k in ("moved", "routing", "areas", "process", "footprints", "networks")
-    ) and records(board.doc, "POURED"):
+    ):
         raise ValueError("Stale poured data")
-    if records(board.doc, "POURED") and compact(
-        records(board.doc, "POURED")
-    ) != compact(records(seed.doc, "POURED")):
-        raise ValueError("Modified fill cache")
     files = {pcb: patch(pcb_stream, board.docs)}
     if libs:
         for page in source.parent.rglob("*.esch2"):
@@ -419,9 +430,39 @@ def save_candidate(
             names = [f.relative_to(source.parent).as_posix() for f in files]
             _validate_members(client, path.parent, names)
 
-    return publish_copy(
-        source, destination, baseline, updates, validate, rename=dest.name + ".eprj3"
-    )
+    def write(folder):
+        return publish_copy(
+            source, folder, baseline, updates, validate, rename=dest.name + ".eprj3"
+        )
+
+    if not repour:
+        return write(destination)
+    from .native import _verify_refill_copy
+    from .transaction import CopyReceipt
+
+    selected = project.board()
+
+    def prepare(folder):
+        path = write(folder)
+        return CopyReceipt(
+            path,
+            baseline,
+            project_digest(path),
+            selected.uuid,
+            selected.pcb.uuid,
+            "format-only-repour-required",
+            (),
+            (),
+        )
+
+    preview = {
+        "baseline": baseline,
+        "changes": diff,
+        "invalidated_fills": [h["id"] for h, _ in records(seed.doc, "POURED")],
+    }
+    return _verify_refill_copy(
+        client, destination, project, selected.uuid, selected.pcb.uuid, preview, prepare
+    ).path
 
 
 class GeometryEdit:

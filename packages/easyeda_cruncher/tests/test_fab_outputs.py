@@ -102,3 +102,22 @@ def test_fab_examples_keep_complete_artifact(command, fab_board, tmp_path):
         json.loads(run(command, *args, "--verify", "--examples", "0"))["diagnostics"]
         == []
     )
+
+
+def test_collapsed_paste_reports_pad_on_selected_layer(command, fab_board):
+    pcb = fab_board.parent / "a.epcb2"
+    text = pcb.read_text()
+    marker = '{"type": "COMPONENT"'
+    extra = (
+        '{"type":"LAYER","id":"[\\"LAYER\\",7]"}||{"layerId":7,"layerType":"TOP_PASTE_MASK","use":true}|\n'
+        '{"type":"PAD","id":"testpad"}||{"layerId":1,"centerX":100,"centerY":-100,'
+        '"padAngle":0,"hole":null,"plated":false,"specialPad":[],"topPasteExpansion":-19.685039,'
+        '"defaultPad":{"padType":"ROUND","width":39.370079,"height":39.370079}}|\n'
+    )
+    pcb.write_text(text.replace(marker, extra + marker))
+    args = ("fab", fab_board, "--diagnostic", "--dry-run", "--layers")
+    error = run(command, *args, "TOP_PASTE_MASK", status=1).decode()
+    assert "TOP_PASTE_MASK" in error and "testpad" in error
+    assert "2.54, -2.54" in error and "2.54e-08" in error
+    assert "expansion" in error
+    run(command, *args, "BOARD_OUTLINE")

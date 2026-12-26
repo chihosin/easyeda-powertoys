@@ -224,6 +224,32 @@ def compare_connections(report: dict) -> dict:
                 raise ValueError("Split pad number")
             physical[key] = pad["Net"]
     pcb = report["pcbNetlist"]["components"]
+    mechanical = report.get("mechanical", [])
+    if (
+        not isinstance(mechanical, list)
+        or not all(isinstance(ref, str) and ref in refs for ref in mechanical)
+        or len(set(mechanical)) != len(mechanical)
+    ):
+        raise ValueError("Expected unique PCB mechanical designators")
+    excluded = set()
+    for ref in mechanical:
+        component = refs[ref]
+        key = component["UniqueId"]
+        part = pcb.get(key)
+        if (
+            not key
+            or not part
+            or part["props"]["Designator"] != ref
+            or part["props"]["Footprint"] != component["Footprint"]["uuid"]
+            or not component["pads"]
+            or any(p["PadNumber"] != "" or p["Net"] != "" for p in component["pads"])
+            or any(pin or info["net"] != "" for pin, info in part["pinInfoMap"].items())
+        ):
+            raise ValueError(
+                f"Expected unnumbered, unconnected mechanical pads on {ref}"
+            )
+        excluded.add(key)
+    electrical_ids = {c["UniqueId"] for c in refs.values()} - excluded
     board_pins = {
         (part["props"]["Designator"], pin): info["net"]
         for part in pcb.values()
@@ -236,9 +262,9 @@ def compare_connections(report: dict) -> dict:
         schematic = reading["netlist"]["components"]
         expected = {}
         if (
-            set(schematic) != set(pcb)
-            or set(schematic) != {c["UniqueId"] for c in refs.values()}
-            or len(schematic) != len(refs)
+            set(schematic) != pcb.keys() - excluded
+            or set(schematic) != electrical_ids
+            or len(schematic) + len(excluded) != len(refs)
         ):
             differences.append([page, "component identities"])
         for key, part in schematic.items():
@@ -273,6 +299,7 @@ def compare_connections(report: dict) -> dict:
         if groups(expected) != groups(physical):
             differences.append([page, "pin groups"])
     return {
+        **({"mechanical": sorted(mechanical)} if mechanical else {}),
         "numbered_pins": len(physical),
         "components": len(refs),
         "pages": len(report["sheets"]),
@@ -294,7 +321,9 @@ def drc_passed(drc: dict) -> bool:
     return bool(drc["groups"]) and _drc_clean(drc)
 
 
-def check_project(client: Client, path: Path, out: Path) -> tuple[dict, int]:
+def check_project(
+    client: Client, path: Path, out: Path, *, mechanical=()
+) -> tuple[dict, int]:
     """Return (summary, exit_code) and save the complete native-check at out.
 
     Read the sealed receipt with read_check(out, Project.read(path)). Its
@@ -315,7 +344,11 @@ def check_project(client: Client, path: Path, out: Path) -> tuple[dict, int]:
     try:
         project = Project.read(path)
         before = project.digest
+        if isinstance(mechanical, (str, bytes)):
+            raise TypeError("Supply a list of mechanical designators")
         report = examine_unchanged(client, project)
+        if mechanical:
+            report["mechanical"] = list(mechanical)
         report["project_sha256"] = before
         from .electrical import electrical
 
@@ -584,11 +617,7 @@ def verify_candidate(
     pcb, destination, *, client, expected_digest, allow_primitives, movable
 ):
     """Check a local candidate. Never publish a success receipt for a failed stage."""
-    from .candidate import preflight_geometry
     from .easyeda_design import StaleDesignError
-    from .eprj3 import compact, decode
-    from .pcb import verify_refill
-    from .transaction import CopyReceipt, publish_copy
 
     design = pcb.design
     design.assert_current()
@@ -596,12 +625,42 @@ def verify_candidate(
         raise StaleDesignError("Stale candidate digest")
     if not pcb.needs_repour or design.pcb is not pcb:
         raise ValueError("Expected a bound candidate requiring repour")
+
+    def prepare(folder):
+        return design.save_copy(
+            folder,
+            client=client,
+            expected_digest=expected_digest,
+            allow_primitives=allow_primitives,
+            movable=movable,
+        )
+
+    return _verify_refill_copy(
+        client,
+        destination,
+        design.project.source,
+        design.board_uuid,
+        pcb.uuid,
+        design.preview(),
+        prepare,
+    )
+
+
+def _verify_refill_copy(
+    client, destination, source, board_uuid, pcb_uuid, preview, prepare
+):
+    from .candidate import preflight_geometry
+    from .eprj3 import compact, decode
+    from .pcb import verify_refill
+    from .transaction import CopyReceipt, publish_copy
+
+    expected_digest = source.digest
     out = Path(destination)
     if (
         ".." in out.parts
         or out.is_symlink()
         or out.parent.is_symlink()
-        or out.resolve().is_relative_to(design.project_path.parent.resolve())
+        or out.resolve().is_relative_to(source.manifest.parent.resolve())
     ):
         raise ValueError("Choose a new directory outside the project")
     out = out.resolve()
@@ -613,21 +672,15 @@ def verify_candidate(
 
     stage = "prepare"
     try:
-        record("preview.json", design.preview())
-        seed = design.save_copy(
-            out / "input",
-            client=client,
-            expected_digest=expected_digest,
-            allow_primitives=allow_primitives,
-            movable=movable,
-        )
+        record("preview.json", preview)
+        seed = prepare(out / "input")
         before = Project.read(seed.path)
         if (
             seed.digest != before.digest
             or seed.path.parent != out / "input"
             or seed.baseline != expected_digest
-            or seed.board != design.board_uuid
-            or seed.pcb != pcb.uuid
+            or seed.board != board_uuid
+            or seed.pcb != pcb_uuid
         ):
             raise ValueError("Candidate copy receipt mismatch")
         stage = "preflight"
@@ -653,7 +706,8 @@ def verify_candidate(
         ):
             raise ValueError("Reopened project receipt mismatch")
         stage = "compare"
-        design.assert_current()
+        if project_digest(source.manifest) != expected_digest:
+            raise ValueError("Original project changed")
         if project_digest(before.manifest) != seed.digest:
             raise ValueError("Candidate input changed")
         delta = verify_refill(before, final, saved, reopened)
@@ -668,8 +722,8 @@ def verify_candidate(
             path,
             expected_digest,
             final.digest,
-            design.board_uuid,
-            pcb.uuid,
+            board_uuid,
+            pcb_uuid,
             "repoured-reopened-" + summary["status"],
             sessions,
             violations,
@@ -680,8 +734,8 @@ def verify_candidate(
                 "baseline": expected_digest,
                 "candidate": seed.digest,
                 "final": final.digest,
-                "board": design.board_uuid,
-                "pcb": pcb.uuid,
+                "board": board_uuid,
+                "pcb": pcb_uuid,
                 "sessions": sessions,
                 "version": saved["version"],
                 "status": summary["status"],
