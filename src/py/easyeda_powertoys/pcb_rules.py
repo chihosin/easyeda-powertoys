@@ -594,13 +594,16 @@ def compare_rules(
         for x, y in info.pairs:
             peers[x].add(y)
         regions.update(info.regions)
-    known = {
-        v
+    region_ids = [
+        {
+            v
+            for atom in pcb.doc.of("REGION")
+            for v in (atom.key[2], atom.body.get("name"))
+            if v
+        }
         for pcb in pair
-        for atom in pcb.doc.of("REGION")
-        for v in (atom.key[2], atom.body.get("name"))
-        if v
-    }
+    ]
+    known = set.union(*region_ids)
     for group in region_sets:
         if isinstance(group, str) or not group or set(group) - known:
             raise ValueError("Unknown or empty region combination")
@@ -609,7 +612,32 @@ def compare_rules(
     nets = sorted((inputs[0].settings.keys() | inputs[1].settings.keys()) - {""})
     changes, unknown, approved = [], [], []
 
+    selected_regions = {region for group in regions for region in group}
+    for row in definitions:
+        if row["kind"] != "REGION":
+            continue
+        identifiers = {row["identity"]} | {
+            data.get("name") for data in (row["before"], row["after"]) if data
+        }
+        for region in sorted(identifiers & selected_regions):
+            unknown.append(
+                {
+                    "region": region,
+                    "reason": "changed region requires a membership review",
+                    "definition": row,
+                }
+            )
+
     for side, info in enumerate(inputs):
+        for (region,) in sorted(info.regions):
+            if region not in region_ids[side]:
+                unknown.append(
+                    {
+                        "revision": side,
+                        "region": region,
+                        "reason": "unknown selector region",
+                    }
+                )
         for net in sorted(
             (info.membership.keys() | info.nets.keys() | {x for x, _ in info.pairs})
             - info.settings.keys()
@@ -621,6 +649,25 @@ def compare_rules(
                     "reason": "unknown class or selector net",
                 }
             )
+
+    def normalized(context):
+        result = dict(context)
+        if result.get("unit") in ("mm", "mil"):
+            result.pop("unit")
+        for key in ("track", "stroWidth", "spacing"):
+            table = result.get(key)
+            if isinstance(table, dict) and isinstance(table.get("content"), list):
+                result[key] = dict(table, content=ordered_layers(table["content"]))
+        if "safeSpacing" in result:
+            result["safeSpacing"] = ordered_layers(result["safeSpacing"])
+        return result
+
+    def ordered_layers(values):
+        if isinstance(values, list) and all(
+            isinstance(v, dict) and "layerId" in v for v in values
+        ):
+            return sorted(values, key=lambda row: str(row["layerId"]))
+        return values
 
     def comparable(entry):
         if entry is None:
@@ -726,8 +773,8 @@ def compare_rules(
                     if left == right:
                         if (
                             kind != "membership"
-                            and not left["limits_mm"]
                             and x["raw"] != y["raw"]
+                            and normalized(x["raw"]) != normalized(y["raw"])
                         ):
                             unknown.append(
                                 dict(

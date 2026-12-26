@@ -176,10 +176,10 @@ def _holes(index, layer, image, drills, rule, limit):
         if check == "finished":
             if "compensation_mm" not in rule:
                 yield dict(row, reason="unknown finished diameter")
+            elif dimension(rule["compensation_mm"]) >= hit.diameter:
+                yield dict(row, reason="invalid finished diameter")
             else:
-                yield dict(
-                    row, actual=hit.diameter - dimension(rule["compensation_mm"])
-                )
+                yield dict(row, actual=hit.diameter - rule["compensation_mm"])
             continue
         nearby = index.query(hole, layer, clearance=limit + 0.003)
         lands = [
@@ -277,7 +277,12 @@ def _measure(board, index, layer, images, drills, rule, limit, sections):
             if process == "mill" and not board.edge.covers(part)
         }
         for number, edge in enumerate(edges):
-            if edge.is_empty or not edge.is_valid or edge.length <= 0:
+            if (
+                edge.geom_type not in ("LineString", "LinearRing", "MultiLineString")
+                or edge.is_empty
+                or not edge.is_valid
+                or edge.length <= 0
+            ):
                 yield {"reason": "invalid panel section", "section": number}
                 continue
             # Keep every marginal or failing section and the nearest passing control.
@@ -400,10 +405,14 @@ def inspect_layers(board, images, drills, profile, *, sections=None):
     ):
         raise ValueError("Missing process identity, units or source")
     layers = {int(k): v for k, v in profile["layers"].items()}
-    if set(layers) != set(board.layers) or any(
-        v["role"] != ("outer" if k in (1, 2) else "inner")
-        or not dimension(v["oz"], positive=True)
-        for k, v in layers.items()
+    if (
+        len(layers) != len(profile["layers"])
+        or set(layers) != set(board.layers)
+        or any(
+            v["role"] != ("outer" if k in (1, 2) else "inner")
+            or not dimension(v["oz"], positive=True)
+            for k, v in layers.items()
+        )
     ):
         raise ValueError("Unidentified process stack")
     index = FeatureIndex.from_board(board)
@@ -536,7 +545,8 @@ def inspect_layers(board, images, drills, profile, *, sections=None):
                 rows.append(row)
         if not count:
             if check in ("tool", "slot_ratio", "ring", "finished", "legend_land") or (
-                check in ("hole_gap", "hole_copper") and not drills
+                check in ("hole_gap", "hole_copper")
+                and not any(d.plated == rule.get("plated", d.plated) for d in drills)
             ):
                 unknown.append(dict(base, reason="empty target scope"))
             else:

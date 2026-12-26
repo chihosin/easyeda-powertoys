@@ -61,6 +61,11 @@ class Connections:
             and self.items[i][2].intersection(pad.land(self.items[i][1])).area > 0
         ]
 
+    def check_link(self, ref, first, second):
+        a, b = self.pad(first), self.pad(second)
+        if a.ref != ref or b.ref != ref or a.pin == b.pin:
+            raise ValueError(f"Expected distinct terminals on {ref}")
+
     def component(self, key):
         groups = {self.group[i] for i in self.fragments(self.pad(key))}
         if len(groups) != 1:
@@ -293,6 +298,8 @@ def bypass_paths(board, assignments, *, fitted, via_length=None, loads=()):
                 or a["layer"] not in board.layers
             ):
                 raise ValueError("Fitted terminal or domain mismatch")
+            if conn.component(a["load"]) != conn.component(a["supply"]):
+                raise ValueError("Disconnected supply terminals")
             from dataclasses import replace
 
             endpoints = {(p.ref, p.pin) for p in (load, supply)}
@@ -474,6 +481,7 @@ def emc_review(
         conductors[item[0]].append(item)
     for trace in board.traces:
         by_net[trace.net].append(trace)
+    references = defaultdict(set)
     for spec in signals:
         selected = by_net[spec["net"]]
         if not selected:
@@ -495,6 +503,9 @@ def emc_review(
             conductors=conductors[spec["reference"]],
         )
         for layer, row in info.items():
+            references[spec["net"], layer].add(
+                (row["reference_layer"], row["reference"])
+            )
             rows.append(
                 dict(
                     check="coverage",
@@ -550,6 +561,26 @@ def emc_review(
                 )
             )
             continue
+        incident = defaultdict(list)
+        for side, ids in conn.via_contacts(spec["via"]).items():
+            for i in ids:
+                if conn.items[i][4] == "track" and conn.items[i][0] == signal.net:
+                    incident[side].append(conn.items[i][2])
+        targets = {layer: references[signal.net, layer] for layer in incident}
+        if signal.net not in signals_to_check and len(board.layers) == 2:
+            targets = {
+                3 - layer: {(layer, net)}
+                for layer, net in zip(layers, refs, strict=True)
+            }
+        if len(incident) < 2:
+            base["reason"] = "missing incident signal traces"
+        elif signal.net in refs or (
+            any(len(values) != 1 for values in targets.values())
+            or set.union(*targets.values()) != set(zip(layers, refs, strict=True))
+        ):
+            base["reason"] = (
+                "reference assignment does not match incident signal layers"
+            )
         if refs[0] != refs[1]:
             transfer = spec.get("transfer")
             try:
@@ -567,7 +598,11 @@ def emc_review(
                 )
             )
             rows.append(
-                dict(base, status="review" if ok else "unresolved", transfer=transfer)
+                dict(
+                    base,
+                    status="review" if ok and "reason" not in base else "unresolved",
+                    transfer=transfer,
+                )
             )
             continue
         if not spec.get("regions") or any(l not in spec["regions"] for l in layers):
@@ -576,9 +611,11 @@ def emc_review(
             )
             continue
         anchors = spec.get("anchors")
-        if any(
-            sum(
-                conn.items[j][0] == refs[0]
+        planes = {
+            layer: [
+                conn.items[j][2]
+                for j in conn.by_id[spec["regions"][layer]]
+                if conn.items[j][0] == refs[0]
                 and conn.items[j][1] == layer
                 and conn.items[j][4] == "pour"
                 and (
@@ -586,11 +623,10 @@ def emc_review(
                     or layer in anchors
                     and conn.items[j][2].covers(Point(anchors[layer]))
                 )
-                for j in conn.by_id[spec["regions"][layer]]
-            )
-            != 1
+            ]
             for layer in layers
-        ):
+        }
+        if any(len(values) != 1 for values in planes.values()):
             rows.append(
                 dict(
                     base,
@@ -599,6 +635,14 @@ def emc_review(
                 )
             )
             continue
+        if "reason" not in base:
+            for side, matches in targets.items():
+                ((layer, _),) = matches
+                if not any(
+                    planes[layer][0].intersects(trace) for trace in incident[side]
+                ):
+                    base["reason"] = "reference region misses incident trace"
+                    break
         options, rejected = [], []
         for name, v, valid in _stitches(
             conn, refs[0], layers, spec["regions"], anchors
@@ -612,7 +656,9 @@ def emc_review(
         rows.append(
             dict(
                 base,
-                status="review"
+                status="unresolved"
+                if "reason" in base
+                else "review"
                 if not nearest or nearest[0] > dimension(spec["maximum"])
                 else "measured",
                 nearest=nearest,
@@ -680,10 +726,15 @@ def emc_review(
         chain = cable["filters"]
         omitted = [v["ref"] for v in chain if v["ref"] not in fitted]
         try:
+            missing = {
+                conn.pad(cable[k]).ref for k in ("pin", "load", "return", "ground")
+            } - set(fitted)
             previous = conn.component(cable["pin"])
             breaks = []
             bypass = []
             for part in chain:
+                if part["ref"] in fitted:
+                    conn.check_link(part["ref"], part["input"], part["output"])
                 a, b = conn.component(part["input"]), conn.component(part["output"])
                 if previous != a:
                     breaks.append(part["ref"])
@@ -709,6 +760,7 @@ def emc_review(
                 "check": "cable",
                 "objects": [cable["pin"]],
                 "omitted": omitted,
+                "missing_endpoints": sorted(missing),
                 "bypassed": bypass,
                 "breaks": breaks,
                 "configuration": cable.get("configuration"),
@@ -716,7 +768,7 @@ def emc_review(
                 "status": "review"
                 if breaks or bypass or omitted
                 else "measured"
-                if cable.get("configuration")
+                if cable.get("configuration") and not missing
                 else "unresolved",
             }
         )

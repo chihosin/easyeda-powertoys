@@ -50,7 +50,7 @@ def _bound_report(manifest, proof, films, design_sha256):
 
 
 def _drill_error(a, b):
-    if isinstance(a, tuple) and isinstance(b, tuple):
+    if isinstance(a, tuple):
         return math.dist(a, b)
     if a.plated != b.plated or len(a.ends) != len(b.ends):
         return math.inf
@@ -68,6 +68,12 @@ def _match_operations(expected, observed, tolerance, *, unique_sources=False):
         raise ValueError("Invalid drill tolerance")
     if len(expected) != len(observed):
         raise ValueError(f"Drill count {len(observed)}, expected {len(expected)}")
+
+    formats = {
+        isinstance(hit, tuple) for group in (expected, observed) for hit in group
+    }
+    if len(formats) > 1:
+        raise ValueError("Drill extents and physical operations cannot be mixed")
 
     def cell(hit):
         x, y = (
@@ -239,7 +245,9 @@ def review(manifest, check, films, *, dnp=(), mechanical=()):
     project = Project.read(manifest)
     proof = verified(decode(check.read_bytes()), "native-check/2")
     view = FabView.from_project(project)
-    return _review(project, proof, films, view, dnp, mechanical, strict=False)
+    result = _review(project, proof, films, view, dnp, mechanical, strict=False)
+    result["project_sha256"] = project.digest
+    return result
 
 
 def _review(project, proof, films, view, dnp, mechanical, *, strict):
@@ -401,6 +409,21 @@ def require_clean_layers(layers):
         raise ArtworkConflict(conflicts)
 
 
+def _check_registered(view, layer, actual, name):
+    from gerbonara import GerberFile
+
+    from .artwork import gerber_geometry
+    from .fab.films import write_gerber
+
+    generated = GerberFile.from_string(write_gerber(view, layer))
+    expected = gerber_geometry(generated, arc_error=0.0001)
+    if (
+        expected.difference(actual.buffer(0.003)).area
+        or actual.difference(expected.buffer(0.003)).area
+    ):
+        raise ValueError("Film mismatch: " + name)
+
+
 def checked_artwork(
     project, check, films, *, dnp, mechanical, silk_font=None, minimum_silk_iou=None
 ):
@@ -409,12 +432,10 @@ def checked_artwork(
     Only the real native legend is delivered. Newstroke cannot qualify Pro text.
     Compare mask/paste openings and profile independently of copper coverage.
     """
-    from gerbonara import GerberFile
-
     from .artwork import gerber_geometry
     from .eprj3 import decode
     from .fab import FabView
-    from .fab.films import artwork_layers, write_gerber
+    from .fab.films import artwork_layers
     from .native import compare_connections, drc_passed
     from .native_films import (
         _DRILL_FILMS,
@@ -506,14 +527,9 @@ def checked_artwork(
             if layer.role == "BOARD_OUTLINE":
                 _check_outline(film)
             if layer.role in ("SOLDERMASK", "PASTEMASK", "BOARD_OUTLINE"):
-                generated = GerberFile.from_string(write_gerber(view, layer))
-                expected = gerber_geometry(generated, arc_error=0.0001)
-                actual = gerber_geometry(film, arc_error=0.0001)
-                if (
-                    expected.difference(actual.buffer(0.003)).area
-                    or actual.difference(expected.buffer(0.003)).area
-                ):
-                    raise ValueError("Film mismatch: " + spec[0])
+                _check_registered(
+                    view, layer, gerber_geometry(film, arc_error=0.0001), spec[0]
+                )
             files[spec[0]] = z.read(spec[0])
         for kind, data in result["drills"].items():
             if kind != "via_subset" and data["count"]:
@@ -626,7 +642,7 @@ def orientation_review(
     rows, missing, excluded = [], [], []
     for part in parts:
         ref = part["ref"]
-        layer = part["layer"]
+        layer = part.get("layer")
         base = {"check": "orientation", "objects": [ref], "layer": layer}
         if part.get("fit") == "dnp":
             excluded.append(dict(base, reason="dnp"))
@@ -645,6 +661,10 @@ def orientation_review(
                     "template",
                 )
             )
+            or layer not in (1, 2)
+            or part.get("angle") is None
+            or part.get("center") is None
+            or part.get("minimum_iou") is None
             or legend.get(layer) is None
             or masks.get(layer) is None
         ):
@@ -701,7 +721,12 @@ def orientation_review(
             ("cpl", cpl, part.get("offset")),
         ):
             pose = poses.get(ref)
-            if not pose or offset is None or not pose.get("pin"):
+            if (
+                not pose
+                or offset is None
+                or not pose.get("pin")
+                or any(pose.get(k) is None for k in ("angle", "center", "layer"))
+            ):
                 incomplete = True
                 missing.append(
                     dict(

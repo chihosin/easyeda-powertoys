@@ -12,10 +12,23 @@ from ._assessment import assessment, dimension, pad_id, witnesses
 from ._routes import Connections
 
 
+def _xy(point):
+    if (
+        not isinstance(point, (tuple, list))
+        or len(point) != 2
+        or not all(type(x) in (float, int) and isfinite(x) for x in point)
+    ):
+        raise ValueError("Expected finite XY coordinates")
+    return point
+
+
 def transform(shape, layer, angle, center):
     """Local drawing to board space, bottom reflected about X before Y-down rotation."""
     if layer not in (1, 2):
         raise ValueError("Expected an outer face")
+    _xy(center)
+    if type(angle) not in (int, float) or not isfinite(angle):
+        raise ValueError("Invalid drawing angle")
     if layer == 2:
         shape = scale(shape, 1, -1, origin=(0, 0))
     return translate(rotate(shape, -angle, origin=(0, 0)), *center)
@@ -55,11 +68,11 @@ def _rotating_hex(points, radius, lo, hi):
 
 def _hardware(spec, hole):
     center = hole.centroid
-    offset = spec.get("offset", (0, 0))
+    offset = _xy(spec.get("offset", (0, 0)))
     x, y = center.x + offset[0], center.y + offset[1]
     tolerance = dimension(spec.get("tolerance", 0))
     travel = spec.get("travel", [(0, 0)])
-    points = [(x + a, y + b) for a, b in travel]
+    points = [(x + a, y + b) for a, b in map(_xy, travel)]
     if not points or ("across_flats" in spec and "diameter" in spec):
         raise ValueError("Missing travel or conflicting contact shapes")
     if "across_flats" in spec:
@@ -83,6 +96,8 @@ def _hardware(spec, hole):
             (radius + tolerance) / cos(pi / 512), quad_segs=128
         )
     else:
+        if type(angle) not in (int, float) or not isfinite(angle):
+            raise ValueError("Invalid rotation")
         theta = radians(angle)
         shape = union_all(
             [
@@ -240,6 +255,8 @@ def body_clearance(bodies, edges, *, minimum, exceptions=()):
             unknown.append(dict(base, reason="missing outline or edge"))
             continue
         axis = body.get("axis")
+        if axis is not None:
+            _xy(axis)
         if "center" in body:
             shape = transform(shape, layer, body["angle"], body["center"])
             if axis:
@@ -277,7 +294,8 @@ def body_clearance(bodies, edges, *, minimum, exceptions=()):
                         e["reason"]
                         for e in exceptions
                         if (e["ref"], e["layer"], e["edge"]) == (ref, layer, key)
-                        and e["reason"]
+                        and isinstance(e.get("reason"), str)
+                        and e["reason"].strip()
                     ),
                     None,
                 )
@@ -305,7 +323,7 @@ def body_clearance(bodies, edges, *, minimum, exceptions=()):
 
 
 def _relief(land, pour, gap):
-    inner, outer = (land.buffer(k * gap) for k in (0.15, 0.85))
+    inner, outer = land, land.buffer(0.85 * gap)
     if pour.covers(outer.difference(inner)):
         return "solid", 0, None, []
     pieces = [

@@ -134,6 +134,9 @@ class CopperBoard:
     stackup: Stackup | None = None
     pour_ids: tuple[str, ...] = ()
 
+    _project_sha256: str | None = dataclass_field(
+        default=None, init=False, repr=False, compare=False
+    )
     _binding: tuple | None = dataclass_field(
         default=None, init=False, repr=False, compare=False
     )
@@ -185,7 +188,9 @@ class CopperBoard:
         docs = project.streams[pcb.atoms[0].path].documents()
         design = Design(docs)
         if evidence is None:
-            return cls.from_saved(design)
+            result = cls.from_saved(design)
+            result._project_sha256 = project.digest
+            return result
         report = evidence.get("report", evidence)
         if "project_sha256" in report and report["project_sha256"] != project.digest:
             raise CopperEvidenceError(
@@ -193,7 +198,9 @@ class CopperBoard:
             )
         if report.get("board") != selected.title or report.get("pcb") != pcb.uuid:
             raise ValueError(f"Wrong Board for {selected.uuid}")
-        return cls.from_report(design, evidence)
+        result = cls.from_report(design, evidence)
+        result._project_sha256 = project.digest
+        return result
 
     @classmethod
     def from_report(cls, design: Design, evidence: dict):

@@ -470,3 +470,27 @@ def test_edge_must_be_a_line_and_unmeasurable_layers_stay_incomplete():
         sections={"score": [box(0, 0, 1, 1)]},
     )
     assert r["status"] == "incomplete"
+
+
+def test_process_requires_complete_population_before_film_review(tmp_path):
+    from easyeda_powertoys.inspection import inspect_process
+    from test_assembly import saved
+
+    project = saved(tmp_path)
+    with pytest.raises(ValueError, match="every designator"):
+        inspect_process(
+            project.manifest,
+            tmp_path / "check",
+            tmp_path / "films",
+            profile={},
+            variant={"name": "test", "parts": {}},
+        )
+
+
+def test_compensation_cannot_create_a_negative_finished_diameter():
+    result = inspect(
+        box(0, 0, 4, 4),
+        [{"check": "finished", "minimum": 0.1, "compensation_mm": 0.5}],
+        drills=[Drill("pth", True, 0.4, ((1, 1),))],
+    )
+    assert result["status"] == "incomplete"

@@ -6,18 +6,28 @@ from math import dist, isfinite
 
 from shapely import union_all
 
-from ._assembly_geometry import (
-    body_clearance,  # noqa: F401 - public SDK entry point
-    mounting_clearance,  # noqa: F401 - public SDK entry point
-    pad_connections,  # noqa: F401 - public SDK entry point
-)
-from ._routes import (
-    bypass_paths,  # noqa: F401 - public SDK entry point
-    emc_review,  # noqa: F401 - public SDK entry point
-    route_inventory,  # noqa: F401 - public SDK entry point
-)
+from ._assembly_geometry import body_clearance, mounting_clearance, pad_connections
+from ._routes import bypass_paths, emc_review, route_inventory
 from .geometry import parallel_sections, track_details
 from .measurements import _require_physical, path_details
+
+__all__ = [
+    "body_clearance",
+    "bypass_paths",
+    "compare_candidates",
+    "courtyard_clearance",
+    "decoupling",
+    "emc_review",
+    "mounting_clearance",
+    "pad_connections",
+    "pair_geometry",
+    "placement_group",
+    "rail_profile",
+    "route_inventory",
+    "route_profile",
+    "routing_profile",
+    "validate_pair_target",
+]
 
 
 def _number(value):

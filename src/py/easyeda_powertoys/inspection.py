@@ -9,10 +9,7 @@ from pathlib import Path
 from zipfile import BadZipFile
 
 from easyeda_powertoys import EasyEDAError, Project, __version__
-from easyeda_powertoys._access import (
-    probe_access,  # noqa: F401 - public SDK entry point
-    programming_paths,  # noqa: F401 - public SDK entry point
-)
+from easyeda_powertoys._access import probe_access, programming_paths
 from easyeda_powertoys.copper import CopperBoard, CopperEvidenceError, copper_issues
 from easyeda_powertoys.delivery import ArtworkConflict, checked_artwork, review
 from easyeda_powertoys.eprj3 import decode, inventory
@@ -32,6 +29,21 @@ from easyeda_powertoys.quality import (
     routing_profile,
     validate_pair_target,
 )
+
+__all__ = [
+    "encode",
+    "inspect_bundle",
+    "inspect_design",
+    "inspect_films",
+    "inspect_native",
+    "inspect_process",
+    "main",
+    "measure",
+    "parse",
+    "probe_access",
+    "programming_paths",
+    "receipt",
+]
 
 
 def encode(value):
@@ -599,14 +611,17 @@ def inspect_process(manifest, check, films, *, profile, variant, sections=None):
 
     from ._assessment import _describe, digest
     from .artwork import (
-        design_drills,
+        _view_drills,
         drill_operations,
         film_geometry,
         gerber_geometry,
         inner_copper,
     )
-    from .delivery import _match_operations, verify_bundle
+    from .assembly import apply_variant, read_assembly
+    from .delivery import _check_registered, _match_operations, verify_bundle
     from .dfm import inspect_layers
+    from .fab import FabView
+    from .fab.films import artwork_layers
     from .native_films import (
         _DRILL_FILMS,
         _LAYER_FILMS,
@@ -615,10 +630,10 @@ def inspect_process(manifest, check, films, *, profile, variant, sections=None):
         _gerber,
     )
 
-    if not isinstance(variant, dict) or not variant.get("name"):
-        raise ValueError("Missing variant")
     manifest, check, films = map(Path, (manifest, check, films))
     project = Project.read(manifest)
+    apply_variant(read_assembly(project), variant)
+    view = FabView.from_project(project)
     proof = read_check(check, project)
     report = verify_bundle(manifest, check, films)
     board = CopperBoard.from_project(project, evidence=proof)
@@ -637,9 +652,7 @@ def inspect_process(manifest, check, films, *, profile, variant, sections=None):
             raise ValueError("Duplicate or unsupported films")
         outline, _ = _gerber(z, _OUTLINE)
         _check_outline(outline)
-        profile_image = gerber_geometry(outline)
-        if not profile_image.buffer(0.003).covers(board.edge.exterior):
-            raise ValueError("Unregistered board outline")
+        profile_image = gerber_geometry(outline, arc_error=0.0001)
     for layer, side in ((1, "top"), (2, "bottom")):
         images[layer] = {}
         for kind, (name, _) in _LAYER_FILMS[side].items():
@@ -649,9 +662,21 @@ def inspect_process(manifest, check, films, *, profile, variant, sections=None):
                 except EasyEDAError as exc:
                     if kind != "silk" or "no graphical objects" not in str(exc):
                         raise
+    masks = {k for k in (1, 2) if "mask" in images[k]}
+    for layer in artwork_layers(view, board.layers):
+        if layer.role == "BOARD_OUTLINE":
+            _check_registered(view, layer, profile_image, _OUTLINE[0])
+        elif layer.role == "SOLDERMASK":
+            face = 1 if layer.side == "TOP" else 2
+            if face not in masks:
+                raise ValueError("Missing mask " + layer.key)
+            _check_registered(view, layer, images[face]["mask"], layer.key)
+            masks.remove(face)
+    if masks:
+        raise ValueError("Unexpected mask layer")
     hits = []
     sources = {}
-    for role, expected in design_drills(project).items():
+    for role, expected in _view_drills(view).items():
         if expected or _DRILL_FILMS[role][0] in names:
             observed = drill_operations(archive, role)
             matches = _match_operations(expected, observed, 0.003, unique_sources=True)

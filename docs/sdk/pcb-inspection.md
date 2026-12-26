@@ -22,7 +22,7 @@ Use `before.compare_rules(after, baseline=old_digest, final=new_digest, native_c
 
 ## Select process rules
 
-This synthetic profile illustrates field names. Replace the example URL, copper weights, service, materials and every limit. Use a named variant with a complete fit map for production. `inspect_process` records its digest. Use `apply_variant` and `variant_review` to check the fit decisions independently.
+This synthetic profile illustrates field names. Replace the example URL, copper weights, service, materials and every limit. Supply a named assembly plan with a `parts` map covering every reference. `inspect_process` validates each fit decision, records the plan digest and compares the full profile including internal cuts and both masks against the project. Use `variant_review` for BOM and paste discrepancies.
 
 ```json
 {
@@ -61,7 +61,8 @@ parts = quality.body_clearance(bodies, edges, minimum=body_gap)
 thermal = quality.pad_connections(board, requests, window=radius, pairs=passives)
 returns = quality.bypass_paths(board, assignments, fitted=fitted, loads=loads)
 access = inspection.probe_access(board, targets, masks=masks, tip=tip, shank=shank,
-                                 tolerance=alignment, obstacles=obstacles, enclosure=verified_access)
+                                 tolerance=alignment, obstacles=obstacles, enclosure=verified_access,
+                                 variant=variant["name"])
 modes = inspection.programming_paths(board, requirements, fitted=fitted, links=links,
                                       variant=variant["name"], probes=access, connections=design.connections(),
                                       assembly=(project, variant, reviewed_films))
@@ -78,6 +79,6 @@ returns_and_cables = quality.emc_review(board, signals=signals, transitions=tran
 - Specify each pad, layer and intended thermal gap. Use `electrical.thermal_defaults(rule_set, net, multi=multi, pad=pad_body)` as `defaults` for supported native all-layer copper rules. The helper converts saved pad gaps and widths from mil to mm. Keep layer-specific and plane rules separate. The spoke count can come from explicit pad settings or ranked zone, plane, layer and pad defaults. The measurement uses three contour offsets. Compare two pads with `pairs=[("R1.1", "R1.2", 1)]`. Zero total copper gives no ratio. Area imbalance is advisory.
 - Assign load, supply and ground pins, supply net, reference net and target layer. Set `plane` to the fill ID and `anchor` to an independently verified point when multiple regions exist. Use a closed ordered board-space loop only when independently traced. The area describes the XY projection. It cannot establish inductance.
 - Supply probe tip and shaft diameters, alignment allowance, target and return terminals, face choices, expected readings and maximum spacing. Include installed bodies and hardware in the obstacles. Review the candidate pair on the actual fixture. If nearby regions overlap the shaft exclusion and no tested center pair fits, check the unresolved result against the fixture geometry.
-- Declare each device and mode separately. Use the current EasyEDADesign and match the requirement’s `instance` to the terminal sheet path. Repeated pad numbers require a local pad ID. Each required role names a pin and alternate access paths. Only declared fitted links cross components. Include firmware and reset-state evidence. Supply the result of `delivery.review` as `reviewed_films`. Keep enclosure operation and programming tests separate.
+- Declare each device and mode separately. Use the current EasyEDADesign and match the requirement’s `instance` to the terminal sheet path. Repeated pad numbers require a local pad ID. Each required role names a pin and alternate access paths. Each fitted link must name two distinct pins on its own reference. Recompute probe results after any board, variant, mask or fixture change. The programming check compares the copper and terminal digest and any supplied variant name. Include firmware and reset-state evidence. Use `CopperBoard.from_project` and supply the result of `delivery.review` from the same project as `reviewed_films`. Keep enclosure operation and programming tests separate.
 - Bind each polarity template to the package drawing, revision and marked pin. Supply local template, search region and body. Normalize both native placements and supplier CPL to board coordinates, side, pin and angle first. Preserve the supplier zero correction as `offset`. Review hidden, ambiguous or missing marks on actual films and confirm the factory preview.
-- Declare both reference region IDs for transitions. Use closed perimeters with exclusions in arc-length coordinates. A wrapping exclusion can cross zero. Trace cables through each fitted filter and its connector return. A geometric report cannot establish EMC compliance.
+- Declare both reference region IDs for transitions. Supply the signal layer mapping so that each incident trace can be checked against its selected plane. Use closed perimeters with exclusions in arc-length coordinates. A wrapping exclusion can cross zero. Include connector and load endpoints in `fitted`. Trace cables through each fitted filter’s own pins and the connector return. A geometric report cannot establish EMC compliance.

@@ -5,7 +5,7 @@ from collections import defaultdict, deque
 from shapely import Point, get_coordinates, get_parts, union_all
 from shapely.ops import nearest_points
 
-from ._assessment import assessment, digest, dimension
+from ._assessment import _describe, assessment, digest, dimension, pad_id
 from ._routes import Connections
 
 
@@ -37,8 +37,28 @@ def _probe_positions(a, b, minimum, maximum):
             yield p, Point(get_coordinates(band)[0])
 
 
+def _probe_identity(conn):
+    return digest(
+        {
+            "project": conn.board._project_sha256,
+            "fragments": _describe(conn.items),
+            "groups": list(conn.group),
+            "terminals": [(pad_id(p), p.center) for p in conn.board.pads],
+        }
+    )
+
+
 def probe_access(
-    board, targets, *, masks, tip, shank, tolerance, obstacles=(), enclosure=None
+    board,
+    targets,
+    *,
+    masks,
+    tip,
+    shank,
+    tolerance,
+    obstacles=(),
+    enclosure=None,
+    variant=None,
 ):
     """Tip and shank are diameters. Return feasible center pairs on one accessible face."""
     radius = dimension(tip, positive=True) / 2 + dimension(tolerance)
@@ -61,6 +81,8 @@ def probe_access(
                         "reason": "missing obstacle height",
                     }
                 )
+            else:
+                dimension(obj["height"])
             shapes.append(obj["shape"].buffer(shaft))
         blocks[layer] = union_all(shapes)
     for t in targets:
@@ -164,7 +186,10 @@ def probe_access(
                     "reason": "reading or enclosure unconfirmed",
                 }
             )
-    return assessment(board.evidence, targets, rows, unresolved=unknown)
+    result = assessment(board.evidence, targets, rows, unresolved=unknown)
+    result["board_sha256"] = _probe_identity(conn)
+    result["variant"] = variant
+    return result
 
 
 def _reachable(graph, start):
@@ -198,6 +223,11 @@ def programming_paths(
     conn = Connections(board)
     rows, unknown, excluded = [], [], []
     evidence = {"board": board.evidence, "variant": variant, "fitted": sorted(fitted)}
+    if probes is not None and (
+        probes.get("board_sha256") != _probe_identity(conn)
+        or probes.get("variant") not in (None, variant)
+    ):
+        probes = None
     terminals = defaultdict(list)
     if connections is not None:
         for item in connections:
@@ -208,6 +238,11 @@ def programming_paths(
         from .delivery import variant_review
 
         project, plan, films = assembly
+        if (
+            board._project_sha256 != project.digest
+            or films.get("project_sha256") != project.digest
+        ):
+            raise ValueError("Board and assembly review must match the project")
         parts = apply_variant(read_assembly(project), plan)
         if plan["name"] != variant or fitted != {
             p.ref for p in parts if p.fit != "dnp"
@@ -237,6 +272,7 @@ def programming_paths(
                 )
                 continue
             try:
+                conn.check_link(link["ref"], link["a"], link["b"])
                 a, b = (conn.component(link[k]) for k in ("a", "b"))
             except ValueError as error:
                 unknown.append(dict(base, objects=[link["ref"]], reason=str(error)))

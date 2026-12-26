@@ -68,7 +68,10 @@ def test_reachable_contact_and_shank():
 
 
 def test_programming_links_are_mode_specific():
+    from dataclasses import replace
+
     b = probe_board()
+    b.pads.extend([pad("R1", "S", 1.8, 1), replace(pad("R1", "G", 3.8, 1), pin="2")])
     req = [
         {
             "device": "U1",
@@ -85,11 +88,11 @@ def test_programming_links_are_mode_specific():
             b,
             req,
             fitted=fitted,
-            links=[{"ref": "R1", "a": "U1.1", "b": "J1.1"}],
+            links=[{"ref": "R1", "a": "R1.1", "b": "R1.2"}],
             variant="test",
         )
 
-    assert not report({"R1", "U1", "J1"})["failed"]
+    assert report({"R1", "U1", "J1"})["status"] == "measured"
     assert [r["mode"] for r in report({"U1", "J1"})["failed"]] == ["recovery"]
     req[1]["firmware"] = None
     assert report({"U1", "J1"})["unresolved"]
@@ -547,6 +550,9 @@ def test_probe_result_cannot_be_reused_after_moving_the_signal_pad():
         )
 
     assert check()["status"] == "measured"
+    probes["variant"] = "other"
+    assert check()["status"] == "incomplete"
+    probes["variant"] = "test"
     b.pads[0] = pad("U1", "S", 5, 5)
     assert check()["status"] == "incomplete"
 
@@ -562,7 +568,17 @@ def test_cable_cannot_use_an_unfitted_connector():
         "configuration": "harness",
     }
     result = quality.emc_review(b, cables=[spec], fitted={"J1"})
-    assert result["status"] != "measured"
+    assert result["status"] == "incomplete"
+    assert result["evaluated"][0]["missing_endpoints"] == ["U1"]
+    assert (
+        quality.emc_review(b, cables=[spec], fitted={"U1", "J1"})["status"]
+        == "measured"
+    )
+    spec["filters"] = [{"ref": "D1", "input": "U1.1", "output": "J1.1"}]
+    assert (
+        quality.emc_review(b, cables=[spec], fitted={"U1", "J1", "D1"})["status"]
+        == "incomplete"
+    )
 
 
 def test_missing_incident_signal_traces_cannot_be_stitched_by_a_remote_plane():
@@ -609,5 +625,7 @@ def test_transition_must_match_the_selected_signal_reference():
 
     assert status("G") == "measured"
     assert status("V") == "unresolved"
+    assert quality.emc_review(b, transitions=[transition])["status"] == "measured"
     b.zones = [("G", k, box(2.5, 1, 4, 4)) for k in (1, 2)]
     assert status("G") == "unresolved"
+    assert quality.emc_review(b, transitions=[transition])["status"] == "incomplete"
