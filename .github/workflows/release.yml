@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       check_main:
-        description: Verify migration from 0.5.2 and the public Main snapshot for this commit
+        description: Verify migration from 0.5.3 and the public Main snapshot for this commit
         type: boolean
         default: false
       ci_run:

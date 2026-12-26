@@ -9,7 +9,8 @@ files=(main-*.zip)
 file=${files[0]}
 LABEL=${file%.zip}
 [[ "$LABEL" =~ ^main-$GITHUB_RUN_NUMBER-([1-9][0-9]*)-$SOURCE_SHA$ ]]
-(( BASH_REMATCH[1] <= GITHUB_RUN_ATTEMPT ))
+attempt=${BASH_REMATCH[1]}
+(( attempt <= GITHUB_RUN_ATTEMPT ))
 digest=$(sha256sum "$file" | cut -d' ' -f1)
 check_head() {
     local tip
@@ -31,6 +32,39 @@ fi
 gh release download "$tag" --pattern "$file" --dir verify
 cmp "$file" "verify/$file"
 check_head
+# Keep the index in a separate history. A normal push rejects concurrent writers.
+publish_index() {
+    git init -q -b channels index
+    local here=$PWD
+    cd index
+    git remote add origin "https://github.com/$GH_REPO.git"
+    git config credential.helper '!gh auth git-credential'
+    if [[ -n "$(git ls-remote --heads origin refs/heads/channels)" ]]; then
+        git fetch -q --depth=1 origin refs/heads/channels
+        git reset --soft FETCH_HEAD
+        git read-tree HEAD
+        if git cat-file -e HEAD:main.json; then
+            previous=$(git show HEAD:main.json | jq -er .id)
+            [[ "$previous" =~ ^main-([1-9][0-9]*)-([1-9][0-9]*)-[0-9a-f]{40}$ ]]
+            if (( BASH_REMATCH[1] > GITHUB_RUN_NUMBER ||
+                  (BASH_REMATCH[1] == GITHUB_RUN_NUMBER && BASH_REMATCH[2] > attempt) )); then
+                echo "A newer Main build is already published."
+                exit 0
+            fi
+        fi
+    fi
+    jq -n --arg id "$LABEL" --arg sha256 "$digest" '{schema:1, $id, $sha256}' > main.json
+    git add main.json
+    if ! git diff --cached --quiet; then
+        git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm "Publish $LABEL"
+        check_head
+        git push origin HEAD:refs/heads/channels
+    fi
+    cd "$here"
+}
+publish_index
+# Keep the release marker available to 0.5.3 managers.
 cat > notes.md <<EOF
 Development builds from [main](https://github.com/$GH_REPO/tree/main). Use a stable release for production work.
 The tag marks the start of this channel. Use the ZIP below for the linked commit. The automatic source archives refer to the original tag.

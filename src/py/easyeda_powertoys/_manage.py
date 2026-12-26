@@ -11,9 +11,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from contextlib import contextmanager
+from http.client import HTTPException
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.request import urlopen
 from zipfile import BadZipFile, ZipFile
 
@@ -205,32 +208,86 @@ def _identity(label):
     }
 
 
-def _main_index():
-    url = f"https://api.github.com/repos/{REPO}/releases/tags/main-builds"
-    with urlopen(url, timeout=30) as response:
-        release = json.load(response)
-    matches = re.findall(
-        rf"^<!-- main: ({MAIN}) ([0-9a-f]{{64}}) -->$",
-        (release.get("body") or "").replace("\r", ""),
-        re.MULTILINE,
-    )
+def _fetch(url, limit, timeout=90):
+    for attempt in range(3):
+        try:
+            with urlopen(url, timeout=timeout) as response:
+                data = response.read(limit + 1)
+                if len(data) > limit:
+                    raise ValueError("Download exceeds size limit")
+                return data
+        except (OSError, HTTPException) as error:
+            if isinstance(error, HTTPError) and error.code not in (500, 502, 503, 504):
+                raise ValueError(f"Download failed ({error})") from error
+            if attempt == 2:
+                raise ValueError(f"Download failed ({error})") from error
+            time.sleep(2**attempt)
+
+
+def _main_index(data):
+    index = json.loads(data)
     if (
-        release.get("tag_name") != "main-builds"
-        or release.get("draft") is not False
-        or release.get("prerelease") is not True
-        or len(matches) != 1
+        not isinstance(index, dict)
+        or index.get("schema") != 1
+        or not isinstance(index.get("id"), str)
+        or not re.fullmatch(MAIN, index["id"])
+        or not isinstance(index.get("sha256"), str)
+        or not re.fullmatch("[0-9a-f]{64}", index["sha256"])
     ):
-        raise ValueError("No verified Main build available")
-    label, *_, digest = matches[0]
-    return label, digest
+        raise ValueError("Invalid Main index")
+    return index["id"], index["sha256"]
+
+
+def _stable_index(data):
+    plan = _parse_sums(data, None)
+    if "rc" in plan[0]:
+        raise ValueError("Stable cannot select a release candidate")
+    return plan
+
+
+def _discover(root, channel, args):
+    if channel == "main":
+        url = f"https://raw.githubusercontent.com/{REPO}/channels/main.json"
+        parse, ttl = _main_index, 300
+    else:
+        url = f"https://github.com/{REPO}/releases/latest/download/SHA256SUMS"
+        parse, ttl = _stable_index, 900
+    path = root / f"{channel}.index"
+    previous = ""
+    if not _redirected(path) and path.is_file():
+        try:
+            age = int(time.time() - path.stat().st_mtime)
+            if path.stat().st_size > 65536:
+                raise ValueError("Oversized cached index")
+            cached = parse(path.read_bytes())
+            if 0 <= age < ttl and not (args.check or args.channel or args.refresh):
+                return cached
+            previous = f" Last verified index: {cached[0]} ({age}s ago)."
+        except (OSError, ValueError):
+            pass
+    try:
+        data = _fetch(url, 65536, timeout=5)
+        result = parse(data)
+    except ValueError as error:
+        raise ValueError(
+            f"Cannot read {channel} updates: {error}.{previous} Installation unchanged."
+        ) from error
+    # Only replace the last valid index after fully parsing the new response.
+    try:
+        with tempfile.TemporaryDirectory(dir=root) as tmp:
+            candidate = Path(tmp) / "index"
+            candidate.write_bytes(data)
+            candidate.replace(path)
+    except OSError:
+        pass  # A failed cache write must not prevent installation.
+    return result
 
 
 def _download_main(folder, label, digest):
     url = f"https://github.com/{REPO}/releases/download/main-builds/{label}.zip"
     limit = 64 * 1024 * 1024
-    with urlopen(url, timeout=90) as stream:
-        data = stream.read(limit + 1)
-    if len(data) > limit or hashlib.sha256(data).hexdigest() != digest:
+    data = _fetch(url, limit)
+    if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError("Main archive checksum mismatch")
     try:
         with ZipFile(io.BytesIO(data)) as archive:
@@ -291,8 +348,7 @@ def _read(folder, label, name):
     if folder:
         return (folder / name).read_bytes()
     url = f"https://github.com/{REPO}/releases/download/v{label}/{name}"
-    with urlopen(url, timeout=90) as response:
-        return response.read()
+    return _fetch(url, 64 * 1024 * 1024)
 
 
 def _linux_arm():
@@ -305,9 +361,15 @@ def _plan(args):
     if args.version is not None:
         _order(label or "")
     elif not args.from_dir:
-        label = _latest(args.pre)
+        if not args.pre:
+            return _discover(_root(), "stable", args)
+        label = _latest(True)
+    return _parse_sums(_read(args.from_dir, label, "SHA256SUMS"), label)
+
+
+def _parse_sums(data, label):
     hashes = {}
-    for line in _read(args.from_dir, label, "SHA256SUMS").decode().splitlines():
+    for line in data.decode().splitlines():
         digest, name = line.split()
         if not re.fullmatch("[0-9a-f]{64}", digest) or name in hashes:
             raise ValueError("Invalid checksum manifest")
@@ -524,7 +586,7 @@ def _install(root, uv, args):
 
     if channel == "main":
         if not args.from_dir:
-            label, digest = _main_index()
+            label, digest = _discover(root, "main", args)
         newer = (
             not active
             or not active.startswith("main-")
@@ -680,7 +742,12 @@ def _options(parser):
         "--from-dir", type=Path, help="Use trusted local release files."
     )
     parser.add_argument(
-        "--check", action="store_true", help="Report available version only."
+        "--refresh", action="store_true", help="Bypass the local channel index cache."
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Refresh the index and report available version only.",
     )
 
 

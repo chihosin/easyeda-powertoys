@@ -50,24 +50,46 @@ def check(channel, commit=None):
 # Supply successive releases to the installed CLI without publishing test data.
 # Only network reads are replaced. Package installation and link changes are real.
 DRIVER = """
-import io,json,sys
+import sys
 from pathlib import Path
 from easyeda_powertoys import _manage
 from easyeda_powertoys._cli import main
 dist, directory = map(Path,sys.argv[1:3])
 version = next(dist.glob('easyeda_powertoys-*.whl')).name.split('-')[1]
 def fetch(url, timeout):
-    if url.endswith('/releases/tags/main-builds'):
+    if url == f'https://raw.githubusercontent.com/{_manage.REPO}/channels/main.json':
         return (directory/'index.json').open('rb')
     if '/download/main-builds/' in url:
         return (directory/url.split('/')[-1]).open('rb')
-    if '/releases?per_page=' in url:
-        return io.BytesIO(json.dumps([dict(tag_name='v'+version,draft=False,prerelease=False)]).encode())
+    if url == f'https://github.com/{_manage.REPO}/releases/latest/download/SHA256SUMS':
+        return (dist/'SHA256SUMS').open('rb')
     assert '/download/v'+version+'/' in url, url
     return (dist/url.split('/')[-1]).open('rb')
 _manage.urlopen = fetch
 raise SystemExit(main(sys.argv[3:]))
 """
+
+
+# Run the installed entry point with real downloads. Fail even if an API
+# request would otherwise be swallowed by a fallback or a cache hit.
+NO_API = """
+import sys
+from urllib.parse import urlsplit
+def block(event, args):
+    if event == 'urllib.Request' and urlsplit(args[0]).hostname == 'api.github.com':
+        raise AssertionError('GitHub REST API access attempted')
+sys.addaudithook(block)
+from easyeda_powertoys._cli import main
+raise SystemExit(main(sys.argv[1:]))
+"""
+
+
+def without_api(*args):
+    return json.loads(
+        subprocess.check_output(
+            [cli("status")["python"], "-IB", "-c", NO_API, *args], timeout=180
+        )
+    )
 
 
 def exercise(dist, directory):
@@ -111,10 +133,9 @@ def exercise(dist, directory):
         (directory / "index.json").write_text(
             json.dumps(
                 {
-                    "draft": False,
-                    "prerelease": True,
-                    "tag_name": "main-builds",
-                    "body": f"<!-- main: {label} {digest} -->",
+                    "schema": 1,
+                    "id": label,
+                    "sha256": digest,
                 }
             )
         )
@@ -140,12 +161,25 @@ def exercise(dist, directory):
     cli("upgrade", "--from-dir", str(dist))
     check("stable")
     if sha := os.environ.get("EPT_TEST_MAIN_SHA"):
-        cli("upgrade", "--channel", "main")
+        without_api("upgrade", "--channel", "main")
         check("main", sha)
-        assert not cli("upgrade", "--check")["newer"]
-        cli("rollback")
+        assert not without_api("upgrade", "--check")["newer"]
+        assert not without_api("upgrade", "--refresh")["newer"]
+        latest = without_api("upgrade", "--channel", "stable", "--check")
+        if latest["available"] != packages["easyeda-powertoys"]:
+            without_api("upgrade", "--channel", "stable")
+            assert (
+                check("stable")["packages"]["easyeda-powertoys"] == latest["available"]
+            )
+            without_api("rollback")
+            check("main", sha)
+            without_api("upgrade", "--from-dir", str(dist))
+        else:
+            without_api("rollback")
         check("stable")
-        print("Verified public Main", sha, flush=True)
+        assert without_api("upgrade", "--check")["channel"] == "stable"
+        assert not without_api("upgrade", "--refresh")["newer"]
+        print("Verified public Main", sha, "and Stable without REST", flush=True)
     assert not cli("doctor", "--install")["problems"]
     print(
         "Verified Stable, three Main builds, inherited upgrades, cleanup, Skill and rollback",

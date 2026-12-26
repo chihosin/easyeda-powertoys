@@ -23,6 +23,7 @@ def args(**kwargs):
                 "version": None,
                 "from_dir": None,
                 "check": False,
+                "refresh": False,
             }
             | kwargs
         )
@@ -36,27 +37,33 @@ def test_channel_is_inherited_and_stale_main_cannot_replace_newer(
     current = root / "versions" / build(4)
     current.mkdir(parents=True)
     (root / "current").symlink_to(current)
-    monkeypatch.setattr(manager, "_main_index", lambda: (build(3), "f" * 64))
-    monkeypatch.setattr(manager, "_plan", lambda args: ("0.5.3", {}, {}))
+    monkeypatch.setattr(
+        manager,
+        "_discover",
+        lambda root, channel, args: (
+            (build(3), "f" * 64) if channel == "main" else ("0.5.3", {}, {})
+        ),
+    )
     assert not manager._install(root, None, args(check=True))["newer"]
     assert not manager._install(root, None, args())["newer"]
     assert manager._install(root, None, args(channel="stable", check=True))["newer"]
     assert (root / "current").resolve() == current
-    monkeypatch.setattr(manager, "_main_index", lambda: (build(5), "f" * 64))
+    monkeypatch.setattr(manager, "_discover", lambda *a: (build(5), "f" * 64))
     assert manager._install(root, None, args(check=True))["newer"]
 
 
 def test_invalid_main_index_and_archive(tmp_path, monkeypatch):
-    release = {"tag_name": "main-builds", "prerelease": True, "draft": False}
     digest = "f" * 64
-    release["body"] = f"<!-- main: {build(3)} {digest} -->"
-    monkeypatch.setattr(
-        manager, "urlopen", lambda *a, **k: io.BytesIO(json.dumps(release).encode())
-    )
-    assert manager._main_index() == (build(3), digest)
-    release["draft"] = True
-    with pytest.raises(ValueError):
-        manager._main_index()
+    index = {"schema": 1, "id": build(3), "sha256": digest}
+    assert manager._main_index(json.dumps(index)) == (build(3), digest)
+    for invalid in [
+        {"draft": True},
+        dict(index, id="../main"),
+        dict(index, sha256="bad"),
+        dict(index, schema=2),
+    ]:
+        with pytest.raises(ValueError):
+            manager._main_index(json.dumps(invalid))
     bad = io.BytesIO()
     with ZipFile(bad, "w") as z:
         z.writestr("../escape", "x")
@@ -132,3 +139,81 @@ def test_incomplete_main_does_not_replace_active_stable(tmp_path, monkeypatch):
     assert (root / "current").resolve() == current
     assert not (root / "previous").exists()
     assert list((root / "versions").iterdir()) == [current]
+
+
+def sums(label):
+    files = [
+        name.replace("-", "_") + f"-{label}-py3-none-any.whl" for name in manager.WHEELS
+    ]
+    return "".join(
+        "b" * 64 + "  " + name + "\n"
+        for name in [*files, "constraints.txt", "install.ps1"]
+    ).encode()
+
+
+@pytest.mark.parametrize("channel", ["stable", "main"])
+def test_static_discovery_cache_and_failure(tmp_path, monkeypatch, channel):
+    from urllib.error import HTTPError
+
+    monkeypatch.setattr(manager, "_root", lambda: tmp_path)
+    current = tmp_path / "versions" / (build(2) if channel == "main" else "0.5.4")
+    current.mkdir(parents=True)
+    (tmp_path / "current").symlink_to(current)
+    body = (
+        json.dumps({"schema": 1, "id": build(2), "sha256": "a" * 64}).encode()
+        if channel == "main"
+        else sums("0.5.4")
+    )
+    calls = []
+
+    def fetch(url, timeout):
+        calls.append(url)
+        assert url == (
+            f"https://raw.githubusercontent.com/{manager.REPO}/channels/main.json"
+            if channel == "main"
+            else f"https://github.com/{manager.REPO}/releases/latest/download/SHA256SUMS"
+        )
+        if isinstance(body, int):
+            raise HTTPError(url, body, "unavailable", {}, None)
+        return io.BytesIO(body)
+
+    monkeypatch.setattr(manager, "urlopen", fetch)
+    assert not manager._install(tmp_path, None, args(check=True))["newer"]
+    assert not manager._install(tmp_path, None, args())["newer"]
+    assert len(calls) == 1
+    assert not manager._install(tmp_path, None, args(refresh=True))["newer"]
+    assert len(calls) == 2
+    cache = tmp_path / f"{channel}.index"
+    manager.os.utime(cache, (0, 0))
+    body = 403
+    with pytest.raises(ValueError, match="403.*0.5.4|403.*main-2"):
+        manager._install(tmp_path, None, args())
+    assert len(calls) == 3
+    body = 429
+    with pytest.raises(ValueError, match="429"):
+        manager._install(tmp_path, None, args(channel=channel))
+    assert len(calls) == 4
+    body = b"{}"
+    with pytest.raises(ValueError):
+        manager._install(tmp_path, None, args(refresh=True))
+    assert (tmp_path / "current").resolve() == current
+    assert not (tmp_path / "previous").exists()
+
+
+def test_stable_discovery_rejects_rc_and_retries_transient_errors(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(manager, "_root", lambda: tmp_path)
+    replies = iter([TimeoutError(), sums("0.5.4rc1"), sums("0.5.4")])
+
+    def fetch(url, timeout):
+        reply = next(replies)
+        if isinstance(reply, Exception):
+            raise reply
+        return io.BytesIO(reply)
+
+    monkeypatch.setattr(manager, "urlopen", fetch)
+    monkeypatch.setattr("time.sleep", lambda seconds: None)
+    with pytest.raises(ValueError):
+        manager._install(tmp_path, None, args(check=True))
+    assert manager._install(tmp_path, None, args(check=True))["available"] == "0.5.4"

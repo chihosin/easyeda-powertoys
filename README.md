@@ -6,7 +6,7 @@
 
 ## Install
 
-The [v0.5.3 installer](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.3) sets up Python 3.12, the SDK, Cruncher, KiTherm and the openEMS adapter under `~/.local` for your user account. If you used the installer for an earlier version, run `easyeda-powertoys upgrade`.
+The [v0.5.4 installer](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.4) sets up Python 3.12, the SDK, Cruncher, KiTherm and the openEMS adapter under `~/.local` for your user account. If you used the installer for an earlier version, run `easyeda-powertoys upgrade`. If v0.5.3 reports an API rate limit, follow the [upgrade instructions](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#stable-and-main).
 
 Stable is the default. To try [Main builds](https://github.com/chihosin/easyeda-powertoys/blob/main/docs/GettingStarted.md#stable-and-main), run `easyeda-powertoys upgrade --channel main`. Return with `easyeda-powertoys upgrade --channel stable`.
 
@@ -41,7 +41,7 @@ Stable is the default. To try [Main builds](https://github.com/chihosin/easyeda-
 
 ```sh
 OUT="$(mktemp -d)"
-curl -fsSL https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.3/examples/orbit.py -o "$OUT/orbit.py"
+curl -fsSL https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.4/examples/orbit.py -o "$OUT/orbit.py"
 easyeda-powertoys python "$OUT/orbit.py" "$OUT/orbit"
 echo "$OUT/orbit"
 ```
@@ -51,7 +51,7 @@ echo "$OUT/orbit"
 ```powershell
 $OUT = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $OUT | Out-Null
-Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.3/examples/orbit.py -OutFile "$OUT\orbit.py"
+Invoke-WebRequest -UseBasicParsing https://raw.githubusercontent.com/chihosin/easyeda-powertoys/v0.5.4/examples/orbit.py -OutFile "$OUT\orbit.py"
 easyeda-powertoys python "$OUT\orbit.py" "$OUT\orbit"
 Write-Output "$OUT\orbit"
 ```

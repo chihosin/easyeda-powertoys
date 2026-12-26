@@ -29,7 +29,7 @@ After installation, run `easyeda-powertoys status` to check package versions. Ru
 
 ### Linux and macOS
 
-Use a POSIX shell with curl, tar, gzip and either sha256sum or shasum. Run the [latest stable installer](https://github.com/chihosin/easyeda-powertoys/releases/latest) or download and review the [v0.5.3 shell script](https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.3/install.sh) and run `sh install.sh`.
+Use a POSIX shell with curl, tar, gzip and either sha256sum or shasum. Run the [latest stable installer](https://github.com/chihosin/easyeda-powertoys/releases/latest) or download and review the [v0.5.4 shell script](https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.4/install.sh) and run `sh install.sh`.
 
 ```sh
 curl -fsSL https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.sh | sh
@@ -43,7 +43,7 @@ On minimal Ubuntu 24.04 x86_64 systems, Gmsh also needs graphics libraries and O
 
 ### Windows x64
 
-Use 64-bit Windows PowerShell 5.1 or PowerShell 7 and a local NTFS user profile. Run the following commands for the latest stable release or download and review the [v0.5.3 PowerShell script](https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.3/install.ps1) and run `.\install.ps1`.
+Use 64-bit Windows PowerShell 5.1 or PowerShell 7 and a local NTFS user profile. Run the following commands for the latest stable release or download and review the [v0.5.4 PowerShell script](https://github.com/chihosin/easyeda-powertoys/releases/download/v0.5.4/install.ps1) and run `.\install.ps1`.
 
 ```powershell
 irm https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.ps1 | iex
@@ -124,8 +124,14 @@ These commands only print a template with platform, Python and package versions.
 
 New installs use Stable. On 0.5.2 or earlier, first run `easyeda-powertoys upgrade` to get the channel-aware manager. Use Stable for routine work. Choose [Main](https://github.com/chihosin/easyeda-powertoys/releases/tag/main-builds) to try merged changes after CI and the Linux installation check. A failing or pending commit may be newer than the published build. Main receives less cross-platform testing than Stable.
 
+**Upgrading from v0.5.3 during a GitHub API outage.** For Stable, run `easyeda-powertoys upgrade --version 0.5.4`. To stay on Main, download the new [shell installer](https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.sh) or [PowerShell installer](https://github.com/chihosin/easyeda-powertoys/releases/latest/download/install.ps1) and run `sh install.sh --channel main` or `.\install.ps1 -Channel main`. Keep your existing installation and Skill links. Rollback restores the previous manager, including its original update behavior.
+
+From v0.5.4 onward, both channels work without a GitHub token or REST API access. Downloads still need network access. Plain upgrades can reuse a validated index for 15 minutes on Stable or 5 minutes on Main. Checks and explicit switches always request the index again. A failed refresh leaves the installation unchanged. The optional `--pre` release candidate search still uses GitHub REST.
+
 | Task | Command |
 | --- | --- |
+| Check now without installing | `easyeda-powertoys upgrade --check` |
+| Upgrade without the local cache | `easyeda-powertoys upgrade --refresh` |
 | Preview a switch without changing the active environment | `easyeda-powertoys upgrade --channel main --check` |
 | Switch to Main | `easyeda-powertoys upgrade --channel main` |
 | See the installed channel and Main commit without a network request | `easyeda-powertoys status` |
@@ -158,7 +164,7 @@ To remove the managed runtime, cached files, version directories and owned comma
 
 The following manual alternative allows selecting individual packages. Python index uploads are paused.
 
-Choose one version from [GitHub Releases](https://github.com/chihosin/easyeda-powertoys/releases). Its notes include commands with exact filenames. Download the attachments into an empty directory. The [v0.5.3 release](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.3) has 13 files including four wheels, four source distributions, the Linux CLI archive, `install.sh`, `install.ps1`, `constraints.txt` and `SHA256SUMS`. Skip GitHub's automatic source archives. Open Bash there and stop if any checksum fails.
+Choose one version from [GitHub Releases](https://github.com/chihosin/easyeda-powertoys/releases). Its notes include commands with exact filenames. Download the attachments into an empty directory. The [v0.5.4 release](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.4) has 13 files including four wheels, four source distributions, the Linux CLI archive, `install.sh`, `install.ps1`, `constraints.txt` and `SHA256SUMS`. Skip GitHub's automatic source archives. Open Bash there and stop if any checksum fails.
 
 ```sh
 shasum -a 256 -c SHA256SUMS

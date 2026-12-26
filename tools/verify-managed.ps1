@@ -23,9 +23,12 @@ try {
     $root = Join-Path $profileDir '.local\share\easyeda-powertoys\managed'
     $skill = Join-Path $profileDir '.agents\skills\easyeda-powertoys'
     if ($env:EPT_TEST_MAIN_SHA) {
-        & (Join-Path $dist 'install.ps1') -Version '0.5.2'
+        & (Join-Path $dist 'install.ps1') -Channel main
+        $fresh = & (Join-Path $root 'current/commands/easyeda-powertoys.exe') status | ConvertFrom-Json
+        if ($LASTEXITCODE -or $fresh.commit -ne $env:EPT_TEST_MAIN_SHA) { throw 'Unexpected fresh Main build' }
+        & (Join-Path $dist 'install.ps1') -Version '0.5.3'
         & (Join-Path $root 'current/commands/easyeda-powertoys.exe') upgrade --from-dir $dist
-        if ($LASTEXITCODE) { throw 'Upgrade from 0.5.2 failed' }
+        if ($LASTEXITCODE) { throw 'Upgrade from 0.5.3 failed' }
     } else {
         & (Join-Path $dist 'install.ps1') -FromDir $dist
     }

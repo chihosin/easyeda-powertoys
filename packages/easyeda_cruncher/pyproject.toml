@@ -1,12 +1,12 @@
 [project]
 name = "easyeda-cruncher"
-version = "0.5.3"
+version = "0.5.4"
 description = "Python workflows for saved EasyEDA Pro projects and managed desktop sessions"
 requires-python = ">=3.11,<3.15"
 license = "MIT"
 license-files = ["LICENSE"]
 readme = "README.md"
-dependencies = ["easyeda-powertoys[solid]>=0.5.3,<0.6", "openpyxl==3.1.5"]
+dependencies = ["easyeda-powertoys[solid]>=0.5.4,<0.6", "openpyxl==3.1.5"]
 
 [project.urls]
 Source = "https://github.com/chihosin/easyeda-powertoys"

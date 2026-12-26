@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.5.4](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.4) — 2026-12-26
+
+- Install, check and update Stable and Main without a GitHub account or REST API access. Stable reads the latest checksum file. Main reads a static index that points to a verified snapshot.
+- Run `easyeda-powertoys upgrade --check` to check now or `easyeda-powertoys upgrade --refresh` to bypass the local cache and install updates. Rollback remains local.
+- If v0.5.3 hits a GitHub rate limit, run `easyeda-powertoys upgrade --version 0.5.4` for Stable. To stay on Main, run the [new installer with the Main option](docs/GettingStarted.md#stable-and-main).
+
+SDK and Cruncher use `0.5.4`. Cruncher requires SDK `>=0.5.4,<0.6`. KiTherm and the openEMS adapter use `0.1.4`. The standalone Linux CLI remains at `0.5.0-dev.2`.
+
 ## [v0.5.3](https://github.com/chihosin/easyeda-powertoys/releases/tag/v0.5.3) — 2026-12-26
 
 - Choose [Stable or Main](docs/GettingStarted.md#stable-and-main) on Linux, macOS and Windows x64. Upgrade an existing managed installation once to enable channel selection.

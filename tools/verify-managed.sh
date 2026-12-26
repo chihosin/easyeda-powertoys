@@ -10,7 +10,10 @@ mkdir -p "$HOME"
 cd "$work"
 unset VIRTUAL_ENV PYTHONPATH
 if [[ -n "${EPT_TEST_MAIN_SHA:-}" ]]; then
-    sh "$dist/install.sh" --version 0.5.2
+    sh "$dist/install.sh" --channel main
+    easyeda-powertoys status > fresh.json
+    grep -q "$EPT_TEST_MAIN_SHA" fresh.json
+    sh "$dist/install.sh" --version 0.5.3
     easyeda-powertoys upgrade --from-dir "$dist"
 else
     sh "$dist/install.sh" --from-dir "$dist"
