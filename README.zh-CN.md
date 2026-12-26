@@ -1,4 +1,4 @@
-# EasyEDA PowerToys
+# ![EasyEDA PowerToys](docs/images/logo-horizontal.svg)
 
 **让嘉立创 EDA 专业版（EasyEDA Pro）的 PCB 设计与检查自动化。** 你可以用 Python、命令行或 AI 编程助手追踪信号、规划布局、检查布线，还可以直接从 `.eprj3` 工程导出 Gerber 文件。
 

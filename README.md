@@ -1,4 +1,4 @@
-# EasyEDA PowerToys
+# ![EasyEDA PowerToys](https://raw.githubusercontent.com/chihosin/easyeda-powertoys/main/docs/images/logo-horizontal.svg)
 
 **Automate PCB design and review for EasyEDA Pro.** Use Python, the command line or a coding agent to trace signals, plan layouts, check routing and generate Gerbers from `.eprj3` projects.
 

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
+  <title>EasyEDA PowerToys</title>
+  <desc>A lightning bolt cut out of a teal letter P.</desc>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .easyeda-powertoys-mark { fill: #68E7C7; }
+    }
+  </style>
+  <path class="easyeda-powertoys-mark" fill="#008670"
+        d="M17 116V26Q17 12 31 12H74A38 38 0 0 1 74 88H65L95 45H75L86 26H60L41 59H63L30 116Z"/>
+</svg>
