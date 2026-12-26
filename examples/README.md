@@ -24,7 +24,7 @@ with Client().task() as task:
     print(task.inspect_project(opened["session"]))
 ```
 
-The scope rechecks receipts and closes the remaining task sessions on exit. Use the same task client for all operations. A client outside this scope and the separate `project open` and `project close` commands retain their existing lifetimes. Operations that require a connected HALF_OFFLINE bridge still require it before opening a project.
+The scope rechecks receipts and closes the remaining task sessions on exit. Use the same task client for all operations. A client outside this scope and the separate `project open` and `project close` commands retain their existing lifetimes. On Pro 4.1.140, [native checks and film exports](../docs/NativeDesign.md) request and verify their own `HALF_OFFLINE` sessions even when the global mode is `ONLINE`. Older clients with only a shared mode require a connected `HALF_OFFLINE` bridge.
 
 On macOS, a cold start can use a private socket. Only a verified, idle server launched for that task is eligible for graceful shutdown. An existing server, a window, a foreign session or an inconclusive probe prevents shutdown. Other platforms retain the service. Pro has no atomic stop-if-idle command. Keep the private endpoint exclusive to the task.
 

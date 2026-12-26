@@ -52,7 +52,7 @@ IPC-2581B includes outlines, stackup, layers, holes, slots, placements, footprin
 
 ## Pro capture and verified production packages
 
-Prepare a closed single-board two-layer project, Pro in HALF_OFFLINE mode and a passing [`native-check/2` receipt](NativeDesign.md) for the same revision. `CLIENT` points to Pro, `CHECK` to the receipt and `PLAN` to the complete assembly plan named `pilot`.
+Prepare a closed local copy of a single-board two-layer project and a passing [`native-check/2` receipt](NativeDesign.md) for the same revision. The SDK verifies the export session in `HALF_OFFLINE` mode. On Pro 4.1.140 the global desktop mode can stay `ONLINE`. `CLIENT` points to Pro, `CHECK` to the receipt and `PLAN` to the complete assembly plan named `pilot`.
 
 ```sh
 .venv/bin/ecr native-fab --client "$CLIENT" --path "$MANIFEST" --against "$CHECK" -o out/films

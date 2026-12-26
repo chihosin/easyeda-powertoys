@@ -128,3 +128,26 @@ test("simulation: failed save cannot produce a check result",async () => {
     await assert.rejects(call(),/Save failed/);
     assert.deepEqual(state.calls,[1,2,"save"]);
 });
+
+const films = new AsyncFunction("eda", "__CLI__", await bridge("native_films.js"));
+for (const phase of ["unavailable", "open", "ready", "DRC"]) {
+    test("simulation: manufacturing rejects an unverified mode at " + phase, async () => {
+        const {eda,state} = simulate();
+        if (phase === "unavailable") delete eda.sys_Environment.isHalfOfflineMode;
+        if (phase === "open") state.offline = false;
+        if (phase === "ready") eda.dmt_Project.waitForReady = () => {
+            state.offline = false;
+            return true;
+        };
+        eda.sys_FileManager.getDocumentSource = () => '{"type":"DOCHEAD"}||{"uuid":"layout","docType":"PCB"}|\n';
+        eda.pcb_Drc.checkDetailed = () => {
+            state.calls.push("DRC");
+            state.offline = false;
+            return {state:"passed",totalCount:0,failedItems:0,violations:[]};
+        };
+        eda.pcb_ManufactureData = {getGerberFile:() => state.calls.push("export")};
+        await assert.rejects(films(eda,{args:{...target,operation:"manufacture"}}), /INVALID_MODE/);
+        assert.deepEqual(state.calls, phase === "DRC" ? ["DRC"] : []);
+        if (phase !== "DRC") assert.equal(state.active,null);
+    });
+}

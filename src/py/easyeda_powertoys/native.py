@@ -149,14 +149,11 @@ def _examine(
         layers = [layer for layer in active if layer in pours]
     if expected_digest is not None and project_digest(path) != expected_digest:
         raise ValueError("Candidate digest mismatch")
-    with _closed_project(client, path) as session:
+    with _closed_project(client, path, require_half_offline=True) as session:
         project = client.inspect_project(session)["project"]["uuid"]
-        if expected_digest is not None and (
-            client.owned_project_path(session) != path
-            or project_digest(path) != expected_digest
-            or client._desktop.call("mode", "query")["mode"] != "HALF_OFFLINE"
-        ):
-            raise ValueError("Candidate owner, digest or mode changed before invoke")
+        if expected_digest is not None and project_digest(path) != expected_digest:
+            raise ValueError("Candidate digest changed before invoke")
+        client._require_local_project(session, path)
         result = client._invoke(
             session,
             "native.js",
@@ -170,6 +167,7 @@ def _examine(
                 **({"footprint": footprint} if footprint else {}),
             },
         )
+        client._require_local_project(session, path)
         result = json.loads(result["json"])
         if (
             result.get("project") != project
@@ -538,10 +536,11 @@ def export_native(
             board["title"] != report["board"]
             or pcb["uuid"] != report["pcb"]
             or pcb["board"] != board["uuid"]
-            or client._desktop.call("mode", "query")["mode"] != "HALF_OFFLINE"
         ):
-            raise ValueError("Wrong board or desktop mode")
-        with _closed_project(client, manifest) as session:
+            raise EasyEDAError(
+                "TARGET_MISMATCH", "Board or PCB differs from the checked project."
+            )
+        with _closed_project(client, manifest, require_half_offline=True) as session:
             target = {
                 "project": client.inspect_project(session)["project"]["uuid"],
                 "board": report["board"],
@@ -559,11 +558,13 @@ def export_native(
                 for e in page["erc"]
             ):
                 raise ValueError("Invalid DRC or ERC evidence")
+            client._require_local_project(session, manifest)
             native = client._invoke(
                 session,
                 "native_films.js",
                 dict(target, operation="manufacture", ipc2581c=ipc2581c),
             )
+            client._require_local_project(session, manifest)
             if native.get("target") != target or native.get("status") != "exported":
                 raise ValueError("Native export target mismatch")
         if project_digest(manifest) != digest:

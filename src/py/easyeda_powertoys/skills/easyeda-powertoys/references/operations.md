@@ -16,7 +16,7 @@ Offline location returns objects and positions only. Check embedded libraries an
 
 ## Locate a desktop session
 
-Use Pro only when editor state is needed. Verify `HALF_OFFLINE` first. To inspect an existing window, list sessions, select one and inspect its project tree. Run the second command only to open a closed copy. Assign the returned `session` to `SESSION`.
+Use Pro only when editor state is needed. For local checks and exports, verify `HALF_OFFLINE` on the dedicated session. A global mode reading alone cannot verify a session on Pro 4.1.140. On legacy clients with only a shared mode, require a connected `HALF_OFFLINE` bridge. To inspect an existing window, list sessions, select one and inspect its project tree. Run the second command only to open a closed copy. Assign the returned `session` to `SESSION`.
 
 ```sh
 easyeda-powertoys project sessions

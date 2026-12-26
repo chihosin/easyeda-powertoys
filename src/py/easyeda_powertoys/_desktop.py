@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+from functools import cached_property
 from pathlib import Path
 from typing import Any
 
@@ -193,6 +194,53 @@ class Desktop:
                 f"The desktop command {args[0]} did not report success.",
             )
         return response["value"]
+
+    @cached_property
+    def session_modes(self) -> bool:
+        """Check the CLI options without opening a session or changing mode."""
+        opened = self._run("open", "--help", timeout=15)
+        queried = self._run("mode", "query", "--help", timeout=15)
+        if not opened.returncode and not queried.returncode:
+            request = "--mode" in opened.stdout.split()
+            scoped = "--session" in queried.stdout.split()
+            if request and scoped:
+                return True
+            # Older Pro releases, including the pinned 4.1.128, only have
+            # one shared mode. Never downgrade after a scoped command fails.
+            if not request and not scoped and self.version_number <= (4, 1, 128):
+                return False
+        raise EasyEDAError(
+            "UNSUPPORTED_CLIENT",
+            "Cannot verify support for open --mode and mode query --session.",
+        )
+
+    def require_half_offline(self, session: str | None = None) -> None:
+        if self.session_modes:
+            if not session:
+                raise EasyEDAError(
+                    "INVALID_MODE", "A session ID is required to verify the mode."
+                )
+            try:
+                result = self.call("mode", "query", "--session", session)
+            except EasyEDAError as exc:
+                raise EasyEDAError(
+                    "INVALID_MODE",
+                    f"Cannot verify mode for session {session} ({exc.code}).",
+                ) from exc
+            if (
+                not isinstance(result, dict)
+                or result.get("sessionId") != session
+                or result.get("status") != "alive"
+            ):
+                raise EasyEDAError(
+                    "INVALID_MODE", f"Cannot verify the live mode of session {session}."
+                )
+        else:
+            result = self.call("mode", "query")
+        if not isinstance(result, dict) or result.get("mode") != "HALF_OFFLINE":
+            raise EasyEDAError(
+                "INVALID_MODE", "Expected a verified HALF_OFFLINE session."
+            )
 
     def connection(self) -> dict[str, Any]:
         value = object_value(self.call("doctor"), "desktop bridge")

@@ -2,6 +2,13 @@
 const {project, board, pcb} = __CLI__.args;
 const editor = eda.dmt_EditorControl;
 
+function requireLocalMode() {
+    if (__CLI__.args.operation === "manufacture" && eda.sys_Environment?.isHalfOfflineMode?.() !== true) {
+        throw Error("INVALID_MODE: Manufacturing requires a HALF_OFFLINE session.");
+    }
+}
+
+requireLocalMode();
 const deadline = Date.now() + 15000;
 let ready = false;
 while (Date.now() < deadline) {
@@ -21,6 +28,7 @@ const matches = (await eda.dmt_Board.getAllBoardsInfo()).filter(item => item.nam
 if (matches.length !== 1 || matches[0].parentProjectUuid !== project || matches[0].pcb?.uuid !== pcb) {
     throw Error("TARGET_MISMATCH: The selected Board does not uniquely own the PCB.");
 }
+requireLocalMode();
 const tab = await editor.openDocument(pcb);
 if (!tab || !await editor.waitForDocumentReady(tab, 15000) || !await editor.activateDocument(tab)) {
     throw Error("DOCUMENT_NOT_READY: Cannot activate the selected PCB.");
@@ -28,6 +36,7 @@ if (!tab || !await editor.waitForDocumentReady(tab, 15000) || !await editor.acti
 
 async function confirmTarget() {
     const doc = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+    requireLocalMode();
     if (doc?.documentType !== 3 || doc.uuid !== pcb || doc.parentProjectUuid !== project || doc.tabId !== tab) {
         throw Error("TARGET_MISMATCH: The active PCB changed during Gerber export.");
     }

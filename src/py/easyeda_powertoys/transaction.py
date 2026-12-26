@@ -417,8 +417,6 @@ def save_properties(design, destination, client) -> CopyReceipt:
         digests.append(saved.digest)
         validate_sources(client, saved)
         for _ in range(2):
-            if client._desktop.call("mode", "query")["mode"] != "HALF_OFFLINE":
-                raise ValueError("HALF_OFFLINE required")
             report = examine(client, path, schematic=False)
             if report["session"] in sessions:
                 raise ValueError("Expected an independent reopen")

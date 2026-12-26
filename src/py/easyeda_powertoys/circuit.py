@@ -186,12 +186,19 @@ def _require_exclusive(client: Client, path: Path, owned: str | None = None) -> 
 
 
 @contextmanager
-def _closed_project(client: Client, path: Path) -> Iterator[str]:
+def _closed_project(
+    client: Client, path: Path, *, require_half_offline: bool = False
+) -> Iterator[str]:
     if client._desktop.require_connection(allow_disconnected=True)["connected"]:
         _require_exclusive(client, path)
-    session = client.open_project(path)["session"]
+    if require_half_offline:
+        session = client._open_project(
+            path, require_half_offline=True, headless=True, allow_start=True
+        )["session"]
+    else:
+        session = client.open_project(path)["session"]
     try:
-        if client._owned_project_path(session) != path:
+        if not require_half_offline and client._owned_project_path(session) != path:
             raise EasyEDAError("TARGET_MISMATCH", f"The writer did not open {path}.")
         _require_exclusive(client, path, owned=session)
         yield session

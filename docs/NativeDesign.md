@@ -73,6 +73,10 @@ Call `native.examine(client, manifest, repour=True)` on the controlled copy. Ref
 .venv/bin/easyeda-powertoys --client "$CLIENT" native-films --path "$MANIFEST" --against "$CHECK" --out "$FILMS"
 ```
 
+Use a closed local copy. On Pro with `open --mode` and `mode query --session` (tested on 4.1.140), each command requests a new headless `HALF_OFFLINE` session. The SDK checks the live session ID, path, ownership and mode before and after the native operation. The global mode shown by `doctor` can remain `ONLINE`. Neither command switches modes or reuses an existing project window.
+
+A wrong or unverifiable session mode stops the operation with `INVALID_MODE`. A project, Board or PCB that differs from the check receipt gives `TARGET_MISMATCH`. Never switch the global mode to retry. On legacy Pro with only a shared mode (including 4.1.128), the bridge must already be connected in `HALF_OFFLINE`. Other editing commands keep their own preflight requirements.
+
 `native-check` returns 3 for failed design checks. Review ERC warnings on every sheet even on exit 0. Export only against a current passing receipt. `CopperBoard.from_report` checks actual copper against disk. `copper.reopen_delta` compares sessions, design identity, rules, native results and symmetric difference area per fill. Use old readings without digests only for geometry studies. Recapture before formal export.
 
 For a PCB-only mounting hole, pass `native-check --path "$MANIFEST" --out "$CHECK" --mechanical H1` or `check_project(client, manifest, check, mechanical=["H1"])`. Repeat the flag for each designator. The physical pads and PCB netlist must have no pin numbers or nets. The receipt records the declarations for repeat checks. Native copper and DRC checks still cover these parts. Declare assembly exclusions separately during film review.

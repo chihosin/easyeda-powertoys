@@ -48,7 +48,7 @@ _SESSION = re.compile(
     r"(?:[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}|[1-9][0-9]*)\Z"
 )
 _BRIDGE_ERROR = re.compile(
-    r"\b(TARGET_MISMATCH|TARGET_NOT_FOUND|TARGET_AMBIGUOUS|DOCUMENT_NOT_READY|"
+    r"\b(INVALID_MODE|TARGET_MISMATCH|TARGET_NOT_FOUND|TARGET_AMBIGUOUS|DOCUMENT_NOT_READY|"
     r"SELECTION_CHANGED|DESIGN_CHANGED|UNSUPPORTED_METHOD|PROJECT_NOT_READY):\s*([^\n]+)"
 )
 _READ_APIS = {
@@ -404,7 +404,11 @@ class Client:
     def open_project(
         self, path: str | Path, *, require_half_offline: bool = False
     ) -> dict[str, Any]:
-        """Open an explicit local project in a new headless desktop session."""
+        """Open a local project in a new headless session.
+
+        require_half_offline checks a connected bridge and verifies the new
+        session's effective mode without switching any existing session.
+        """
         return self._open_project(
             path, require_half_offline=require_half_offline, headless=True
         )
@@ -417,15 +421,17 @@ class Client:
         from .transaction import publish_copy
 
         manifest = publish_copy(source, destination, digest, {}, Project.read)
-        opened = self._open_project(
+        return self._open_project(
             manifest, require_half_offline=True, headless=not visible
         )
-        if self._session_path(opened["session"], headless=not visible) != manifest:
-            raise EasyEDAError("TARGET_MISMATCH", "The opened project path changed.")
-        return opened
 
     def _open_project(
-        self, path: str | Path, *, require_half_offline: bool, headless: bool
+        self,
+        path: str | Path,
+        *,
+        require_half_offline: bool,
+        headless: bool,
+        allow_start: bool = False,
     ) -> dict[str, Any]:
         project = Path(path).expanduser().resolve()
         if (
@@ -438,16 +444,22 @@ class Client:
             )
 
         bridge = self._desktop.require_connection(
-            allow_disconnected=not require_half_offline
+            allow_disconnected=not require_half_offline or allow_start
         )
-        existing = self._sessions() if bridge["connected"] else {}
+        mode_args = ()
         if require_half_offline:
-            mode = object_value(self._desktop.call("mode", "query"), "desktop run mode")
-            if mode.get("mode") != "HALF_OFFLINE":
+            if self._desktop.session_modes:
+                mode_args = ("--mode", "half_offline")
+            elif not bridge["connected"]:
                 raise EasyEDAError(
-                    "INVALID_MODE", "A HALF_OFFLINE session is required."
+                    "BRIDGE_DISCONNECTED",
+                    "This Pro version needs a connected HALF_OFFLINE bridge.",
                 )
-        if not headless and any(
+            else:
+                self._desktop.require_half_offline()
+        existing = self._sessions() if bridge["connected"] else {}
+        exclusive = require_half_offline or not headless
+        if exclusive and any(
             row.get("path") and _project_path(row["path"]) == project
             for row in existing.values()
         ):
@@ -459,6 +471,7 @@ class Client:
                 "open",
                 "--path",
                 project.as_posix(),
+                *mode_args,
                 "--headless",
                 "true" if headless else "false",
             ),
@@ -480,7 +493,7 @@ class Client:
                 f"The desktop did not confirm the new project session {session}.",
             )
 
-        if not headless and (
+        if exclusive and (
             opened.get("origin", "cli") != "cli"
             or any(row.get("renderId") == render for row in existing.values())
         ):
@@ -511,12 +524,37 @@ class Client:
             ) from error
         if isinstance(self._desktop, TaskDesktop):
             self._desktop.pending.add(session)
+        if require_half_offline:
+            try:
+                if "mode" in opened and opened["mode"] != "HALF_OFFLINE":
+                    raise EasyEDAError(
+                        "INVALID_MODE",
+                        "Pro did not open the project in HALF_OFFLINE mode.",
+                    )
+                self._require_local_project(session, project, headless=headless)
+            except BaseException as exc:
+                if headless:
+                    try:
+                        self.close_project(session)
+                    except (EasyEDAError, OSError) as close_error:
+                        exc.add_note(
+                            f"Could not release session {session}. {close_error}"
+                        )
+                raise
         return result
 
     def _owned_project_path(self, session: str) -> Path:
         return self._session_path(session, headless=True)
 
-    def _session_path(self, session: str, *, headless: bool) -> Path:
+    def _require_local_project(
+        self, session: str, project: Path, *, headless: bool = True
+    ) -> None:
+        if self._session_path(session, headless=headless, local=True) != project:
+            raise EasyEDAError("TARGET_MISMATCH", "The local project path changed.")
+
+    def _session_path(
+        self, session: str, *, headless: bool, local: bool = False
+    ) -> Path:
         _session_id(session)
         receipt_path = self._receipt_path(session)
         if not headless:
@@ -541,12 +579,6 @@ class Client:
             )
 
         bridge = self._desktop.require_connection()
-        if not headless:
-            mode = object_value(self._desktop.call("mode", "query"), "desktop run mode")
-            if mode.get("mode") != "HALF_OFFLINE":
-                raise EasyEDAError(
-                    "INVALID_MODE", "A HALF_OFFLINE session is required."
-                )
         rows = self._sessions()
         current = rows.get(session)
         if (
@@ -555,12 +587,9 @@ class Client:
             or current.get("origin") != "cli"
             or current.get("headless") is not headless
             or type(current.get("renderId")) is not int
-            or (
-                (not headless or isinstance(self._desktop, TaskDesktop))
-                and any(
-                    key != session and row.get("renderId") == receipt["render_id"]
-                    for key, row in rows.items()
-                )
+            or any(
+                key != session and row.get("renderId") == receipt["render_id"]
+                for key, row in rows.items()
             )
             or current.get("renderId") != receipt.get("render_id")
             or _project_path(current.get("path")) != _project_path(receipt.get("path"))
@@ -569,6 +598,12 @@ class Client:
                 "SESSION_NOT_OWNED",
                 f"The current desktop session {session} does not match its ownership record.",
             )
+        if local or not headless:
+            if "mode" in current and current["mode"] != "HALF_OFFLINE":
+                raise EasyEDAError(
+                    "INVALID_MODE", f"Session {session} is not HALF_OFFLINE."
+                )
+            self._desktop.require_half_offline(session)
         return _project_path(current["path"])
 
     def owned_project_path(self, session: str) -> Path:

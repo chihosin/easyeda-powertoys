@@ -34,6 +34,8 @@ class Desktop:
         assert Path(executable) == Path(sys.executable).resolve()
         if cmd == ["--help"]:
             return subprocess.CompletedProcess(args, 0, "JLCEDA Pro 4.1.128.test\n", "")
+        if cmd in (["open", "--help"], ["mode", "query", "--help"]):
+            return subprocess.CompletedProcess(args, 0, "Usage", "")
         if cmd == ["doctor"]:
             value = {
                 "endpoint": "Pro",

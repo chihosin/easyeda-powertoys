@@ -309,7 +309,7 @@ def export_package(client, *, candidate, project, variant, out, verify_only=Fals
             "files": report["files"],
         }
 
-    with _closed_project(client, path) as session:
+    with _closed_project(client, path, require_half_offline=True) as session:
         target = {
             "project": client.inspect_project(session)["project"]["uuid"],
             "board": binding["board"],

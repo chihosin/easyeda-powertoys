@@ -398,10 +398,13 @@ def factory_zip(tmp_path, monkeypatch, physical_led, native_package_films):
         "variant": VARIANT,
         "out": tmp_path / "factory.zip",
     }
+
+    def closed_project(client, path, *, require_half_offline):
+        assert require_half_offline is True
+        return nullcontext("session")
+
     with monkeypatch.context() as patch:
-        patch.setattr(
-            manufacturing, "_closed_project", lambda *_: nullcontext("session")
-        )
+        patch.setattr(manufacturing, "_closed_project", closed_project)
         assert manufacturing.export_package(client, **options)["status"] == "exported"
     return options
 

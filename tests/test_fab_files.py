@@ -119,7 +119,9 @@ def test_pro_export_refuses_different_project_before_invoking_bridge(
     monkeypatch.setattr(
         native, "compare_connections", lambda report: {"differences": []}
     )
-    monkeypatch.setattr(native, "_closed_project", lambda *args: nullcontext("owned"))
+    monkeypatch.setattr(
+        native, "_closed_project", lambda *args, **kwargs: nullcontext("owned")
+    )
     client = SimpleNamespace(
         _desktop=SimpleNamespace(call=lambda *a: {"mode": "HALF_OFFLINE"}),
         inspect_project=lambda session: {"project": {"uuid": "different"}},
